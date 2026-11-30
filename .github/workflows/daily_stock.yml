@@ -24,15 +24,66 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements_stock.txt
 
-- name: Probe Groq
-  env:
-    GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-  run: |
-    echo "KEY_LEN=${#GROQ_API_KEY}"
-    curl -sS -o /tmp/groq_models.json -w "HTTP=%{http_code}\n" \
-      -H "Authorization: Bearer $GROQ_API_KEY" \
-      https://api.groq.com/openai/v1/models || echo "curl_failed"
-    head -c 300 /tmp/groq_models.json || true
+      - name: Probe Groq connectivity
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          set -e
+          echo "==== Groq 连通性探测 ===="
+          echo "KEY_LEN=${#GROQ_API_KEY}"
+
+          if [ -z "$GROQ_API_KEY" ]; then
+            echo "❌ GROQ_API_KEY 为空：请到仓库 Settings → Secrets and variables → Actions 配置 secrets.GROQ_API_KEY"
+            exit 1
+          fi
+
+          echo "1) DNS / 基础连通"
+          getent hosts api.groq.com || true
+          curl -sS -o /dev/null -w "TCP/HTTPS ping HTTP=%{http_code} time=%{time_total}s\n" \
+            https://api.groq.com || echo "curl 基础访问失败"
+
+          echo "2) 调用 /openai/v1/models"
+          HTTP_CODE=$(curl -sS -o /tmp/groq_models.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${GROQ_API_KEY}" \
+            -H "Content-Type: application/json" \
+            https://api.groq.com/openai/v1/models || echo "000")
+
+          echo "HTTP=${HTTP_CODE}"
+          echo "响应片段："
+          head -c 500 /tmp/groq_models.json || true
+          echo ""
+
+          if [ "$HTTP_CODE" = "200" ]; then
+            echo "✅ Groq API 可达，Key 基本有效"
+          elif [ "$HTTP_CODE" = "401" ] || [ "$HTTP_CODE" = "403" ]; then
+            echo "❌ Key 无效或无权限（HTTP ${HTTP_CODE}）"
+            exit 1
+          else
+            echo "⚠️ 非预期状态码 HTTP=${HTTP_CODE}，后续 LLM 可能失败，先继续跑量化链路"
+          fi
+
+          echo "3) 最小 chat 试探（可选，验证模型名）"
+          CHAT_CODE=$(curl -sS -o /tmp/groq_chat.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${GROQ_API_KEY}" \
+            -H "Content-Type: application/json" \
+            https://api.groq.com/openai/v1/chat/completions \
+            -d '{
+              "model": "openai/gpt-oss-20b",
+              "messages": [{"role":"user","content":"ping"}],
+              "max_tokens": 8
+            }' || echo "000")
+
+          echo "CHAT_HTTP=${CHAT_CODE}"
+          echo "chat 响应片段："
+          head -c 500 /tmp/groq_chat.json || true
+          echo ""
+
+          if [ "$CHAT_CODE" = "200" ]; then
+            echo "✅ 模型 openai/gpt-oss-20b 可调用"
+          else
+            echo "⚠️ 模型试探失败（CHAT_HTTP=${CHAT_CODE}）。若 models 正常而 chat 失败，优先检查模型名是否可用。"
+          fi
+
       - name: Run prediction & verification
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
