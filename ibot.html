@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ibot · 股票预测</title>
+  <title>ibot · 股票云端预测</title>
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
     body{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:#0f0f0f;color:#e8e8e8;height:100vh;display:flex;flex-direction:column}
@@ -11,7 +11,6 @@
     header .logo{font-size:18px;font-weight:700;color:#4fc3f7}
     header .status{font-size:12px;color:#888;flex:1}
     header button{background:#333;color:#ccc;border:none;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer}
-    header button:hover{background:#444}
     #chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
     .msg{max-width:92%;padding:10px 14px;border-radius:12px;line-height:1.55;font-size:14px;white-space:pre-wrap;word-break:break-word}
     .msg.system{align-self:center;background:#1e1e1e;color:#999;font-size:13px;text-align:center}
@@ -22,9 +21,8 @@
     .time{font-size:11px;color:#555;margin-bottom:4px}
     footer{background:#151515;padding:10px 14px;display:flex;gap:8px;border-top:1px solid #222}
     #input{flex:1;background:#252525;border:none;border-radius:8px;padding:11px 13px;color:#e8e8e8;font-size:14px;outline:none}
-    #input:focus{box-shadow:0 0 0 2px #4fc3f7}
-    #send{background:#4fc3f7;color:#000;border:none;border-radius:8px;padding:0 18px;font-size:14px;font-weight:600;cursor:pointer}
-    #settings{display:none;background:#1a1a1a;padding:16px;border-bottom:1px solid #333;max-height:70vh;overflow-y:auto}
+    #send{background:#4fc3f7;color:#000;border:none;border-radius:8px;padding:0 18px;font-weight:600;cursor:pointer}
+    #settings{display:none;background:#1a1a1a;padding:16px;border-bottom:1px solid #333}
     #settings.show{display:block}
     #settings label{display:block;font-size:12px;color:#aaa;margin:10px 0 4px}
     #settings input{width:100%;background:#252525;border:1px solid #333;border-radius:6px;padding:8px 10px;color:#eee;font-size:13px}
@@ -41,65 +39,95 @@
     <div class="status" id="statusText">未配置</div>
     <button id="btnSettings">设置</button>
   </header>
-
   <div id="settings">
-    <label>Groq API Key（对话用）</label>
+    <label>Groq API Key</label>
     <input type="password" id="groqKey" placeholder="gsk_...">
-    <label>GitHub 仓库（读取预测报告）</label>
+    <label>GitHub Token（写入股票池用）</label>
+    <input type="password" id="githubToken" placeholder="github_pat_...">
+    <label>GitHub 仓库</label>
     <input type="text" id="githubRepo" value="xuy132/ibot">
     <div class="row">
-      <button class="btn-save" id="btnSave">保存到本机</button>
+      <button class="btn-save" id="btnSave">保存</button>
       <button class="btn-clear" id="btnClear">清除</button>
     </div>
     <div class="hint">
-      预测由 GitHub Actions 云端自动生成，本页只负责展示与对话。<br>
-      命令：今日预测 / 胜率 / 分析 600519<br>
-      所有结论仅供学习研究，不构成投资建议。
+      命令示例：<br>
+      持续跟进 600519<br>
+      今日预测 / 看涨池 / 胜率 / 失败学习<br>
+      分析 600519<br>
+      所有结论仅供研究，不构成投资建议。
     </div>
   </div>
-
   <div id="chat"></div>
-
   <footer>
-    <input id="input" type="text" placeholder="今日预测 / 胜率 / 分析 600519 / 普通对话" autocomplete="off">
+    <input id="input" type="text" placeholder="持续跟进 600519 / 今日预测 / 看涨池 / 胜率" autocomplete="off">
     <button id="send">发送</button>
   </footer>
-
   <script>
-    const DISCLAIMER = `
-【重要免责声明】
-本分析仅供学习与研究参考，不构成任何投资建议。
-预测存在高度不确定性，历史表现不代表未来。
-股市有风险，投资需谨慎。请独立判断并自行承担后果。`;
+    const DISCLAIMER = `\n\n【免责】本分析仅供学习研究，不构成投资建议。股市有风险，投资需谨慎。`;
 
     const Config = {
       load() {
         return {
           groqKey: localStorage.getItem('ibot_groq_key') || '',
+          githubToken: localStorage.getItem('ibot_github_token') || '',
           githubRepo: localStorage.getItem('ibot_github_repo') || 'xuy132/ibot'
         };
       },
       save(d) {
         if (d.groqKey !== undefined) localStorage.setItem('ibot_groq_key', d.groqKey);
+        if (d.githubToken !== undefined) localStorage.setItem('ibot_github_token', d.githubToken);
         if (d.githubRepo !== undefined) localStorage.setItem('ibot_github_repo', d.githubRepo);
       },
       clear() {
         localStorage.removeItem('ibot_groq_key');
+        localStorage.removeItem('ibot_github_token');
       }
     };
 
-    // 从 GitHub raw 读取文件（公开仓库无需 Token）
-    async function fetchRepoFile(path) {
+    async function fetchRaw(path) {
       const cfg = Config.load();
-      const [owner, repo] = (cfg.githubRepo || 'xuy132/ibot').split('/');
+      const [owner, repo] = cfg.githubRepo.split('/');
       const url = `https://raw.githubusercontent.com/${owner}/${repo}/main/${path}?t=${Date.now()}`;
       const res = await fetch(url);
-      if (!res.ok) throw new Error(`读取失败 ${path}（${res.status}），请确认 Actions 已生成该文件`);
+      if (!res.ok) throw new Error(`读取 ${path} 失败（${res.status}）`);
       return await res.text();
     }
 
-    // 获取最近 N 天的日期字符串
-    function recentDates(n = 7) {
+    async function githubPut(path, content, message) {
+      const cfg = Config.load();
+      if (!cfg.githubToken) throw new Error('未设置 GitHub Token，无法写入股票池');
+      const [owner, repo] = cfg.githubRepo.split('/');
+      let sha = null;
+      try {
+        const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+          headers: { 'Authorization': `Bearer ${cfg.githubToken}`, 'Accept': 'application/vnd.github+json' }
+        });
+        if (r.ok) sha = (await r.json()).sha;
+      } catch (e) {}
+      const body = {
+        message: message || `ibot: ${path}`,
+        content: btoa(unescape(encodeURIComponent(content))),
+        branch: 'main'
+      };
+      if (sha) body.sha = sha;
+      const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${cfg.githubToken}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `GitHub ${res.status}`);
+      }
+      return (await res.json()).content?.html_url || '';
+    }
+
+    function recentDates(n = 10) {
       const arr = [];
       for (let i = 0; i < n; i++) {
         const d = new Date();
@@ -109,118 +137,133 @@
       return arr;
     }
 
-    async function getLatestPrediction() {
-      const dates = recentDates(10);
-      for (const d of dates) {
+    async function getLatestFile(prefix, suffix = '.md') {
+      for (const d of recentDates()) {
         try {
-          const text = await fetchRepoFile(`stock/predictions/${d}.md`);
+          const text = await fetchRaw(`stock/predictions/${d}${prefix}${suffix}`);
           return { date: d, content: text };
         } catch (e) {}
       }
-      throw new Error('未找到最近的预测报告。请先在 GitHub Actions 中手动运行一次「A股日频预测」。');
+      throw new Error('未找到报告，请先在 Actions 手动运行一次「A股日频预测」');
     }
 
-    async function getWinrate() {
+    async function addToPool(code, name) {
+      code = String(code).replace(/\D/g, '').padStart(6, '0').slice(-6);
+      let pool;
       try {
-        return await fetchRepoFile('stock/stats/winrate.md');
+        const raw = await fetchRaw('stock/pool.json');
+        pool = JSON.parse(raw);
       } catch (e) {
-        return '暂无胜率统计（需要至少完成一次验证）。';
+        pool = { updated: '', stocks: [] };
       }
-    }
-
-    async function findStockInLatest(codeOrName) {
-      const latest = await getLatestPrediction();
-      const key = codeOrName.trim();
-      const lines = latest.content.split('\n');
-      let capture = false;
-      let block = [];
-      for (const line of lines) {
-        if (line.startsWith('## ') && (line.includes(key) || (key.length === 6 && line.includes(key)))) {
-          capture = true;
-          block = [line];
-          continue;
-        }
-        if (capture) {
-          if (line.startsWith('## ') || line.startsWith('# ')) break;
-          block.push(line);
-        }
+      if (!pool.stocks) pool.stocks = [];
+      if (pool.stocks.some(s => String(s.code).padStart(6, '0') === code)) {
+        return `「${name || code}」已在跟踪池中，无需重复添加。`;
       }
-      if (block.length === 0) {
-        return `在 ${latest.date} 的预测报告中未找到「${key}」。\n\n可先查看「今日预测」完整报告。`;
-      }
-      return `来源：${latest.date} 预测报告\n\n` + block.join('\n') + '\n\n' + DISCLAIMER;
-    }
-
-    const history = [];
-
-    async function chatWithGroq(userText) {
-      const cfg = Config.load();
-      if (!cfg.groqKey) throw new Error('请先在右上角设置 Groq API Key');
-
-      const system = `你是 ibot。你可以帮助用户查看云端生成的A股预测报告，并回答编程与学习问题。
-涉及具体买卖建议时，必须提醒用户：预测仅供研究，不构成投资建议，投资有风险。
-回答简洁，使用中文。`;
-
-      history.push({ role: 'user', content: userText });
-      const messages = [{ role: 'system', content: system }, ...history.slice(-6)];
-
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${cfg.groqKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: 'openai/gpt-oss-20b',
-          messages,
-          temperature: 0.6,
-          max_tokens: 1000
-        })
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        if (res.status === 401) throw new Error('Groq Key 无效');
-        if (res.status === 429) throw new Error('额度用完或请求过快');
-        throw new Error(err.error?.message || `Groq ${res.status}`);
-      }
-
-      const data = await res.json();
-      const reply = data.choices?.[0]?.message?.content || '无回复';
-      history.push({ role: 'assistant', content: reply });
-      return reply;
+      pool.stocks.push({ code, name: name || code });
+      pool.updated = new Date().toISOString().slice(0, 10);
+      await githubPut('stock/pool.json', JSON.stringify(pool, null, 2), `ibot 持续跟进 ${code}`);
+      return `已将 ${name || ''}（${code}）加入跟踪池。\n下次 Actions 运行时会纳入分析。\n当前池内约 ${pool.stocks.length} 只。`;
     }
 
     async function process(text) {
       const t = text.trim();
 
-      // 今日预测 / 最新报告
-      if (/今日预测|最新预测|最新报告|查看预测/.test(t)) {
-        const latest = await getLatestPrediction();
-        return `【${latest.date} 预测报告】\n\n` + latest.content.slice(0, 6000) +
-          (latest.content.length > 6000 ? '\n\n...（报告较长，已截断，完整内容见仓库 stock/predictions/）' : '');
+      // 持续跟进 / 加入自选
+      let m = t.match(/(?:持续跟进|加入自选|加入跟踪|添加自选|跟踪)\s*([0-9]{6}|[\u4e00-\u9fa5A-Za-z0-9]+)/);
+      if (m) {
+        const key = m[1];
+        if (/^[0-9]{6}$/.test(key)) {
+          return await addToPool(key, key);
+        }
+        // 名称：先简单用名称当 name，code 需要用户尽量给代码
+        return await addToPool(key, key);
+      }
+      if (/^[0-9]{6}$/.test(t) && /跟进|自选|跟踪|加入/.test(t)) {
+        return await addToPool(t, t);
+      }
+
+      // 看涨池 / 推荐池
+      if (/看涨池|推荐池|次日看涨|上涨池/.test(t)) {
+        const latest = await getLatestFile('-bullish');
+        return `【${latest.date} 次日看涨推荐池】\n\n` + latest.content + DISCLAIMER;
+      }
+
+      // 今日预测
+      if (/今日预测|最新预测|完整预测|最新报告/.test(t)) {
+        const latest = await getLatestFile('');
+        const content = latest.content.length > 7000
+          ? latest.content.slice(0, 7000) + '\n\n...（已截断，完整见仓库）'
+          : latest.content;
+        return `【${latest.date} 完整预测】\n\n` + content;
       }
 
       // 胜率
-      if (/胜率|正确率|验证结果/.test(t)) {
-        return await getWinrate();
+      if (/胜率|正确率/.test(t)) {
+        try {
+          return await fetchRaw('stock/stats/winrate.md');
+        } catch (e) {
+          return '暂无胜率数据。';
+        }
       }
 
-      // 分析某只股票（从最新报告中提取）
-      const m = t.match(/(?:分析|查看|查询)\s*([0-9]{6}|[\u4e00-\u9fa5A-Za-z0-9]+)/);
-      if (m) {
-        return await findStockInLatest(m[1]);
+      // 失败学习
+      if (/失败学习|复盘|学习记录/.test(t)) {
+        for (const d of recentDates()) {
+          try {
+            const text = await fetchRaw(`stock/learning/${d}.md`);
+            return `【${d} 失败预测学习】\n\n` + text;
+          } catch (e) {}
+        }
+        return '暂无失败学习记录（需要出现预测错误后才会生成）。';
       }
-      // 直接输入6位代码
-      if (/^[0-9]{6}$/.test(t)) {
-        return await findStockInLatest(t);
+
+      // 分析某只
+      m = t.match(/(?:分析|查看|查询)\s*([0-9]{6}|[\u4e00-\u9fa5A-Za-z0-9]+)/);
+      if (m || /^[0-9]{6}$/.test(t)) {
+        const key = m ? m[1] : t;
+        const latest = await getLatestFile('');
+        const lines = latest.content.split('\n');
+        let capture = false, block = [];
+        for (const line of lines) {
+          if (line.startsWith('## ') && line.includes(key)) {
+            capture = true;
+            block = [line];
+            continue;
+          }
+          if (capture) {
+            if (line.startsWith('## ')) break;
+            block.push(line);
+          }
+        }
+        if (!block.length) return `在 ${latest.date} 报告中未找到「${key}」。可先「持续跟进」该股票。`;
+        return `来源：${latest.date}\n\n` + block.join('\n') + DISCLAIMER;
       }
 
       // 普通对话
-      return await chatWithGroq(t);
+      const cfg = Config.load();
+      if (!cfg.groqKey) throw new Error('请先设置 Groq Key');
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${cfg.groqKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'openai/gpt-oss-20b',
+          messages: [
+            { role: 'system', content: '你是 ibot。帮助用户查看云端股票预测与管理跟踪池。涉及投资必须提醒风险与免责。用中文简洁回答。' },
+            { role: 'user', content: t }
+          ],
+          temperature: 0.6,
+          max_tokens: 800
+        })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || `Groq ${res.status}`);
+      }
+      const data = await res.json();
+      return data.choices?.[0]?.message?.content || '无回复';
     }
 
-    // UI
     const chatEl = document.getElementById('chat');
     const input = document.getElementById('input');
     const statusText = document.getElementById('statusText');
@@ -228,9 +271,8 @@
 
     function now() {
       const d = new Date();
-      return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
+      return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
     }
-
     function addMsg(text, type) {
       const div = document.createElement('div');
       div.className = 'msg ' + type;
@@ -247,18 +289,14 @@
       chatEl.scrollTop = chatEl.scrollHeight;
       return div;
     }
-
     function updateStatus() {
       const cfg = Config.load();
-      if (cfg.groqKey) {
-        statusText.textContent = '· 已连接 Groq · 报告读取自 GitHub';
-        statusText.style.color = '#81c784';
-      } else {
-        statusText.textContent = '· 未配置 Groq Key';
-        statusText.style.color = '#888';
-      }
+      const parts = [];
+      if (cfg.groqKey) parts.push('Groq');
+      if (cfg.githubToken) parts.push('GitHub');
+      statusText.textContent = parts.length ? '· 已连接 · ' + parts.join(' + ') : '· 未配置';
+      statusText.style.color = parts.length ? '#81c784' : '#888';
     }
-
     async function send() {
       const text = input.value.trim();
       if (!text) return;
@@ -274,49 +312,44 @@
         addMsg('错误：' + e.message, 'error');
       }
     }
-
     document.getElementById('send').onclick = send;
     input.onkeydown = e => { if (e.key === 'Enter') send(); };
-
     document.getElementById('btnSettings').onclick = () => {
       settingsPanel.classList.toggle('show');
       const cfg = Config.load();
       document.getElementById('groqKey').value = cfg.groqKey;
+      document.getElementById('githubToken').value = cfg.githubToken;
       document.getElementById('githubRepo').value = cfg.githubRepo;
     };
-
     document.getElementById('btnSave').onclick = () => {
       Config.save({
         groqKey: document.getElementById('groqKey').value.trim(),
+        githubToken: document.getElementById('githubToken').value.trim(),
         githubRepo: document.getElementById('githubRepo').value.trim()
       });
       settingsPanel.classList.remove('show');
       updateStatus();
       addMsg('配置已保存。', 'system');
     };
-
     document.getElementById('btnClear').onclick = () => {
       Config.clear();
       document.getElementById('groqKey').value = '';
+      document.getElementById('githubToken').value = '';
       settingsPanel.classList.remove('show');
       updateStatus();
-      addMsg('已清除 Key。', 'system');
+      addMsg('已清除。', 'system');
     };
-
     updateStatus();
-    addMsg(`ibot 云端股票预测版已就绪。
+    addMsg(`云端股票系统已升级。
 
-使用前请确认：
-1. 仓库已配置 GROQ_API_KEY（Actions Secrets）
-2. 已至少手动运行过一次 GitHub Actions「A股日频预测」
+新能力：
+1. 持续跟进 600519  → 写入跟踪池
+2. 今日预测         → 完整分析
+3. 看涨池 / 推荐池  → 只看次日看涨+可考虑的股票
+4. 胜率 / 失败学习  → 验证与复盘
 
-可用命令：
-• 今日预测
-• 胜率
-• 分析 600519
-• 或直接输入6位代码
-
-所有结论仅供学习研究，不构成投资建议。`, 'system');
+请设置 Token 后测试「持续跟进」。
+所有结论仅供研究，不构成投资建议。`, 'system');
     input.focus();
   </script>
 </body>
