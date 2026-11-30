@@ -42,7 +42,7 @@
   <div id="settings">
     <label>Groq API Key</label>
     <input type="password" id="groqKey" placeholder="gsk_...">
-    <label>GitHub Token（写入股票池用）</label>
+    <label>GitHub Token（写入股票池）</label>
     <input type="password" id="githubToken" placeholder="github_pat_...">
     <label>GitHub 仓库</label>
     <input type="text" id="githubRepo" value="xuy132/ibot">
@@ -51,16 +51,15 @@
       <button class="btn-clear" id="btnClear">清除</button>
     </div>
     <div class="hint">
-      命令示例：<br>
-      持续跟进 600519<br>
+      持续跟进 300591<br>
+      持续跟进 300591 湘潭电化<br>
       今日预测 / 看涨池 / 胜率 / 失败学习<br>
-      分析 600519<br>
-      所有结论仅供研究，不构成投资建议。
+      分析 600619（先查报告，没有则实时分析）
     </div>
   </div>
   <div id="chat"></div>
   <footer>
-    <input id="input" type="text" placeholder="持续跟进 600519 / 今日预测 / 看涨池 / 胜率" autocomplete="off">
+    <input id="input" type="text" placeholder="持续跟进 300591 / 分析 600619 / 今日预测 / 看涨池" autocomplete="off">
     <button id="send">发送</button>
   </footer>
   <script>
@@ -96,7 +95,7 @@
 
     async function githubPut(path, content, message) {
       const cfg = Config.load();
-      if (!cfg.githubToken) throw new Error('未设置 GitHub Token，无法写入股票池');
+      if (!cfg.githubToken) throw new Error('未设置 GitHub Token');
       const [owner, repo] = cfg.githubRepo.split('/');
       let sha = null;
       try {
@@ -124,7 +123,37 @@
         const err = await res.json().catch(() => ({}));
         throw new Error(err.message || `GitHub ${res.status}`);
       }
-      return (await res.json()).content?.html_url || '';
+      return true;
+    }
+
+    // 用东方财富公开接口查名称和简要行情（浏览器可直接请求）
+    async function lookupStock(code) {
+      code = String(code).replace(/\D/g, '').padStart(6, '0').slice(-6);
+      // secid: 1=沪市, 0=深市
+      const market = code.startsWith('6') ? '1' : '0';
+      const secid = `${market}.${code}`;
+      const url = `https://push2.eastmoney.com/api/qt/stock/get?secid=${secid}&fields=f57,f58,f43,f169,f170,f46,f44,f45,f168,f47,f48,f116,f167`;
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const d = data?.data;
+        if (!d || !d.f57) return null;
+        return {
+          code: String(d.f57).padStart(6, '0'),
+          name: d.f58 || code,
+          price: (d.f43 || 0) / 100,
+          changePct: (d.f170 || 0) / 100,
+          changeAmt: (d.f169 || 0) / 100,
+          open: (d.f46 || 0) / 100,
+          high: (d.f44 || 0) / 100,
+          low: (d.f45 || 0) / 100,
+          turnover: (d.f168 || 0) / 100,
+          volume: d.f47 || 0,
+          amount: d.f48 || 0
+        };
+      } catch (e) {
+        return null;
+      }
     }
 
     function recentDates(n = 10) {
@@ -144,11 +173,20 @@
           return { date: d, content: text };
         } catch (e) {}
       }
-      throw new Error('未找到报告，请先在 Actions 手动运行一次「A股日频预测」');
+      throw new Error('未找到报告，请先在 Actions 手动运行一次');
     }
 
-    async function addToPool(code, name) {
+    async function addToPool(code, nameHint) {
       code = String(code).replace(/\D/g, '').padStart(6, '0').slice(-6);
+      let name = nameHint && nameHint !== code ? nameHint : '';
+
+      // 自动查名称
+      if (!name || name === code) {
+        const info = await lookupStock(code);
+        if (info && info.name) name = info.name;
+      }
+      if (!name) name = code;
+
       let pool;
       try {
         const raw = await fetchRaw('stock/pool.json');
@@ -157,33 +195,116 @@
         pool = { updated: '', stocks: [] };
       }
       if (!pool.stocks) pool.stocks = [];
-      if (pool.stocks.some(s => String(s.code).padStart(6, '0') === code)) {
-        return `「${name || code}」已在跟踪池中，无需重复添加。`;
+
+      const exists = pool.stocks.find(s => String(s.code).padStart(6, '0') === code);
+      if (exists) {
+        // 若原来没有名称，补上
+        if ((!exists.name || exists.name === code) && name !== code) {
+          exists.name = name;
+          pool.updated = new Date().toISOString().slice(0, 10);
+          await githubPut('stock/pool.json', JSON.stringify(pool, null, 2), `ibot 更新名称 ${code}`);
+          return `「${name}」（${code}）已在池中，已补全名称。`;
+        }
+        return `「${exists.name || code}」（${code}）已在跟踪池中。`;
       }
-      pool.stocks.push({ code, name: name || code });
+
+      pool.stocks.push({ code, name });
       pool.updated = new Date().toISOString().slice(0, 10);
-      await githubPut('stock/pool.json', JSON.stringify(pool, null, 2), `ibot 持续跟进 ${code}`);
-      return `已将 ${name || ''}（${code}）加入跟踪池。\n下次 Actions 运行时会纳入分析。\n当前池内约 ${pool.stocks.length} 只。`;
+      await githubPut('stock/pool.json', JSON.stringify(pool, null, 2), `ibot 持续跟进 ${name} ${code}`);
+      return `已加入跟踪池：${name}（${code}）\n当前共 ${pool.stocks.length} 只。\n下次 Actions 运行时会纳入每日分析。`;
+    }
+
+    async function analyzeRealtime(code) {
+      const cfg = Config.load();
+      if (!cfg.groqKey) throw new Error('请先设置 Groq Key');
+
+      const info = await lookupStock(code);
+      if (!info) {
+        return `无法获取 ${code} 的实时行情。\n可先「持续跟进 ${code}」，等下次云端预测时纳入分析。`;
+      }
+
+      const prompt = `根据以下实时数据，给出谨慎的短线判断（次日视角）。
+
+股票：${info.name}（${info.code}）
+最新价：${info.price}
+涨跌幅：${info.changePct}%
+今开/最高/最低：${info.open} / ${info.high} / ${info.low}
+换手率：${info.turnover}%
+
+严格按格式输出：
+【次日判断】看涨 / 中性 / 看跌
+【是否可买】可考虑 / 观望 / 不建议
+【建议仓位】0% / 5% / 10%
+【核心理由】2-3句
+【主要风险】2点
+
+要求保守，不要预测具体点位。`;
+
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${cfg.groqKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'openai/gpt-oss-20b',
+          messages: [
+            { role: 'system', content: '你是谨慎的A股助手，严格按格式输出。' },
+            { role: 'user', content: prompt }
+          ],
+          temperature: 0.3,
+          max_tokens: 600
+        })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || `Groq ${res.status}`);
+      }
+      const data = await res.json();
+      const analysis = data.choices?.[0]?.message?.content || '无结果';
+
+      return `【实时分析】${info.name}（${info.code}）
+最新价：${info.price}  涨跌幅：${info.changePct}%
+
+${analysis}${DISCLAIMER}
+
+说明：此为即时分析，未写入每日预测报告。若需纳入每日跟踪，请「持续跟进 ${info.code}」。`;
+    }
+
+    async function findInReport(key) {
+      const latest = await getLatestFile('');
+      const lines = latest.content.split('\n');
+      let capture = false, block = [];
+      for (const line of lines) {
+        if (line.startsWith('## ') && line.includes(key)) {
+          capture = true;
+          block = [line];
+          continue;
+        }
+        if (capture) {
+          if (line.startsWith('## ')) break;
+          block.push(line);
+        }
+      }
+      if (!block.length) return null;
+      return { date: latest.date, text: block.join('\n') };
     }
 
     async function process(text) {
       const t = text.trim();
 
-      // 持续跟进 / 加入自选
-      let m = t.match(/(?:持续跟进|加入自选|加入跟踪|添加自选|跟踪)\s*([0-9]{6}|[\u4e00-\u9fa5A-Za-z0-9]+)/);
+      // 持续跟进 代码 或 持续跟进 代码 名称
+      let m = t.match(/(?:持续跟进|加入自选|加入跟踪|添加自选|跟踪)\s*([0-9]{6})(?:\s+(.+))?/);
       if (m) {
-        const key = m[1];
-        if (/^[0-9]{6}$/.test(key)) {
-          return await addToPool(key, key);
-        }
-        // 名称：先简单用名称当 name，code 需要用户尽量给代码
-        return await addToPool(key, key);
+        return await addToPool(m[1], (m[2] || '').trim());
       }
-      if (/^[0-9]{6}$/.test(t) && /跟进|自选|跟踪|加入/.test(t)) {
-        return await addToPool(t, t);
+      m = t.match(/(?:持续跟进|加入自选|加入跟踪|添加自选|跟踪)\s*([^\s0-9][\u4e00-\u9fa5A-Za-z0-9]*)/);
+      if (m) {
+        // 只有名称时提示给代码
+        return '请尽量使用「持续跟进 六位代码」或「持续跟进 600519 贵州茅台」，以便准确写入池子。';
       }
 
-      // 看涨池 / 推荐池
+      // 看涨池
       if (/看涨池|推荐池|次日看涨|上涨池/.test(t)) {
         const latest = await getLatestFile('-bullish');
         return `【${latest.date} 次日看涨推荐池】\n\n` + latest.content + DISCLAIMER;
@@ -193,51 +314,40 @@
       if (/今日预测|最新预测|完整预测|最新报告/.test(t)) {
         const latest = await getLatestFile('');
         const content = latest.content.length > 7000
-          ? latest.content.slice(0, 7000) + '\n\n...（已截断，完整见仓库）'
+          ? latest.content.slice(0, 7000) + '\n\n...（已截断）'
           : latest.content;
         return `【${latest.date} 完整预测】\n\n` + content;
       }
 
       // 胜率
       if (/胜率|正确率/.test(t)) {
-        try {
-          return await fetchRaw('stock/stats/winrate.md');
-        } catch (e) {
-          return '暂无胜率数据。';
-        }
+        try { return await fetchRaw('stock/stats/winrate.md'); }
+        catch (e) { return '暂无胜率数据。'; }
       }
 
       // 失败学习
       if (/失败学习|复盘|学习记录/.test(t)) {
         for (const d of recentDates()) {
           try {
-            const text = await fetchRaw(`stock/learning/${d}.md`);
-            return `【${d} 失败预测学习】\n\n` + text;
+            return `【${d} 失败学习】\n\n` + await fetchRaw(`stock/learning/${d}.md`);
           } catch (e) {}
         }
-        return '暂无失败学习记录（需要出现预测错误后才会生成）。';
+        return '暂无失败学习记录。';
       }
 
-      // 分析某只
-      m = t.match(/(?:分析|查看|查询)\s*([0-9]{6}|[\u4e00-\u9fa5A-Za-z0-9]+)/);
-      if (m || /^[0-9]{6}$/.test(t)) {
-        const key = m ? m[1] : t;
-        const latest = await getLatestFile('');
-        const lines = latest.content.split('\n');
-        let capture = false, block = [];
-        for (const line of lines) {
-          if (line.startsWith('## ') && line.includes(key)) {
-            capture = true;
-            block = [line];
-            continue;
+      // 分析：先报告，再实时
+      m = t.match(/(?:分析|查看|查询)\s*([0-9]{6})/);
+      const codeOnly = /^[0-9]{6}$/.test(t) ? t : null;
+      const code = m ? m[1] : codeOnly;
+      if (code) {
+        try {
+          const hit = await findInReport(code);
+          if (hit) {
+            return `来源：${hit.date} 每日报告\n\n${hit.text}${DISCLAIMER}`;
           }
-          if (capture) {
-            if (line.startsWith('## ')) break;
-            block.push(line);
-          }
-        }
-        if (!block.length) return `在 ${latest.date} 报告中未找到「${key}」。可先「持续跟进」该股票。`;
-        return `来源：${latest.date}\n\n` + block.join('\n') + DISCLAIMER;
+        } catch (e) {}
+        // 报告没有 → 实时分析
+        return await analyzeRealtime(code);
       }
 
       // 普通对话
@@ -249,7 +359,7 @@
         body: JSON.stringify({
           model: 'openai/gpt-oss-20b',
           messages: [
-            { role: 'system', content: '你是 ibot。帮助用户查看云端股票预测与管理跟踪池。涉及投资必须提醒风险与免责。用中文简洁回答。' },
+            { role: 'system', content: '你是 ibot。帮助查看云端股票预测与管理跟踪池。涉及投资必须提醒风险。用中文简洁回答。' },
             { role: 'user', content: t }
           ],
           temperature: 0.6,
@@ -277,10 +387,10 @@
       const div = document.createElement('div');
       div.className = 'msg ' + type;
       if (type !== 'system' && type !== 'thinking') {
-        const t = document.createElement('div');
-        t.className = 'time';
-        t.textContent = (type === 'user' ? '你' : 'ibot') + '  ' + now();
-        div.appendChild(t);
+        const tm = document.createElement('div');
+        tm.className = 'time';
+        tm.textContent = (type === 'user' ? '你' : 'ibot') + '  ' + now();
+        div.appendChild(tm);
       }
       const c = document.createElement('div');
       c.textContent = text;
@@ -340,15 +450,15 @@
       addMsg('已清除。', 'system');
     };
     updateStatus();
-    addMsg(`云端股票系统已升级。
+    addMsg(`已修复：
 
-新能力：
-1. 持续跟进 600519  → 写入跟踪池
-2. 今日预测         → 完整分析
-3. 看涨池 / 推荐池  → 只看次日看涨+可考虑的股票
-4. 胜率 / 失败学习  → 验证与复盘
+1. 持续跟进 300591 → 自动查询股票名称再写入池
+2. 分析 600619 → 报告没有时，改为实时行情 + 即时分析
 
-请设置 Token 后测试「持续跟进」。
+建议测试：
+• 持续跟进 300591
+• 分析 600619
+
 所有结论仅供研究，不构成投资建议。`, 'system');
     input.focus();
   </script>
