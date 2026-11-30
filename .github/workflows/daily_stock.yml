@@ -24,6 +24,15 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements_stock.txt
 
+- name: Probe Groq
+  env:
+    GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+  run: |
+    echo "KEY_LEN=${#GROQ_API_KEY}"
+    curl -sS -o /tmp/groq_models.json -w "HTTP=%{http_code}\n" \
+      -H "Authorization: Bearer $GROQ_API_KEY" \
+      https://api.groq.com/openai/v1/models || echo "curl_failed"
+    head -c 300 /tmp/groq_models.json || true
       - name: Run prediction & verification
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
