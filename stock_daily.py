@@ -87,12 +87,14 @@ def _normalize_df(df):
 
 
 def get_spot_df():
-    """多源重试 + 本地缓存兜底"""
+    """多源重试 + 本地缓存兜底（已修复新浪接口名 + 东财限流等待）"""
+    # 优先新浪（更稳定），再尝试东财
     sources = [
+        ("新浪", lambda: ak.stock_zh_a_spot_sina()),
         ("东财", lambda: ak.stock_zh_a_spot_em()),
-        ("新浪", lambda: ak.stock_zh_a_spot()),
     ]
     errors = []
+
     for name, func in sources:
         for attempt in range(3):
             try:
@@ -106,10 +108,19 @@ def get_spot_df():
                         print(f"写缓存失败（忽略）: {e}")
                     return df
             except Exception as e:
-                errors.append(f"{name}-{attempt + 1}: {e}")
-                print(f"{name}失败: {e}")
-                time.sleep(4 + attempt * 2)
+                err_msg = str(e)
+                errors.append(f"{name}-{attempt + 1}: {err_msg}")
+                print(f"{name}失败: {err_msg}")
 
+                # 东财限流时等待更久
+                if "限流" in err_msg or "断开了连接" in err_msg:
+                    wait = 25 + attempt * 15
+                    print(f"检测到限流，等待 {wait} 秒后重试...")
+                    time.sleep(wait)
+                else:
+                    time.sleep(4 + attempt * 2)
+
+    # 缓存兜底
     if SPOT_CACHE.exists():
         try:
             df = pd.read_parquet(SPOT_CACHE)
