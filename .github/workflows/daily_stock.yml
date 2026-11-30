@@ -36,4 +36,7 @@ jobs:
           git config user.email "ibot@users.noreply.github.com"
           git add stock/predictions/ stock/verifications/ stock/learning/ stock/stats/ || true
           git diff --staged --quiet || git commit -m "ibot stock $(TZ=Asia/Shanghai date +%Y-%m-%d-%H%M)"
+if len(bullish_pool) == 0:
+    print("::error::推荐池为 0，请检查行情与 GROQ_API_KEY")
+    raise SystemExit(1)
           git push
