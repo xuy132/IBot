@@ -2,10 +2,9 @@ name: A股盘前预测与复盘
 
 on:
   schedule:
-    # 北京 07:30 ≈ UTC 23:30（前一天）—— 盘前预测今日
-    # 周一到周五早：UTC 周日~周四 23:30
+    # 北京 07:30 ≈ UTC 23:30（周日~周四）→ 周一到周五盘前
     - cron: '30 23 * * 0-4'
-    # 北京 18:00 ≈ UTC 10:00 —— 当日复盘
+    # 北京 18:00 ≈ UTC 10:00 → 当日复盘
     - cron: '0 10 * * 1-5'
   workflow_dispatch:
     inputs:
@@ -32,7 +31,9 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install -r requirements_stock.txt
+        run: |
+          pip install -r requirements_stock.txt
+          pip install pyarrow || true
 
       - name: Detect mode
         id: mode
@@ -40,7 +41,6 @@ jobs:
           if [ -n "${{ github.event.inputs.job_mode }}" ]; then
             echo "mode=${{ github.event.inputs.job_mode }}" >> $GITHUB_OUTPUT
           else
-            # schedule: UTC 23:xx → premarket; UTC 10:xx → review
             HOUR=$(date -u +%H)
             if [ "$HOUR" = "23" ]; then
               echo "mode=premarket" >> $GITHUB_OUTPUT
@@ -52,8 +52,11 @@ jobs:
       - name: Run
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # 可按需改成你控制台里确认可用的模型
+          GROQ_MODEL: ${{ vars.GROQ_MODEL || 'llama-3.1-8b-instant,llama-3.3-70b-versatile,openai/gpt-oss-20b' }}
           TZ: Asia/Shanghai
           JOB_MODE: ${{ steps.mode.outputs.mode }}
+          PYTHONUNBUFFERED: '1'
         run: python stock_daily.py
 
       - name: Commit results
