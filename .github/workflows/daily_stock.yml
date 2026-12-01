@@ -1,15 +1,25 @@
-name: A股日频预测
+name: A股盘前预测与复盘
 
 on:
   schedule:
-    # 北京时间 12:00 ≈ UTC 04:00（午间）
-    - cron: '0 4 * * 1-5'
-    # 北京时间 18:00 ≈ UTC 10:00（晚间最终）
+    # 北京 07:30 ≈ UTC 23:30（前一天）—— 盘前预测今日
+    # 周一到周五早：UTC 周日~周四 23:30
+    - cron: '30 23 * * 0-4'
+    # 北京 18:00 ≈ UTC 10:00 —— 当日复盘
     - cron: '0 10 * * 1-5'
   workflow_dispatch:
+    inputs:
+      job_mode:
+        description: 'premarket=盘前预测 / review=当日复盘'
+        required: true
+        default: 'premarket'
+        type: choice
+        options:
+          - premarket
+          - review
 
 jobs:
-  predict:
+  stock-job:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
@@ -24,70 +34,26 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements_stock.txt
 
-      - name: Probe Groq connectivity
-        env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      - name: Detect mode
+        id: mode
         run: |
-          set -e
-          echo "==== Groq 连通性探测 ===="
-          echo "KEY_LEN=${#GROQ_API_KEY}"
-
-          if [ -z "$GROQ_API_KEY" ]; then
-            echo "❌ GROQ_API_KEY 为空：请到仓库 Settings → Secrets and variables → Actions 配置 secrets.GROQ_API_KEY"
-            exit 1
-          fi
-
-          echo "1) DNS / 基础连通"
-          getent hosts api.groq.com || true
-          curl -sS -o /dev/null -w "TCP/HTTPS ping HTTP=%{http_code} time=%{time_total}s\n" \
-            https://api.groq.com || echo "curl 基础访问失败"
-
-          echo "2) 调用 /openai/v1/models"
-          HTTP_CODE=$(curl -sS -o /tmp/groq_models.json -w "%{http_code}" \
-            -H "Authorization: Bearer ${GROQ_API_KEY}" \
-            -H "Content-Type: application/json" \
-            https://api.groq.com/openai/v1/models || echo "000")
-
-          echo "HTTP=${HTTP_CODE}"
-          echo "响应片段："
-          head -c 500 /tmp/groq_models.json || true
-          echo ""
-
-          if [ "$HTTP_CODE" = "200" ]; then
-            echo "✅ Groq API 可达，Key 基本有效"
-          elif [ "$HTTP_CODE" = "401" ] || [ "$HTTP_CODE" = "403" ]; then
-            echo "❌ Key 无效或无权限（HTTP ${HTTP_CODE}）"
-            exit 1
+          if [ -n "${{ github.event.inputs.job_mode }}" ]; then
+            echo "mode=${{ github.event.inputs.job_mode }}" >> $GITHUB_OUTPUT
           else
-            echo "⚠️ 非预期状态码 HTTP=${HTTP_CODE}，后续 LLM 可能失败，先继续跑量化链路"
+            # schedule: UTC 23:xx → premarket; UTC 10:xx → review
+            HOUR=$(date -u +%H)
+            if [ "$HOUR" = "23" ]; then
+              echo "mode=premarket" >> $GITHUB_OUTPUT
+            else
+              echo "mode=review" >> $GITHUB_OUTPUT
+            fi
           fi
 
-          echo "3) 最小 chat 试探（可选，验证模型名）"
-          CHAT_CODE=$(curl -sS -o /tmp/groq_chat.json -w "%{http_code}" \
-            -H "Authorization: Bearer ${GROQ_API_KEY}" \
-            -H "Content-Type: application/json" \
-            https://api.groq.com/openai/v1/chat/completions \
-            -d '{
-              "model": "openai/gpt-oss-20b",
-              "messages": [{"role":"user","content":"ping"}],
-              "max_tokens": 8
-            }' || echo "000")
-
-          echo "CHAT_HTTP=${CHAT_CODE}"
-          echo "chat 响应片段："
-          head -c 500 /tmp/groq_chat.json || true
-          echo ""
-
-          if [ "$CHAT_CODE" = "200" ]; then
-            echo "✅ 模型 openai/gpt-oss-20b 可调用"
-          else
-            echo "⚠️ 模型试探失败（CHAT_HTTP=${CHAT_CODE}）。若 models 正常而 chat 失败，优先检查模型名是否可用。"
-          fi
-
-      - name: Run prediction & verification
+      - name: Run
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           TZ: Asia/Shanghai
+          JOB_MODE: ${{ steps.mode.outputs.mode }}
         run: python stock_daily.py
 
       - name: Commit results
@@ -95,5 +61,5 @@ jobs:
           git config user.name "ibot-stock"
           git config user.email "ibot@users.noreply.github.com"
           git add stock/predictions/ stock/verifications/ stock/learning/ stock/stats/ || true
-          git diff --staged --quiet || git commit -m "ibot stock $(TZ=Asia/Shanghai date +%Y-%m-%d-%H%M)"
+          git diff --staged --quiet || git commit -m "ibot ${{ steps.mode.outputs.mode }} $(TZ=Asia/Shanghai date +%Y-%m-%d-%H%M)"
           git push
