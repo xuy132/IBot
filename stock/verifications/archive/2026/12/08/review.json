@@ -1,0 +1,460 @@
+{
+  "date": "2026-12-08",
+  "pred_date": "2026-12-08",
+  "updated_at": "2026-12-08 15:58:42",
+  "total": 50,
+  "correct": 32,
+  "winrate": 64.0,
+  "items": [
+    {
+      "code": "sz002032",
+      "name": "苏 泊 尔",
+      "ref_price": 53.85,
+      "close_price": 54.25,
+      "change_pct": 0.743,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz002027",
+      "name": "分众传媒",
+      "ref_price": 5.56,
+      "close_price": 5.46,
+      "change_pct": -1.799,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sh601699",
+      "name": "潞安环能",
+      "ref_price": 12.67,
+      "close_price": 12.75,
+      "change_pct": 0.631,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sh601766",
+      "name": "中国中车",
+      "ref_price": 6.91,
+      "close_price": 6.87,
+      "change_pct": -0.579,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sh601800",
+      "name": "中国交建",
+      "ref_price": 5.87,
+      "close_price": 5.99,
+      "change_pct": 2.044,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz000963",
+      "name": "华东医药",
+      "ref_price": 24.31,
+      "close_price": 24.46,
+      "change_pct": 0.617,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz301606",
+      "name": "绿联科技",
+      "ref_price": 63.4,
+      "close_price": 64.99,
+      "change_pct": 2.508,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz301656",
+      "name": "联合动力",
+      "ref_price": 14.55,
+      "close_price": 14.81,
+      "change_pct": 1.787,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz001301",
+      "name": "尚太科技",
+      "ref_price": 40.96,
+      "close_price": 40.65,
+      "change_pct": -0.757,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sh600741",
+      "name": "华域汽车",
+      "ref_price": 15.49,
+      "close_price": 15.34,
+      "change_pct": -0.968,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sz002011",
+      "name": "盾安环境",
+      "ref_price": 12.81,
+      "close_price": 12.73,
+      "change_pct": -0.625,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sh603027",
+      "name": "千禾味业",
+      "ref_price": 6.86,
+      "close_price": 6.94,
+      "change_pct": 1.166,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sh600410",
+      "name": "华胜天成",
+      "ref_price": 28.49,
+      "close_price": 29.77,
+      "change_pct": 4.493,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sh600415",
+      "name": "小商品城",
+      "ref_price": 12.56,
+      "close_price": 12.46,
+      "change_pct": -0.796,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sh600398",
+      "name": "海澜之家",
+      "ref_price": 6.95,
+      "close_price": 6.96,
+      "change_pct": 0.144,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz002304",
+      "name": "洋河股份",
+      "ref_price": 36.59,
+      "close_price": 36.79,
+      "change_pct": 0.547,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz002311",
+      "name": "海大集团",
+      "ref_price": 51.09,
+      "close_price": 50.8,
+      "change_pct": -0.568,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sz002262",
+      "name": "恩华药业",
+      "ref_price": 23.12,
+      "close_price": 23.3,
+      "change_pct": 0.779,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sh600436",
+      "name": "片仔癀",
+      "ref_price": 133.9,
+      "close_price": 135.8,
+      "change_pct": 1.419,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz002299",
+      "name": "圣农发展",
+      "ref_price": 16.97,
+      "close_price": 17.17,
+      "change_pct": 1.179,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sh600887",
+      "name": "伊利股份",
+      "ref_price": 34.95,
+      "close_price": 34.6,
+      "change_pct": -1.001,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sh603711",
+      "name": "香飘飘",
+      "ref_price": 11.38,
+      "close_price": 11.78,
+      "change_pct": 3.515,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sh603766",
+      "name": "隆鑫通用",
+      "ref_price": 16.89,
+      "close_price": 16.95,
+      "change_pct": 0.355,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz002415",
+      "name": "海康威视",
+      "ref_price": 34.94,
+      "close_price": 35.09,
+      "change_pct": 0.429,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz002771",
+      "name": "真视通",
+      "ref_price": 16.19,
+      "close_price": 15.6,
+      "change_pct": -3.644,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sh600801",
+      "name": "华新建材",
+      "ref_price": 26.26,
+      "close_price": 26.91,
+      "change_pct": 2.475,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz002984",
+      "name": "森麒麟",
+      "ref_price": 13.83,
+      "close_price": 13.95,
+      "change_pct": 0.868,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sh600779",
+      "name": "水井坊",
+      "ref_price": 26.79,
+      "close_price": 26.64,
+      "change_pct": -0.56,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sh600188",
+      "name": "兖矿能源",
+      "ref_price": 16.31,
+      "close_price": 16.78,
+      "change_pct": 2.882,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz000902",
+      "name": "新洋丰",
+      "ref_price": 14.99,
+      "close_price": 15.03,
+      "change_pct": 0.267,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sh600702",
+      "name": "舍得酒业",
+      "ref_price": 31.31,
+      "close_price": 31.6,
+      "change_pct": 0.926,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sh605507",
+      "name": "国邦医药",
+      "ref_price": 16.81,
+      "close_price": 16.71,
+      "change_pct": -0.595,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sz002832",
+      "name": "比音勒芬",
+      "ref_price": 30.12,
+      "close_price": 30.16,
+      "change_pct": 0.133,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz000703",
+      "name": "恒逸石化",
+      "ref_price": 10.97,
+      "close_price": 11.12,
+      "change_pct": 1.367,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz002104",
+      "name": "恒宝股份",
+      "ref_price": 10.77,
+      "close_price": 9.89,
+      "change_pct": -8.171,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sz000798",
+      "name": "中水渔业",
+      "ref_price": 8.92,
+      "close_price": 9.28,
+      "change_pct": 4.036,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz000799",
+      "name": "酒鬼酒",
+      "ref_price": 32.4,
+      "close_price": 32.17,
+      "change_pct": -0.71,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sh603099",
+      "name": "长白山",
+      "ref_price": 30.82,
+      "close_price": 32.56,
+      "change_pct": 5.646,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz300573",
+      "name": "兴齐眼药",
+      "ref_price": 32.25,
+      "close_price": 32.61,
+      "change_pct": 1.116,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sh600153",
+      "name": "建发股份",
+      "ref_price": 7.91,
+      "close_price": 8.05,
+      "change_pct": 1.77,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sh600156",
+      "name": "华升股份",
+      "ref_price": 9.38,
+      "close_price": 8.79,
+      "change_pct": -6.29,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sh603195",
+      "name": "公牛集团",
+      "ref_price": 42.9,
+      "close_price": 42.8,
+      "change_pct": -0.233,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sh603198",
+      "name": "迎驾贡酒",
+      "ref_price": 47.53,
+      "close_price": 46.6,
+      "change_pct": -1.957,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sz300181",
+      "name": "佐力药业",
+      "ref_price": 12.28,
+      "close_price": 12.48,
+      "change_pct": 1.629,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sh603589",
+      "name": "口子窖",
+      "ref_price": 17.37,
+      "close_price": 17.41,
+      "change_pct": 0.23,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz002444",
+      "name": "巨星科技",
+      "ref_price": 26.94,
+      "close_price": 27.04,
+      "change_pct": 0.371,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz002457",
+      "name": "青龙管业",
+      "ref_price": 10.19,
+      "close_price": 10.37,
+      "change_pct": 1.766,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sz300767",
+      "name": "震安科技",
+      "ref_price": 16.77,
+      "close_price": 16.1,
+      "change_pct": -3.995,
+      "actual": "下跌",
+      "hit": false
+    },
+    {
+      "code": "sz300146",
+      "name": "汤臣倍健",
+      "ref_price": 10.16,
+      "close_price": 10.26,
+      "change_pct": 0.984,
+      "actual": "上涨",
+      "hit": true
+    },
+    {
+      "code": "sh603658",
+      "name": "安图生物",
+      "ref_price": 40.24,
+      "close_price": 40.12,
+      "change_pct": -0.298,
+      "actual": "下跌",
+      "hit": false
+    }
+  ]
+}
