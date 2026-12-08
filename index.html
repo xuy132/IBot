@@ -31,8 +31,6 @@
       line-height: 1.5;
     }
     .container { max-width: 1020px; margin: 0 auto; }
-
-    /* 顶部栏 */
     .topbar {
       display: flex;
       justify-content: space-between;
@@ -63,8 +61,6 @@
       cursor: pointer;
     }
     .btn:hover { background: var(--card-hover); }
-
-    /* 概览指标卡 */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -79,4 +75,353 @@
     }
     .stat-label { font-size: 12px; color: var(--muted); }
     .stat-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
-    .stat-sub { font-size: 11
+    .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-head h2 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 6px; }
+    .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    input.search {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      width: 170px;
+      outline: none;
+    }
+    input.search:focus { border-color: var(--accent); }
+    .table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #162138;
+      color: var(--muted);
+      font-weight: 500;
+      padding: 9px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      z-index: 1;
+    }
+    tbody tr.data-row { cursor: pointer; transition: background 0.15s; }
+    tbody tr.data-row:hover { background: var(--card-hover); }
+    td { padding: 9px 8px; border-bottom: 1px solid rgba(36, 50, 77, 0.65); white-space: nowrap; }
+    .tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .tag-up { color: var(--up); background: var(--up-bg); }
+    .tag-down { color: var(--down); background: var(--down-bg); }
+    .tag-neutral { color: var(--muted); background: rgba(148, 163, 184, 0.14); }
+    .up { color: var(--up); font-weight: 600; }
+    .down { color: var(--down); font-weight: 600; }
+    tr.detail-row td {
+      white-space: normal;
+      background: #0e1629;
+      padding: 12px 14px;
+      color: #cbd5e1;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .hidden { display: none; }
+    .md-box { font-size: 13.5px; line-height: 1.65; color: #cbd5e1; }
+    .md-box h1, .md-box h2, .md-box h3 { font-size: 15px; color: var(--text); margin: 12px 0 6px; }
+    .md-box pre, .md-box blockquote {
+      background: #0e1629;
+      border-left: 3px solid var(--accent);
+      padding: 8px 12px;
+      margin: 8px 0;
+      border-radius: 6px;
+    }
+    .notice {
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      color: var(--warn);
+      font-size: 13px;
+    }
+    .footer { text-align: center; font-size: 12px; color: var(--muted); margin: 20px 0 8px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <div class="title-wrap">
+      <h1>iBot 盘前预测 & 收盘复盘</h1>
+      <div class="sub" id="last-updated">正在同步仓库最新数据...</div>
+    </div>
+    <div class="actions">
+      <span class="pill" id="status-badge">同步中...</span>
+      <button class="btn" onclick="loadDashboard()">↻ 刷新</button>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">当期早盘推荐</div>
+      <div class="stat-val" id="stat-pred-count">--</div>
+      <div class="stat-sub" id="stat-pred-date">日期：--</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">LLM 精选 / 量化补齐</div>
+      <div class="stat-val" id="stat-llm-ratio">--</div>
+      <div class="stat-sub" id="stat-model">模型：--</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">最近收盘复盘胜率</div>
+      <div class="stat-val" id="stat-winrate">--</div>
+      <div class="stat-sub" id="stat-rev-date">复盘日期：--</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>📈 早盘购买推荐池 <span style="font-size:12px;color:var(--muted);font-weight:400;">（点击任意行查看分析理由）</span></h2>
+      <div class="tools">
+        <input class="search" id="pred-search" type="text" placeholder="搜索代码或名称..." oninput="renderPredTable()" />
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>代码</th>
+            <th>名称</th>
+            <th>参考价</th>
+            <th>建议仓位</th>
+            <th>信心</th>
+            <th>量化分</th>
+            <th>来源</th>
+          </tr>
+        </thead>
+        <tbody id="pred-tbody">
+          <tr><td colspan="8" style="color:var(--muted);">加载中...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2 id="review-title">✅ 盘后复盘验证</h2>
+      <div class="tools" id="review-tools">
+        <button class="btn" onclick="setRevFilter('all')">全部</button>
+        <button class="btn" onclick="setRevFilter('hit')">仅看上涨</button>
+        <button class="btn" onclick="setRevFilter('miss')">仅看未涨</button>
+      </div>
+    </div>
+    <div id="review-fallback" class="hidden"></div>
+    <div class="table-wrap" id="review-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>代码</th>
+            <th>名称</th>
+            <th>早盘参考</th>
+            <th>收盘价</th>
+            <th>实际涨跌</th>
+            <th>验证结果</th>
+          </tr>
+        </thead>
+        <tbody id="review-tbody">
+          <tr><td colspan="6" style="color:var(--muted);">加载中...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>🧠 盘后复盘与失败学习</h2>
+    </div>
+    <div class="md-box" id="learning-box">加载中...</div>
+  </div>
+
+  <div class="footer">数据由 GitHub Actions 自动生成并同步至 Cloudflare Pages · 仅供学习研究，不构成投资建议</div>
+</div>
+
+<script>
+let predItems = [];
+let revItems = [];
+let revFilter = 'all';
+
+async function safeFetchJson(url) {
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    const text = await res.text();
+    if (!ct.includes('application/json') && text.trim().startsWith('<')) return null;
+    return JSON.parse(text);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function safeFetchText(url) {
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const text = await res.text();
+    if (text.trim().toLowerCase().startsWith('<!doctype html')) return null;
+    return text;
+  } catch (_) {
+    return null;
+  }
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function renderPredTable() {
+  const kw = document.getElementById('pred-search').value.trim().toLowerCase();
+  const filtered = predItems.filter(x =>
+    !kw || String(x.code).toLowerCase().includes(kw) || String(x.name).toLowerCase().includes(kw)
+  );
+  const tbody = document.getElementById('pred-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="color:var(--muted);">暂无匹配股票</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map((x, idx) => {
+    const detailId = `pred-detail-${idx}`;
+    const analysisHtml = escapeHtml(x.analysis || '暂无详细分析').replace(/\n/g, '<br/>');
+    return `
+      <tr class="data-row" onclick="document.getElementById('${detailId}').classList.toggle('hidden')">
+        <td style="color:var(--muted);">${idx + 1}</td>
+        <td><code>${escapeHtml(x.code)}</code></td>
+        <td><strong>${escapeHtml(x.name)}</strong></td>
+        <td>${x.price ?? '--'}</td>
+        <td><span class="tag tag-neutral">${escapeHtml(x.position || '3%')}</span></td>
+        <td>${escapeHtml(x.confidence || '低')}</td>
+        <td><strong>${x.q_score ?? 0}</strong></td>
+        <td style="color:var(--muted);font-size:12px;">${escapeHtml(x.source || '')}</td>
+      </tr>
+      <tr id="${detailId}" class="detail-row hidden">
+        <td colspan="8">${analysisHtml}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function setRevFilter(mode) {
+  revFilter = mode;
+  renderRevTable();
+}
+
+function renderRevTable() {
+  const filtered = revItems.filter(x => {
+    if (revFilter === 'hit') return x.hit === true;
+    if (revFilter === 'miss') return x.hit === false;
+    return true;
+  });
+  const tbody = document.getElementById('review-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">当前筛选条件下无记录</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map(x => {
+    const chg = x.change_pct;
+    const chgText = chg === null || chg === undefined ? '--' : `${chg > 0 ? '+' : ''}${chg}%`;
+    const cls = chg > 0 ? 'up' : (chg < 0 ? 'down' : '');
+    const badge = x.hit
+      ? '<span class="tag tag-up">✓ 命中上涨</span>'
+      : `<span class="tag tag-down">✗ ${escapeHtml(x.actual || '未涨')}</span>`;
+    return `
+      <tr>
+        <td><code>${escapeHtml(x.code)}</code></td>
+        <td><strong>${escapeHtml(x.name)}</strong></td>
+        <td>${x.ref_price ?? '--'}</td>
+        <td>${x.close_price ?? '--'}</td>
+        <td class="${cls}">${chgText}</td>
+        <td>${badge}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function loadDashboard() {
+  const ts = `?t=${Date.now()}`;
+  const [pred, rev, revMd, learnMd] = await Promise.all([
+    safeFetchJson(`./stock/predictions/latest/today.json${ts}`),
+    safeFetchJson(`./stock/verifications/latest.json${ts}`),
+    safeFetchText(`./stock/verifications/latest.md${ts}`),
+    safeFetchText(`./stock/learning/latest.md${ts}`)
+  ]);
+
+  if (pred) {
+    predItems = pred.items || [];
+    document.getElementById('stat-pred-count').textContent = `${pred.count ?? predItems.length} 只`;
+    document.getElementById('stat-pred-date').textContent = `日期：${pred.date || '--'}`;
+    const llmOk = pred.llm_ok ?? 0;
+    document.getElementById('stat-llm-ratio').textContent = `${llmOk} / ${predItems.length}`;
+    document.getElementById('stat-model').textContent = `模型：${pred.model || '量化初筛'}`;
+    document.getElementById('last-updated').textContent = `最近同步：${pred.updated_at || pred.date || '--'} (北京时间)`;
+    renderPredTable();
+  } else {
+    document.getElementById('pred-tbody').innerHTML =
+      '<tr><td colspan="8" style="color:var(--muted);">暂未获取到早盘推荐数据</td></tr>';
+  }
+
+  const predDate = pred?.date || '';
+  const revDate = rev?.date || '';
+  const isTodayReviewed = Boolean(predDate && revDate && predDate === revDate);
+
+  if (rev) {
+    revItems = rev.items || [];
+    document.getElementById('stat-winrate').textContent = `${rev.winrate ?? 0}% (${rev.correct ?? 0}/${rev.total ?? 0})`;
+    document.getElementById('stat-rev-date').textContent = `复盘日期：${revDate}`;
+    document.getElementById('review-title').textContent = isTodayReviewed
+      ? `✅ 今日（${revDate}）早盘推荐收盘验证`
+      : `⏮️ 上一交易日（${revDate}）预测验证结果`;
+    document.getElementById('status-badge').textContent = isTodayReviewed
+      ? `今日（${predDate}）盘前+盘后已全部更新`
+      : `早盘已出（${predDate}）· 下午 15:15 后更新今日复盘`;
+    renderRevTable();
+  } else {
+    document.getElementById('status-badge').textContent = predDate
+      ? `早盘已出（${predDate}）· 待 15:15 收盘复盘`
+      : '等待定时任务推送';
+    document.getElementById('stat-winrate').textContent = '待收盘';
+    document.getElementById('stat-rev-date').textContent = '今日 15:15 自动生成';
+    document.getElementById('review-tools').classList.add('hidden');
+    document.getElementById('review-table-wrap').classList.add('hidden');
+    const fb = document.getElementById('review-fallback');
+    fb.classList.remove('hidden');
+    fb.innerHTML = revMd
+      ? `<div class="notice" style="margin-bottom:10px;">今日（${predDate || '当期'}）结构化复盘将在 15:15 收盘后生成，以下为上期文本复盘存档：</div><div class="md-box">${marked.parse(revMd)}</div>`
+      : '<div class="notice">今日收盘复盘数据将在下午 15:15 定时任务运行后自动展示。</div>';
+  }
+
+  document.getElementById('learning-box').innerHTML = learnMd
+    ? marked.parse(learnMd)
+    : '<span style="color:var(--muted);">暂无复盘学习记录</span>';
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
