@@ -143,13 +143,6 @@
     .hidden { display: none; }
     .md-box { font-size: 13.5px; line-height: 1.65; color: #cbd5e1; }
     .md-box h1, .md-box h2, .md-box h3 { font-size: 15px; color: var(--text); margin: 12px 0 6px; }
-    .md-box pre, .md-box blockquote {
-      background: #0e1629;
-      border-left: 3px solid var(--accent);
-      padding: 8px 12px;
-      margin: 8px 0;
-      border-radius: 6px;
-    }
     .notice {
       padding: 12px;
       border-radius: 8px;
@@ -158,7 +151,16 @@
       color: var(--warn);
       font-size: 13px;
     }
-    .footer { text-align: center; font-size: 12px; color: var(--muted); margin: 20px 0 8px; }
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 24px 0 12px;
+      padding: 14px 16px;
+      border-top: 1px solid var(--border);
+      line-height: 1.7;
+    }
+    .footer strong { color: #cbd5e1; }
   </style>
 </head>
 <body>
@@ -249,14 +251,10 @@
     </div>
   </div>
 
-  <div class="card">
-    <div class="card-head">
-      <h2>🧠 盘后复盘与失败学习</h2>
-    </div>
-    <div class="md-box" id="learning-box">加载中...</div>
+  <div class="footer">
+    <strong>【重要免责声明】</strong><br/>
+    本系统仅供学习与研究使用，不构成任何投资建议。「今日上涨推荐池」仅为公开数据与模型给出的候选，不保证当日上涨。股市有风险，投资需谨慎。请独立判断并自行承担一切后果。
   </div>
-
-  <div class="footer">数据由 GitHub Actions 自动生成并同步至 Cloudflare Pages · 仅供学习研究，不构成投资建议</div>
 </div>
 
 <script>
@@ -287,6 +285,11 @@ async function safeFetchText(url) {
   } catch (_) {
     return null;
   }
+}
+
+function stripDisclaimer(md) {
+  if (!md) return '';
+  return md.replace(/【重要免责声明】[\s\S]*?请独立判断并自行承担一切后果。\s*/g, '');
 }
 
 function escapeHtml(str) {
@@ -365,11 +368,10 @@ function renderRevTable() {
 
 async function loadDashboard() {
   const ts = `?t=${Date.now()}`;
-  const [pred, rev, revMd, learnMd] = await Promise.all([
+  const [pred, rev, revMd] = await Promise.all([
     safeFetchJson(`./stock/predictions/latest/today.json${ts}`),
     safeFetchJson(`./stock/verifications/latest.json${ts}`),
-    safeFetchText(`./stock/verifications/latest.md${ts}`),
-    safeFetchText(`./stock/learning/latest.md${ts}`)
+    safeFetchText(`./stock/verifications/latest.md${ts}`)
   ]);
 
   if (pred) {
@@ -398,30 +400,3 @@ async function loadDashboard() {
       ? `✅ 今日（${revDate}）早盘推荐收盘验证`
       : `⏮️ 上一交易日（${revDate}）预测验证结果`;
     document.getElementById('status-badge').textContent = isTodayReviewed
-      ? `今日（${predDate}）盘前+盘后已全部更新`
-      : `早盘已出（${predDate}）· 下午 15:15 后更新今日复盘`;
-    renderRevTable();
-  } else {
-    document.getElementById('status-badge').textContent = predDate
-      ? `早盘已出（${predDate}）· 待 15:15 收盘复盘`
-      : '等待定时任务推送';
-    document.getElementById('stat-winrate').textContent = '待收盘';
-    document.getElementById('stat-rev-date').textContent = '今日 15:15 自动生成';
-    document.getElementById('review-tools').classList.add('hidden');
-    document.getElementById('review-table-wrap').classList.add('hidden');
-    const fb = document.getElementById('review-fallback');
-    fb.classList.remove('hidden');
-    fb.innerHTML = revMd
-      ? `<div class="notice" style="margin-bottom:10px;">今日（${predDate || '当期'}）结构化复盘将在 15:15 收盘后生成，以下为上期文本复盘存档：</div><div class="md-box">${marked.parse(revMd)}</div>`
-      : '<div class="notice">今日收盘复盘数据将在下午 15:15 定时任务运行后自动展示。</div>';
-  }
-
-  document.getElementById('learning-box').innerHTML = learnMd
-    ? marked.parse(learnMd)
-    : '<span style="color:var(--muted);">暂无复盘学习记录</span>';
-}
-
-loadDashboard();
-</script>
-</body>
-</html>
