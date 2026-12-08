@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 盘前预测今日 + 当日复盘
-目录：latest 固定入口 + archive 按 年/月/日 归档
+目录：latest 固定入口 + archive 按 年/月/日 归档（同时输出 JSON 供 Cloudflare Pages 看板渲染）
 """
 
 import os
@@ -22,10 +22,14 @@ POOL_FILE = STOCK_DIR / "pool.json"
 
 PRED_LATEST = STOCK_DIR / "predictions" / "latest"
 PRED_ARCHIVE = STOCK_DIR / "predictions" / "archive"
+
 VERI_LATEST = STOCK_DIR / "verifications" / "latest.md"
+VERI_LATEST_JSON = STOCK_DIR / "verifications" / "latest.json"
 VERI_ARCHIVE = STOCK_DIR / "verifications" / "archive"
+
 LEARN_LATEST = STOCK_DIR / "learning" / "latest.md"
 LEARN_ARCHIVE = STOCK_DIR / "learning" / "archive"
+
 STATS_DIR = STOCK_DIR / "stats"
 WINRATE_FILE = STATS_DIR / "winrate.md"
 SPOT_CACHE = STOCK_DIR / "spot_cache.parquet"
@@ -33,10 +37,12 @@ SPOT_CACHE = STOCK_DIR / "spot_cache.parquet"
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 MODEL_CANDIDATES = [
-    m.strip() for m in os.getenv(
+    m.strip()
+    for m in os.getenv(
         "GROQ_MODEL",
-        "llama-3.1-8b-instant,llama-3.3-70b-versatile,openai/gpt-oss-20b"
-    ).split(",") if m.strip()
+        "llama-3.1-8b-instant,llama-3.3-70b-versatile,openai/gpt-oss-20b",
+    ).split(",")
+    if m.strip()
 ]
 
 TARGET_BULLISH = 50
@@ -94,7 +100,7 @@ def write_json(path: Path, obj):
 
 def save_prediction_bundle(today: str, today_md: str, today_meta: dict, full_md: str, full_meta: dict):
     """同时写入 latest + archive/年/月/日"""
-    y, m, d, _ = today.split("-")[0], today.split("-")[1], today.split("-")[2], today
+    y, m, d = today.split("-")[0], today.split("-")[1], today.split("-")[2]
     arch = PRED_ARCHIVE / y / m / d
     arch.mkdir(parents=True, exist_ok=True)
 
@@ -108,7 +114,7 @@ def save_prediction_bundle(today: str, today_md: str, today_meta: dict, full_md:
     write_text(arch / "full.md", full_md)
     write_json(arch / "full.json", full_meta)
 
-    # 兼容旧网页路径（可选，减少前端改动）
+    # 兼容旧网页路径
     old = STOCK_DIR / "predictions"
     write_text(old / f"{today}-today.md", today_md)
     write_json(old / f"{today}-today.json", today_meta)
@@ -125,10 +131,18 @@ def load_watch_pool():
 
 def _normalize_df(df):
     col_map = {
-        "code": "代码", "name": "名称", "trade": "最新价", "price": "最新价",
-        "changepercent": "涨跌幅", "change": "涨跌幅",
-        "volume": "成交量", "amount": "成交额",
-        "high": "最高", "low": "最低", "open": "今开", "settlement": "昨收",
+        "code": "代码",
+        "name": "名称",
+        "trade": "最新价",
+        "price": "最新价",
+        "changepercent": "涨跌幅",
+        "change": "涨跌幅",
+        "volume": "成交量",
+        "amount": "成交额",
+        "high": "最高",
+        "low": "最低",
+        "open": "今开",
+        "settlement": "昨收",
     }
     df = df.copy()
     for old, new in col_map.items():
@@ -174,6 +188,7 @@ def get_spot_df():
             return df
         except Exception as e:
             errors.append(f"缓存: {e}")
+
     log("行情全部失败: " + " | ".join(errors))
     return None
 
@@ -263,13 +278,12 @@ def call_llm(prompt: str, temperature=0.35, max_tokens=700) -> str:
         LLM_FAIL += 1
         if not LLM_FIRST_ERROR:
             LLM_FIRST_ERROR = str(e)
-            log(f"LLM首次失败: {e}")
+        log(f"LLM首次失败: {e}")
         return f"【分析失败】{e}"
 
 
 def analyze_one(data: dict, q_score: float = 0) -> str:
     prompt = f"""盘前研究：判断该股「今日」相对更可能的表现。
-
 股票：{data['名称']}（{data['代码']}）
 参考价：{data['最新价']}  涨跌幅：{data['涨跌幅']}%
 振幅：{data.get('振幅', 0)}%  量比：{data.get('量比', 0)}  换手率：{data.get('换手率', 0)}%
@@ -284,7 +298,6 @@ def analyze_one(data: dict, q_score: float = 0) -> str:
 【信心】高 / 中 / 低
 【核心理由】2-3句
 【主要风险】2点
-
 要求保守，不要预测点位。
 """
     return call_llm(prompt)
@@ -338,6 +351,7 @@ def quant_score(row) -> float:
     turnover, amount = f("换手率"), f("成交额")
     amplitude, price, high, low = f("振幅"), f("最新价"), f("最高"), f("最低")
     pe, pb = f("市盈率-动态", 999), f("市净率", 999)
+
     score = 0.0
     if 2.0 <= chg <= 5.5:
         score += 35
@@ -351,6 +365,7 @@ def quant_score(row) -> float:
         score -= 15
     elif chg < -3:
         score -= 20
+
     if vol_ratio >= 2.5:
         score += 25
     elif vol_ratio >= 1.8:
@@ -359,12 +374,14 @@ def quant_score(row) -> float:
         score += 10
     elif vol_ratio < 0.8:
         score -= 8
+
     if 3 <= turnover <= 10:
         score += 18
     elif 2 <= turnover < 3 or 10 < turnover <= 15:
         score += 10
     elif turnover > 20:
         score -= 10
+
     if amount >= 2e8:
         score += 12
     elif amount >= 8e7:
@@ -373,10 +390,12 @@ def quant_score(row) -> float:
         score += 4
     else:
         score -= 15
+
     if 3.5 <= amplitude <= 7.5:
         score += 10
     elif amplitude > 12:
         score -= 8
+
     if high > low and price > 0:
         pos = (price - low) / (high - low)
         if pos >= 0.7:
@@ -385,6 +404,7 @@ def quant_score(row) -> float:
             score += 6
         elif pos < 0.3:
             score -= 5
+
     if 0 < pe < 20:
         score += 3
     elif pe > 150:
@@ -393,6 +413,7 @@ def quant_score(row) -> float:
         score += 2
     elif pb > 8:
         score -= 3
+
     return round(score, 2)
 
 
@@ -406,12 +427,15 @@ def build_quant_candidates(df, top_n=QUANT_TOP_N):
         df = df[df["成交额"] >= MIN_AMOUNT]
     df["q_score"] = df.apply(quant_score, axis=1)
     df = df.sort_values("q_score", ascending=False).head(top_n)
-    return [{
-        "code": str(r["代码"]).zfill(6),
-        "name": str(r.get("名称", "")),
-        "source": "量化初筛",
-        "q_score": float(r["q_score"]),
-    } for _, r in df.iterrows()]
+    return [
+        {
+            "code": str(r["代码"]).zfill(6),
+            "name": str(r.get("名称", "")),
+            "source": "量化初筛",
+            "q_score": float(r["q_score"]),
+        }
+        for _, r in df.iterrows()
+    ]
 
 
 def run_premarket():
@@ -423,15 +447,24 @@ def run_premarket():
     watch = load_watch_pool()
     df = get_spot_df()
     today = now_bj().strftime("%Y-%m-%d")
+
     candidates = build_quant_candidates(df, QUANT_TOP_N)
     seen = {c["code"] for c in candidates}
     for item in watch:
         code = str(item.get("code", "")).zfill(6)
         if code not in seen:
-            candidates.append({"code": code, "name": item.get("name", code), "source": "跟踪池", "q_score": 0.0})
+            candidates.append(
+                {
+                    "code": code,
+                    "name": item.get("name", code),
+                    "source": "跟踪池",
+                    "q_score": 0.0,
+                }
+            )
             seen.add(code)
 
     log(f"[盘前] 初筛 {len(candidates)} 只，目标 {TARGET_BULLISH}")
+
     full_lines = [
         f"# 今日完整分析 {today}",
         "",
@@ -442,8 +475,8 @@ def run_premarket():
         "---",
         "",
     ]
-    all_items, bullish_list = [], []
 
+    all_items, bullish_list = [], []
     for i, item in enumerate(candidates, 1):
         code, name, source = item["code"], item["name"], item["source"]
         q_score = item.get("q_score", 0.0)
@@ -451,11 +484,24 @@ def run_premarket():
         data = extract_row(df, code) if df is not None else None
         if not data:
             data = {
-                "代码": code, "名称": name, "最新价": 0, "涨跌幅": 0,
-                "振幅": 0, "量比": 0, "换手率": 0, "市盈率-动态": 0, "市净率": 0,
-                "今开": 0, "最高": 0, "最低": 0, "昨收": 0,
+                "代码": code,
+                "名称": name,
+                "最新价": 0,
+                "涨跌幅": 0,
+                "振幅": 0,
+                "量比": 0,
+                "换手率": 0,
+                "市盈率-动态": 0,
+                "市净率": 0,
+                "今开": 0,
+                "最高": 0,
+                "最低": 0,
+                "昨收": 0,
             }
-            analysis = "【今日判断】中性\n【是否可买】观望\n【建议仓位】0%\n【信心】低\n【核心理由】无行情。\n【主要风险】数据缺失；无法评估"
+            analysis = (
+                "【今日判断】中性\n【是否可买】观望\n【建议仓位】0%\n【信心】低\n"
+                "【核心理由】无行情。\n【主要风险】数据缺失；无法评估"
+            )
             llm_used = False
         else:
             analysis = analyze_one(data, q_score)
@@ -466,14 +512,23 @@ def run_premarket():
         log(f"  → {fields['judgment']}/{fields['buyable']} LLM={'Y' if llm_used else 'N'}")
         full_lines.append(
             f"## {data['名称']}（{data['代码']}）\n\n"
-            f"- 来源：{source} 量化分：{q_score}\n- 参考价：{data['最新价']} 涨跌幅：{data['涨跌幅']}%\n\n{analysis}\n\n---\n"
+            f"- 来源：{source} 量化分：{q_score}\n- 参考价：{data['最新价']} 涨跌幅：{data['涨跌幅']}%\n\n"
+            f"{analysis}\n\n---\n"
         )
+
         rec = {
-            "code": data["代码"], "name": data["名称"], "source": source, "q_score": q_score,
-            "price": data["最新价"], "change_pct": data["涨跌幅"],
-            "judgment": fields["judgment"], "buyable": fields["buyable"],
-            "position": fields["position"], "confidence": fields["confidence"],
-            "analysis": analysis, "llm": llm_used,
+            "code": data["代码"],
+            "name": data["名称"],
+            "source": source,
+            "q_score": q_score,
+            "price": data["最新价"],
+            "change_pct": data["涨跌幅"],
+            "judgment": fields["judgment"],
+            "buyable": fields["buyable"],
+            "position": fields["position"],
+            "confidence": fields["confidence"],
+            "analysis": analysis,
+            "llm": llm_used,
         }
         all_items.append(rec)
         if fields["judgment"] == "看涨" and fields["buyable"] != "不建议":
@@ -484,7 +539,12 @@ def run_premarket():
         log(f"LLM首错: {LLM_FIRST_ERROR}")
 
     bullish_list.sort(
-        key=lambda x: (1 if x["buyable"] == "可考虑" else 0, conf_score(x["confidence"]), x.get("q_score", 0), x.get("change_pct", 0)),
+        key=lambda x: (
+            1 if x["buyable"] == "可考虑" else 0,
+            conf_score(x["confidence"]),
+            x.get("q_score", 0),
+            x.get("change_pct", 0),
+        ),
         reverse=True,
     )
     bullish_pool = bullish_list[:TARGET_BULLISH]
@@ -499,13 +559,25 @@ def run_premarket():
             data = extract_row(df, item["code"])
             if not data:
                 continue
-            bullish_pool.append({
-                "code": data["代码"], "name": data["名称"],
-                "source": item.get("source", "量化") + "(量化补齐)",
-                "q_score": item.get("q_score", 0), "price": data["最新价"], "change_pct": data["涨跌幅"],
-                "judgment": "看涨", "buyable": "可考虑", "position": "3%", "confidence": "低", "llm": False,
-                "analysis": "【今日判断】看涨\n【是否可买】可考虑\n【建议仓位】3%\n【信心】低\n【核心理由】量化补齐，未经有效LLM确认。\n【主要风险】未完整精筛；短线波动；需人工复核",
-            })
+            bullish_pool.append(
+                {
+                    "code": data["代码"],
+                    "name": data["名称"],
+                    "source": item.get("source", "量化") + "(量化补齐)",
+                    "q_score": item.get("q_score", 0),
+                    "price": data["最新价"],
+                    "change_pct": data["涨跌幅"],
+                    "judgment": "看涨",
+                    "buyable": "可考虑",
+                    "position": "3%",
+                    "confidence": "低",
+                    "llm": False,
+                    "analysis": (
+                        "【今日判断】看涨\n【是否可买】可考虑\n【建议仓位】3%\n【信心】低\n"
+                        "【核心理由】量化补齐，未经有效LLM确认。\n【主要风险】未完整精筛；短线波动；需人工复核"
+                    ),
+                }
+            )
             if len(bullish_pool) >= TARGET_BULLISH:
                 break
 
@@ -532,11 +604,24 @@ def run_premarket():
     for b in bullish_pool:
         today_lines.append(f"## {b['name']}（{b['code']}）\n\n来源：{b['source']}\n\n{b['analysis']}\n\n---\n")
 
+    updated_str = now_bj().strftime("%Y-%m-%d %H:%M:%S")
     today_meta = {
-        "date": today, "mode": "premarket", "count": len(bullish_pool),
-        "llm_ok": LLM_OK, "llm_fail": LLM_FAIL, "model": ACTIVE_MODEL, "items": bullish_pool,
+        "date": today,
+        "updated_at": updated_str,
+        "mode": "premarket",
+        "count": len(bullish_pool),
+        "llm_ok": LLM_OK,
+        "llm_fail": LLM_FAIL,
+        "model": ACTIVE_MODEL,
+        "items": bullish_pool,
     }
-    full_meta = {"date": today, "items": all_items, "llm_ok": LLM_OK, "llm_fail": LLM_FAIL}
+    full_meta = {
+        "date": today,
+        "updated_at": updated_str,
+        "items": all_items,
+        "llm_ok": LLM_OK,
+        "llm_fail": LLM_FAIL,
+    }
     save_prediction_bundle(today, "\n".join(today_lines), today_meta, "\n".join(full_lines), full_meta)
     log(f"[盘前] latest + archive/{today.replace('-', '/')} 已写入")
     if LLM_OK == 0 and candidates:
@@ -548,22 +633,23 @@ def run_review():
     today = now_bj().strftime("%Y-%m-%d")
     path = PRED_LATEST / "today.json"
     if not path.exists():
-        # 兼容旧平铺文件
         legacy = STOCK_DIR / "predictions" / f"{today}-today.json"
         path = legacy if legacy.exists() else STOCK_DIR / "predictions" / f"{today}-bullish.json"
     if not path.exists():
         log("无今日推荐池，跳过复盘")
         return
 
-    items = json.loads(path.read_text(encoding="utf-8")).get("items", [])
+    pred_meta = json.loads(path.read_text(encoding="utf-8"))
+    pred_date = pred_meta.get("date", today)
+    items = pred_meta.get("items", [])
     if not items:
         log("推荐池为空")
         return
 
-    log(f"[复盘] {today} 共 {len(items)} 只")
+    log(f"[复盘] {today}（对应推荐池 {pred_date}）共 {len(items)} 只")
     df = get_spot_df()
     correct = total_valid = 0
-    details, fails = [], []
+    details, fails, review_items = [], [], []
 
     for item in items:
         code, name = item["code"], item["name"]
@@ -571,11 +657,24 @@ def run_review():
         data = extract_row(df, code)
         if not data:
             details.append(f"- {name}（{code}）：无收盘数据")
+            review_items.append(
+                {
+                    "code": code,
+                    "name": name,
+                    "ref_price": old_price,
+                    "close_price": None,
+                    "change_pct": None,
+                    "actual": "无数据",
+                    "hit": False,
+                }
+            )
             continue
+
         change = data["涨跌幅"]
         actual = "上涨" if change > 0 else ("下跌" if change < 0 else "平盘")
+        hit = change > 0
         total_valid += 1
-        if change > 0:
+        if hit:
             correct += 1
             details.append(f"- ✓ {name}（{code}）：看涨 → {actual} {change}%")
         else:
@@ -586,17 +685,32 @@ def run_review():
                     + call_llm(
                         f"失败复盘：{name}({code}) 盘前看涨 参考价{old_price} 今日{change}% 现价{data['最新价']}。"
                         "输出：【失败类型】…\n【可能原因】2句\n【以后注意】1句",
-                        temperature=0.4, max_tokens=300,
+                        temperature=0.4,
+                        max_tokens=300,
                     )
                     + "\n\n---\n"
                 )
                 time.sleep(0.35)
 
+        review_items.append(
+            {
+                "code": code,
+                "name": name,
+                "ref_price": old_price,
+                "close_price": data["最新价"],
+                "change_pct": change,
+                "actual": actual,
+                "hit": hit,
+            }
+        )
+
     winrate = (correct / total_valid * 100) if total_valid else 0.0
+    updated_str = now_bj().strftime("%Y-%m-%d %H:%M:%S")
     report = [
         f"# 今日推荐复盘 {today}",
         "",
-        f"时间：{now_bj().strftime('%Y-%m-%d %H:%M:%S')} 北京时间",
+        f"时间：{updated_str} 北京时间",
+        f"推荐池日期：{pred_date}",
         f"样本：{total_valid} 正确：{correct} 胜率：{winrate:.1f}%",
         "",
         DISCLAIMER,
@@ -604,22 +718,48 @@ def run_review():
         "## 明细",
         "",
     ] + details
+
     text = "\n".join(report)
     write_text(VERI_LATEST, text)
     write_text(archive_dir(VERI_ARCHIVE) / "review.md", text)
 
+    # 输出结构化复盘 JSON 供 Cloudflare Pages 网页直接渲染
+    review_meta = {
+        "date": today,
+        "pred_date": pred_date,
+        "updated_at": updated_str,
+        "total": total_valid,
+        "correct": correct,
+        "winrate": round(winrate, 1),
+        "items": review_items,
+    }
+    write_json(VERI_LATEST_JSON, review_meta)
+    write_json(archive_dir(VERI_ARCHIVE) / "review.json", review_meta)
+
+    # 即使零失败也写入当日归档，避免 archive 目录缺失或为空
     if fails:
         learn = f"# 失败学习 {today}\n\n{DISCLAIMER}\n\n" + "\n".join(fails)
-        write_text(LEARN_LATEST, learn)
-        write_text(archive_dir(LEARN_ARCHIVE) / "learning.md", learn)
+    else:
+        reason = "今日有效样本全部上涨，无失败案例" if total_valid > 0 else "今日无有效收盘样本或未启用 LLM 复盘"
+        learn = (
+            f"# 复盘学习 {today}\n\n"
+            f"时间：{updated_str} 北京时间\n\n"
+            f"说明：{reason}（有效样本 {total_valid}，正确 {correct}，胜率 {winrate:.1f}%）。\n"
+        )
+    write_text(LEARN_LATEST, learn)
+    write_text(archive_dir(LEARN_ARCHIVE) / "learning.md", learn)
 
     line = f"| {today} | {correct} | {total_valid} | {winrate:.1f}% |"
     if not WINRATE_FILE.exists():
-        write_text(WINRATE_FILE, "# 胜率（盘前→当日复盘）\n\n| 日期 | 正确 | 有效样本 | 胜率 |\n|------|------|----------|------|\n" + line + "\n")
+        write_text(
+            WINRATE_FILE,
+            "# 胜率（盘前→当日复盘）\n\n| 日期 | 正确 | 有效样本 | 胜率 |\n|------|------|----------|------|\n" + line + "\n",
+        )
     else:
         with open(WINRATE_FILE, "a", encoding="utf-8") as f:
             f.write(line + "\n")
-    log(f"[复盘] 胜率 {winrate:.1f}% → verifications/latest.md")
+
+    log(f"[复盘] 胜率 {winrate:.1f}% → verifications/latest.md + latest.json")
 
 
 def main():
@@ -627,9 +767,11 @@ def main():
     log("目录：latest 固定入口 + archive/年/月/日")
     log("=" * 50)
     ensure_dirs()
+
     mode = os.getenv("JOB_MODE", "").strip().lower()
     if mode not in ("premarket", "review"):
         mode = "review" if now_bj().hour >= 15 else "premarket"
+
     log(f"模式={mode} 时间={now_bj().strftime('%Y-%m-%d %H:%M:%S')}")
     if mode == "review":
         run_review()
