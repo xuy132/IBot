@@ -59,8 +59,15 @@
       border-radius: 8px;
       font-size: 12px;
       cursor: pointer;
+      transition: all 0.15s;
     }
-    .btn:hover { background: var(--card-hover); }
+    .btn:hover { background: var(--card-hover); border-color: #364b73; }
+    .btn.active {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -120,6 +127,21 @@
     tbody tr.data-row { cursor: pointer; transition: background 0.15s; }
     tbody tr.data-row:hover { background: var(--card-hover); }
     td { padding: 9px 8px; border-bottom: 1px solid rgba(36, 50, 77, 0.65); white-space: nowrap; }
+
+    /* 可点击的股票代码与名称样式 */
+    .stock-link {
+      color: var(--accent);
+      text-decoration: none;
+      cursor: pointer;
+      border-bottom: 1px dashed rgba(56, 189, 248, 0.45);
+      padding-bottom: 1px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .stock-link:hover {
+      color: #7dd3fc;
+      border-bottom-color: #7dd3fc;
+    }
+
     .tag {
       display: inline-block;
       padding: 2px 7px;
@@ -140,7 +162,7 @@
       font-size: 13px;
       line-height: 1.65;
     }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
     .md-box { font-size: 13.5px; line-height: 1.65; color: #cbd5e1; }
     .md-box h1, .md-box h2, .md-box h3 { font-size: 15px; color: var(--text); margin: 12px 0 6px; }
     .notice {
@@ -161,6 +183,98 @@
       line-height: 1.7;
     }
     .footer strong { color: #cbd5e1; }
+
+    /* K线与实时行情弹窗 */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 999;
+    }
+    .modal-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 660px;
+      padding: 16px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .modal-close {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .modal-close:hover { color: var(--text); background: var(--card-hover); }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .quote-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 8px;
+      background: #0e1629;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .quote-item span { display: block; color: var(--muted); font-size: 11px; }
+    .quote-item strong { font-size: 14px; }
+    .chart-box {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+      min-height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .chart-box img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+    .modal-foot {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ext-links a {
+      color: var(--accent);
+      text-decoration: none;
+      margin-left: 10px;
+    }
+    .ext-links a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -196,7 +310,7 @@
 
   <div class="card">
     <div class="card-head">
-      <h2>📈 早盘购买推荐池 <span style="font-size:12px;color:var(--muted);font-weight:400;">（点击任意行查看分析理由）</span></h2>
+      <h2>📈 早盘购买推荐池 <span style="font-size:12px;color:var(--muted);font-weight:400;">（点击代码/名称看K线，点击空白处看分析）</span></h2>
       <div class="tools">
         <input class="search" id="pred-search" type="text" placeholder="搜索代码或名称..." oninput="renderPredTable()" />
       </div>
@@ -224,7 +338,7 @@
 
   <div class="card">
     <div class="card-head">
-      <h2 id="review-title">✅ 盘后复盘验证</h2>
+      <h2 id="review-title">✅ 盘后复盘验证 <span style="font-size:12px;color:var(--muted);font-weight:400;">（点击代码/名称看K线）</span></h2>
       <div class="tools" id="review-tools">
         <button class="btn" onclick="setRevFilter('all')">全部</button>
         <button class="btn" onclick="setRevFilter('hit')">仅看上涨</button>
@@ -257,10 +371,155 @@
   </div>
 </div>
 
+<!-- K线与实时行情弹窗 -->
+<div id="chart-modal" class="modal-mask hidden" onclick="if(event.target===this) closeChartModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">
+        <span id="modal-stock-name">--</span>
+        <span class="pill" id="modal-stock-code">--</span>
+      </div>
+      <button class="modal-close" onclick="closeChartModal()" title="关闭">✕</button>
+    </div>
+
+    <div class="tabs" id="chart-tabs">
+      <button class="btn active" data-type="daily" onclick="switchChartTab('daily')">日K线行情</button>
+      <button class="btn" data-type="weekly" onclick="switchChartTab('weekly')">周K线行情</button>
+      <button class="btn" data-type="monthly" onclick="switchChartTab('monthly')">月K线行情</button>
+      <button class="btn" data-type="min" onclick="switchChartTab('min')">实时行情</button>
+    </div>
+
+    <div id="quote-bar" class="quote-bar hidden">
+      <div class="quote-item"><span>当前/最新价</span><strong id="q-now">--</strong></div>
+      <div class="quote-item"><span>涨跌幅</span><strong id="q-pct">--</strong></div>
+      <div class="quote-item"><span>今开</span><strong id="q-open">--</strong></div>
+      <div class="quote-item"><span>最高 / 最低</span><strong id="q-hl">--</strong></div>
+      <div class="quote-item"><span>昨收</span><strong id="q-prev">--</strong></div>
+    </div>
+
+    <div class="chart-box">
+      <img id="chart-img" src="" alt="股票K线行情图" />
+    </div>
+
+    <div class="modal-foot">
+      <span id="chart-tip">当前显示：日K线行情（含均线与成交量）</span>
+      <div class="ext-links">
+        <a id="link-em" href="#" target="_blank" rel="noopener">东方财富详情 ↗</a>
+        <a id="link-sina" href="#" target="_blank" rel="noopener">新浪财经 ↗</a>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 let predItems = [];
 let revItems = [];
 let revFilter = 'all';
+let currentStock = { code: '', name: '', pureCode: '', marketPrefix: '' };
+
+function normalizeStockCode(rawCode) {
+  const s = String(rawCode || '').trim().toLowerCase();
+  if (s.startsWith('sh') || s.startsWith('sz') || s.startsWith('bj')) {
+    return { sinaCode: s, pureCode: s.slice(2), prefix: s.slice(0, 2) };
+  }
+  const pure = s.replace(/\D/g, '').padStart(6, '0');
+  let prefix = 'sz';
+  if (pure.startsWith('6')) prefix = 'sh';
+  else if (pure.startsWith('8') || pure.startsWith('4') || pure.startsWith('92')) prefix = 'bj';
+  return { sinaCode: prefix + pure, pureCode: pure, prefix };
+}
+
+function openChartModal(event, code, name) {
+  if (event) event.stopPropagation();
+  const info = normalizeStockCode(code);
+  currentStock = {
+    code: info.sinaCode,
+    name: name || code,
+    pureCode: info.pureCode,
+    marketPrefix: info.prefix
+  };
+
+  document.getElementById('modal-stock-name').textContent = currentStock.name;
+  document.getElementById('modal-stock-code').textContent = currentStock.code.toUpperCase();
+
+  // 设置外部行情直达链接
+  const emMarket = info.prefix === 'sh' ? '1' : '0';
+  document.getElementById('link-em').href = `https://quote.eastmoney.com/${info.prefix}${info.pureCode}.html`;
+  document.getElementById('link-sina').href = `https://finance.sina.com.cn/realstock/company/${info.sinaCode}/nc.shtml`;
+
+  document.getElementById('chart-modal').classList.remove('hidden');
+  // 默认打开日K线行情
+  switchChartTab('daily');
+  fetchRealtimeQuote(info.sinaCode);
+}
+
+function closeChartModal() {
+  document.getElementById('chart-modal').classList.add('hidden');
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeChartModal();
+});
+
+function switchChartTab(type) {
+  document.querySelectorAll('#chart-tabs .btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.type === type);
+  });
+
+  const tipMap = {
+    daily: '当前显示：日K线行情（默认）',
+    weekly: '当前显示：周K线行情',
+    monthly: '当前显示：月K线行情',
+    min: '当前显示：实时分时行情'
+  };
+  document.getElementById('chart-tip').textContent = tipMap[type] || '';
+
+  const quoteBar = document.getElementById('quote-bar');
+  if (type === 'min') {
+    quoteBar.classList.remove('hidden');
+    fetchRealtimeQuote(currentStock.code);
+  } else {
+    quoteBar.classList.add('hidden');
+  }
+
+  // 新浪财经官方行情图片接口（daily/weekly/monthly/min）
+  const imgUrl = `https://image.sinajs.cn/newchart/${type}/n/${currentStock.code}.gif?t=${Date.now()}`;
+  document.getElementById('chart-img').src = imgUrl;
+}
+
+// 通过腾讯实时行情脚本接口获取盘口数字（支持浏览器直接跨域加载）
+function fetchRealtimeQuote(sinaCode) {
+  const oldScript = document.getElementById('qt-jsonp');
+  if (oldScript) oldScript.remove();
+
+  const script = document.createElement('script');
+  script.id = 'qt-jsonp';
+  script.src = `https://qt.gtimg.cn/q=${sinaCode}&_=${Date.now()}`;
+  script.onload = () => {
+    const raw = window[`v_${sinaCode}`];
+    if (!raw) return;
+    const parts = raw.split('~');
+    if (parts.length < 35) return;
+    const now = parseFloat(parts[3]);
+    const prev = parseFloat(parts[4]);
+    const open = parseFloat(parts[5]);
+    const high = parseFloat(parts[33]);
+    const low = parseFloat(parts[34]);
+    const pct = parseFloat(parts[32]);
+
+    const cls = pct > 0 ? 'up' : (pct < 0 ? 'down' : '');
+    const nowEl = document.getElementById('q-now');
+    const pctEl = document.getElementById('q-pct');
+    nowEl.textContent = isNaN(now) ? '--' : now.toFixed(2);
+    nowEl.className = cls;
+    pctEl.textContent = isNaN(pct) ? '--' : `${pct > 0 ? '+' : ''}${pct.toFixed(2)}%`;
+    pctEl.className = cls;
+    document.getElementById('q-open').textContent = isNaN(open) ? '--' : open.toFixed(2);
+    document.getElementById('q-hl').textContent = (isNaN(high) || isNaN(low)) ? '--' : `${high.toFixed(2)} / ${low.toFixed(2)}`;
+    document.getElementById('q-prev').textContent = isNaN(prev) ? '--' : prev.toFixed(2);
+  };
+  document.body.appendChild(script);
+}
 
 async function safeFetchJson(url) {
   try {
@@ -299,6 +558,10 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
+function escapeAttr(str) {
+  return String(str ?? '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
 function renderPredTable() {
   const kw = document.getElementById('pred-search').value.trim().toLowerCase();
   const filtered = predItems.filter(x =>
@@ -312,11 +575,13 @@ function renderPredTable() {
   tbody.innerHTML = filtered.map((x, idx) => {
     const detailId = `pred-detail-${idx}`;
     const analysisHtml = escapeHtml(x.analysis || '暂无详细分析').replace(/\n/g, '<br/>');
+    const cAttr = escapeAttr(x.code);
+    const nAttr = escapeAttr(x.name);
     return `
       <tr class="data-row" onclick="document.getElementById('${detailId}').classList.toggle('hidden')">
         <td style="color:var(--muted);">${idx + 1}</td>
-        <td><code>${escapeHtml(x.code)}</code></td>
-        <td><strong>${escapeHtml(x.name)}</strong></td>
+        <td><code class="stock-link" onclick="openChartModal(event, '${cAttr}', '${nAttr}')">${escapeHtml(x.code)}</code></td>
+        <td><strong class="stock-link" onclick="openChartModal(event, '${cAttr}', '${nAttr}')">${escapeHtml(x.name)}</strong></td>
         <td>${x.price ?? '--'}</td>
         <td><span class="tag tag-neutral">${escapeHtml(x.position || '3%')}</span></td>
         <td>${escapeHtml(x.confidence || '低')}</td>
@@ -353,10 +618,12 @@ function renderRevTable() {
     const badge = x.hit
       ? '<span class="tag tag-up">✓ 命中上涨</span>'
       : `<span class="tag tag-down">✗ ${escapeHtml(x.actual || '未涨')}</span>`;
+    const cAttr = escapeAttr(x.code);
+    const nAttr = escapeAttr(x.name);
     return `
       <tr>
-        <td><code>${escapeHtml(x.code)}</code></td>
-        <td><strong>${escapeHtml(x.name)}</strong></td>
+        <td><code class="stock-link" onclick="openChartModal(event, '${cAttr}', '${nAttr}')">${escapeHtml(x.code)}</code></td>
+        <td><strong class="stock-link" onclick="openChartModal(event, '${cAttr}', '${nAttr}')">${escapeHtml(x.name)}</strong></td>
         <td>${x.ref_price ?? '--'}</td>
         <td>${x.close_price ?? '--'}</td>
         <td class="${cls}">${chgText}</td>
