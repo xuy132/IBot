@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-盘前预测今日 + 当日复盘
-目标：精简候选数量（默认12只），强化承接/趋势/流动性与防踩坑过滤；
-支持优先尝试调用 alphasift 获取候选，失败自动回退本地选股，并保留完整盘后复盘闭环。
+盘前预测今日 + 当日复盘（支持每日盘后落盘行情，任务流优先直读本地文件）
 """
 
 import os
@@ -21,6 +19,10 @@ from openai import OpenAI
 BASE_DIR = Path(__file__).resolve().parent
 STOCK_DIR = BASE_DIR / "stock"
 POOL_FILE = STOCK_DIR / "pool.json"
+
+MARKET_DIR = STOCK_DIR / "market"
+SPOT_LATEST_PARQUET = MARKET_DIR / "latest_spot.parquet"
+SPOT_LATEST_JSON = MARKET_DIR / "latest_spot.json"
 
 PRED_LATEST = STOCK_DIR / "predictions" / "latest"
 PRED_ARCHIVE = STOCK_DIR / "predictions" / "archive"
@@ -49,7 +51,7 @@ MODEL_CANDIDATES = [m.strip() for m in RAW_MODELS.split(",") if m.strip()]
 TARGET_BULLISH = int(os.getenv("TARGET_BULLISH", "12"))
 QUANT_TOP_N = int(os.getenv("QUANT_TOP_N", "36"))
 HIST_SCORE_TOP_N = int(os.getenv("HIST_SCORE_TOP_N", "30"))
-MIN_AMOUNT = float(os.getenv("MIN_AMOUNT", "8e7"))  # 最低成交额 8000 万，过滤冷门股
+MIN_AMOUNT = float(os.getenv("MIN_AMOUNT", "8e7"))
 USE_ALPHASIFT = os.getenv("USE_ALPHASIFT", "1").strip() not in ("0", "false", "False")
 ALPHASIFT_STRATEGY = os.getenv("ALPHASIFT_STRATEGY", "balanced_alpha").strip()
 BJ = ZoneInfo("Asia/Shanghai")
@@ -76,7 +78,7 @@ def now_bj() -> datetime:
 
 
 def ensure_dirs():
-    for d in [PRED_LATEST, PRED_ARCHIVE, VERI_ARCHIVE, LEARN_ARCHIVE, STATS_DIR, HIST_CACHE_DIR]:
+    for d in [MARKET_DIR, PRED_LATEST, PRED_ARCHIVE, VERI_ARCHIVE, LEARN_ARCHIVE, STATS_DIR, HIST_CACHE_DIR]:
         d.mkdir(parents=True, exist_ok=True)
 
 
@@ -155,7 +157,72 @@ def _normalize_df(df):
     return df
 
 
-def get_spot_df():
+def save_spot_snapshot(df: pd.DataFrame):
+    """将全市场行情落盘为最新行情文件，供任务流直接读取"""
+    if df is None or len(df) == 0:
+        return
+    clean_df = _normalize_df(df)
+    try:
+        clean_df.to_parquet(SPOT_LATEST_PARQUET, index=False)
+        clean_df.to_parquet(SPOT_CACHE, index=False)
+        log(f"已落盘最新全市场行情: {SPOT_LATEST_PARQUET}（{len(clean_df)} 条）")
+    except Exception as e:
+        log(f"落盘 parquet 失败，改写 json: {e}")
+        try:
+            payload = {
+                "saved_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"),
+                "count": len(clean_df),
+                "rows": clean_df.to_dict(orient="records"),
+            }
+            write_json(SPOT_LATEST_JSON, payload)
+            log(f"已落盘最新全市场行情 JSON: {SPOT_LATEST_JSON}")
+        except Exception as je:
+            log(f"落盘行情失败（忽略）: {je}")
+
+
+def load_local_spot_snapshot() -> pd.DataFrame | None:
+    """直接从本地落盘文件读取全市场行情"""
+    if SPOT_LATEST_PARQUET.exists():
+        try:
+            df = pd.read_parquet(SPOT_LATEST_PARQUET)
+            if df is not None and len(df) > 2000:
+                log(f"直接读取本地行情快照: {SPOT_LATEST_PARQUET}（{len(df)} 条）")
+                return _normalize_df(df)
+        except Exception as e:
+            log(f"读取本地 parquet 快照失败: {e}")
+
+    if SPOT_LATEST_JSON.exists():
+        try:
+            data = json.loads(SPOT_LATEST_JSON.read_text(encoding="utf-8"))
+            rows = data.get("rows") or []
+            if len(rows) > 2000:
+                log(f"直接读取本地行情 JSON 快照: {SPOT_LATEST_JSON}（{len(rows)} 条）")
+                return _normalize_df(pd.DataFrame(rows))
+        except Exception as e:
+            log(f"读取本地 JSON 快照失败: {e}")
+
+    if SPOT_CACHE.exists():
+        try:
+            df = pd.read_parquet(SPOT_CACHE)
+            if df is not None and len(df) > 2000:
+                log(f"读取缓存行情: {SPOT_CACHE}（{len(df)} 条）")
+                return _normalize_df(df)
+        except Exception:
+            pass
+    return None
+
+
+def get_spot_df(prefer_local: bool = False, save_after_fetch: bool = False):
+    """
+    prefer_local=True：优先直接读本地盘后落盘文件（适合盘前选股，避免重复下载）
+    save_after_fetch=True：在线拉取成功后写入本地落盘文件（适合盘后归档/更新快照）
+    """
+    if prefer_local:
+        local_df = load_local_spot_snapshot()
+        if local_df is not None:
+            return local_df
+        log("本地尚无可用行情快照，回退在线拉取...")
+
     sources = []
     if hasattr(ak, "stock_zh_a_spot_sina"):
         sources.append(("新浪", ak.stock_zh_a_spot_sina))
@@ -172,10 +239,13 @@ def get_spot_df():
                 df = _normalize_df(func())
                 if df is not None and len(df) > 2000:
                     log(f"{name}成功 {len(df)} 条")
-                    try:
-                        df.to_parquet(SPOT_CACHE)
-                    except Exception as e:
-                        log(f"写缓存失败（忽略）: {e}")
+                    if save_after_fetch:
+                        save_spot_snapshot(df)
+                    else:
+                        try:
+                            df.to_parquet(SPOT_CACHE)
+                        except Exception:
+                            pass
                     return df
             except Exception as e:
                 err = str(e)
@@ -183,13 +253,9 @@ def get_spot_df():
                 log(f"{name}失败: {err}")
                 time.sleep(20 if ("限流" in err or "断开" in err) else 3 + attempt * 2)
 
-    if SPOT_CACHE.exists():
-        try:
-            df = pd.read_parquet(SPOT_CACHE)
-            log(f"使用缓存行情 {len(df)} 条")
-            return df
-        except Exception as e:
-            errors.append(f"缓存: {e}")
+    local_df = load_local_spot_snapshot()
+    if local_df is not None:
+        return local_df
 
     log("行情全部失败: " + " | ".join(errors))
     return None
@@ -242,9 +308,6 @@ def _to_prefixed_code(code: str) -> str:
 
 
 def try_alphasift_candidates(limit: int) -> list[dict]:
-    """
-    尝试调用 alphasift CLI/Python 筛选 A 股候选；若未安装或报错则返回空列表，自动走本地选股。
-    """
     if not USE_ALPHASIFT:
         return []
     cmd = ["alphasift", "screen", ALPHASIFT_STRATEGY, "--market", "cn", "--no-llm", "--json"]
@@ -295,13 +358,6 @@ def try_alphasift_candidates(limit: int) -> list[dict]:
 
 
 def score_bullish_candidate(code: str, name: str, row, today_str: str) -> tuple[float, str]:
-    """
-    面向“当天更容易上涨”的精选打分：
-    1. 承接度：前一日温和收涨（+1.5% ~ +6.0%）加分，追高暴涨（>8.5%）或深跌破位（<-3.5%）重扣；
-    2. 流动性：成交额越高承接越稳（低于 MIN_AMOUNT 过滤）；
-    3. 均线与动量：近 20 日均线多头、近 5 日适度走强、回撤可控；
-    4. 估值与风险：避开极端高估值/亏损高风险特征。
-    """
     def f(key, default=0.0):
         try:
             v = row.get(key, default)
@@ -317,7 +373,6 @@ def score_bullish_candidate(code: str, name: str, row, today_str: str) -> tuple[
     score = 30.0
     reasons = []
 
-    # 1. 前日涨跌幅承接区间
     if 1.5 <= chg <= 6.0:
         score += 24.0 - abs(chg - 3.5) * 2.0
         reasons.append(f"前日承接+{chg:.1f}%")
@@ -337,7 +392,6 @@ def score_bullish_candidate(code: str, name: str, row, today_str: str) -> tuple[
         score -= 20.0
         reasons.append(f"前日走弱{chg:+.1f}%")
 
-    # 2. 成交额活跃度
     amt_yi = amount / 1e8
     if amt_yi >= 2.0:
         score += min(18.0, 10.0 + (amt_yi ** 0.3) * 2.5)
@@ -348,7 +402,6 @@ def score_bullish_candidate(code: str, name: str, row, today_str: str) -> tuple[
     else:
         score -= 15.0
 
-    # 3. 估值风控
     if 0 < pe <= 35:
         score += 5.0
     elif pe < 0 or pe > 180:
@@ -356,7 +409,6 @@ def score_bullish_candidate(code: str, name: str, row, today_str: str) -> tuple[
     if 0 < pb <= 5.0:
         score += 3.0
 
-    # 4. 历史日线趋势动量（对粗排靠前的票补充计算）
     closes = []
     cache_file = HIST_CACHE_DIR / f"{code}_{today_str}.json"
     if cache_file.exists():
@@ -593,7 +645,7 @@ def run_premarket():
     ensure_dirs()
 
     watch = load_watch_pool()
-    df = get_spot_df()
+    df = get_spot_df(prefer_local=True, save_after_fetch=False)
     today = now_bj().strftime("%Y-%m-%d")
 
     candidates = try_alphasift_candidates(QUANT_TOP_N)
@@ -775,7 +827,7 @@ def run_review():
         return
 
     log(f"[复盘] {today}（对应推荐池 {pred_date}）共 {len(items)} 只")
-    df = get_spot_df()
+    df = get_spot_df(prefer_local=False, save_after_fetch=True)
     correct = total_valid = 0
     details, fails, review_items = [], [], []
 
@@ -891,7 +943,7 @@ def run_review():
 
 def main():
     log("=" * 50)
-    log("精选承接趋势 + AlphaSift容错接入 + 当日复盘归档")
+    log("盘后落盘行情 + 盘前直读选股 + 当日复盘归档")
     log("=" * 50)
     ensure_dirs()
 
