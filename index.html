@@ -389,7 +389,7 @@
       <button class="btn" data-type="monthly" onclick="switchChartTab('monthly')">月K线行情</button>
     </div>
 
-    <div id="quote-bar" class="quote-bar hidden">
+    <div id="quote-bar" class="quote-bar">
       <div class="quote-item"><span>当前/最新价</span><strong id="q-now">--</strong></div>
       <div class="quote-item"><span>涨跌幅</span><strong id="q-pct">--</strong></div>
       <div class="quote-item"><span>今开</span><strong id="q-open">--</strong></div>
@@ -445,9 +445,15 @@ function openChartModal(event, code, name) {
   document.getElementById('link-em').href = `https://quote.eastmoney.com/${info.prefix}${info.pureCode}.html`;
   document.getElementById('link-sina').href = `https://finance.sina.com.cn/realstock/company/${info.sinaCode}/nc.shtml`;
 
+  // 重置盘口占位后再拉取最新行情
+  ['q-now', 'q-pct', 'q-open', 'q-hl', 'q-prev'].forEach(id => {
+    const el = document.getElementById(id);
+    el.textContent = '--';
+    el.className = '';
+  });
+
   document.getElementById('chart-modal').classList.remove('hidden');
   switchChartTab('daily');
-  fetchRealtimeQuote(info.sinaCode);
 }
 
 function closeChartModal() {
@@ -471,13 +477,8 @@ function switchChartTab(type) {
   };
   document.getElementById('chart-tip').textContent = tipMap[type] || '';
 
-  const quoteBar = document.getElementById('quote-bar');
-  if (type === 'min') {
-    quoteBar.classList.remove('hidden');
-    fetchRealtimeQuote(currentStock.code);
-  } else {
-    quoteBar.classList.add('hidden');
-  }
+  // 每次切换都同步刷新盘口数据，保证实时/日/周/月四个标签下都能看到顶部行情栏
+  fetchRealtimeQuote(currentStock.code);
 
   const imgUrl = `https://image.sinajs.cn/newchart/${type}/n/${currentStock.code}.gif?t=${Date.now()}`;
   document.getElementById('chart-img').src = imgUrl;
