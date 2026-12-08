@@ -429,6 +429,42 @@ function normalizeStockCode(rawCode) {
   return { sinaCode: prefix + pure, pureCode: pure, prefix };
 }
 
+function findFallbackQuote(sinaCode, pureCode) {
+  const matchFn = x => {
+    const norm = normalizeStockCode(x.code);
+    return norm.sinaCode === sinaCode || norm.pureCode === pureCode;
+  };
+  const rItem = revItems.find(matchFn);
+  const pItem = predItems.find(matchFn);
+  const now = rItem?.close_price ?? pItem?.price ?? null;
+  const pct = rItem?.change_pct ?? pItem?.change_pct ?? null;
+  const prev = pItem?.price ?? rItem?.ref_price ?? null;
+  return { now, pct, prev };
+}
+
+function applyQuoteDisplay({ now, pct, open, high, low, prev }) {
+  const nowNum = parseFloat(now);
+  const pctNum = parseFloat(pct);
+  const openNum = parseFloat(open);
+  const highNum = parseFloat(high);
+  const lowNum = parseFloat(low);
+  const prevNum = parseFloat(prev);
+
+  const cls = !isNaN(pctNum) ? (pctNum > 0 ? 'up' : (pctNum < 0 ? 'down' : '')) : '';
+  const nowEl = document.getElementById('q-now');
+  const pctEl = document.getElementById('q-pct');
+
+  nowEl.textContent = !isNaN(nowNum) ? nowNum.toFixed(2) : '--';
+  nowEl.className = cls;
+  pctEl.textContent = !isNaN(pctNum) ? `${pctNum > 0 ? '+' : ''}${pctNum.toFixed(2)}%` : '--';
+  pctEl.className = cls;
+  document.getElementById('q-open').textContent = !isNaN(openNum) ? openNum.toFixed(2) : '--';
+  document.getElementById('q-hl').textContent = (!isNaN(highNum) && !isNaN(lowNum))
+    ? `${highNum.toFixed(2)} / ${lowNum.toFixed(2)}`
+    : '--';
+  document.getElementById('q-prev').textContent = !isNaN(prevNum) ? prevNum.toFixed(2) : '--';
+}
+
 function openChartModal(event, code, name) {
   if (event) event.stopPropagation();
   const info = normalizeStockCode(code);
@@ -445,11 +481,14 @@ function openChartModal(event, code, name) {
   document.getElementById('link-em').href = `https://quote.eastmoney.com/${info.prefix}${info.pureCode}.html`;
   document.getElementById('link-sina').href = `https://finance.sina.com.cn/realstock/company/${info.sinaCode}/nc.shtml`;
 
-  // 重置盘口占位后再拉取最新行情
-  ['q-now', 'q-pct', 'q-open', 'q-hl', 'q-prev'].forEach(id => {
-    const el = document.getElementById(id);
-    el.textContent = '--';
-    el.className = '';
+  const fb = findFallbackQuote(info.sinaCode, info.pureCode);
+  applyQuoteDisplay({
+    now: fb.now,
+    pct: fb.pct,
+    open: null,
+    high: null,
+    low: null,
+    prev: fb.prev
   });
 
   document.getElementById('chart-modal').classList.remove('hidden');
@@ -477,14 +516,13 @@ function switchChartTab(type) {
   };
   document.getElementById('chart-tip').textContent = tipMap[type] || '';
 
-  // 每次切换都同步刷新盘口数据，保证实时/日/周/月四个标签下都能看到顶部行情栏
-  fetchRealtimeQuote(currentStock.code);
+  fetchRealtimeQuote(currentStock.code, currentStock.pureCode);
 
   const imgUrl = `https://image.sinajs.cn/newchart/${type}/n/${currentStock.code}.gif?t=${Date.now()}`;
   document.getElementById('chart-img').src = imgUrl;
 }
 
-function fetchRealtimeQuote(sinaCode) {
+function fetchRealtimeQuote(sinaCode, pureCode) {
   const oldScript = document.getElementById('qt-jsonp');
   if (oldScript) oldScript.remove();
 
@@ -493,26 +531,24 @@ function fetchRealtimeQuote(sinaCode) {
   script.src = `https://qt.gtimg.cn/q=${sinaCode}&_=${Date.now()}`;
   script.onload = () => {
     const raw = window[`v_${sinaCode}`];
-    if (!raw) return;
+    const fb = findFallbackQuote(sinaCode, pureCode || sinaCode.slice(2));
+    if (!raw) {
+      applyQuoteDisplay({ now: fb.now, pct: fb.pct, prev: fb.prev });
+      return;
+    }
     const parts = raw.split('~');
-    if (parts.length < 35) return;
-    const now = parseFloat(parts[3]);
-    const prev = parseFloat(parts[4]);
-    const open = parseFloat(parts[5]);
-    const high = parseFloat(parts[33]);
-    const low = parseFloat(parts[34]);
-    const pct = parseFloat(parts[32]);
-
-    const cls = pct > 0 ? 'up' : (pct < 0 ? 'down' : '');
-    const nowEl = document.getElementById('q-now');
-    const pctEl = document.getElementById('q-pct');
-    nowEl.textContent = isNaN(now) ? '--' : now.toFixed(2);
-    nowEl.className = cls;
-    pctEl.textContent = isNaN(pct) ? '--' : `${pct > 0 ? '+' : ''}${pct.toFixed(2)}%`;
-    pctEl.className = cls;
-    document.getElementById('q-open').textContent = isNaN(open) ? '--' : open.toFixed(2);
-    document.getElementById('q-hl').textContent = (isNaN(high) || isNaN(low)) ? '--' : `${high.toFixed(2)} / ${low.toFixed(2)}`;
-    document.getElementById('q-prev').textContent = isNaN(prev) ? '--' : prev.toFixed(2);
+    if (parts.length < 35) {
+      applyQuoteDisplay({ now: fb.now, pct: fb.pct, prev: fb.prev });
+      return;
+    }
+    applyQuoteDisplay({
+      now: !isNaN(parseFloat(parts[3])) ? parseFloat(parts[3]) : fb.now,
+      pct: !isNaN(parseFloat(parts[32])) ? parseFloat(parts[32]) : fb.pct,
+      open: parseFloat(parts[5]),
+      high: parseFloat(parts[33]),
+      low: parseFloat(parts[34]),
+      prev: !isNaN(parseFloat(parts[4])) ? parseFloat(parts[4]) : fb.prev
+    });
   };
   document.body.appendChild(script);
 }
