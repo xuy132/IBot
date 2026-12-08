@@ -6,121 +6,77 @@
   <title>iBot 每日盘前预测与复盘看板</title>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
-    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --up: #ef4444; --down: #22c55e; --accent: #38bdf8; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 960px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .badge { background: var(--card); border: 1px solid #334155; padding: 4px 10px; border-radius: 999px; font-size: 13px; color: var(--accent); }
-    .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid #334155; }
-    h2 { margin: 0 0 12px; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid #334155; }
-    th { color: var(--muted); font-weight: 500; }
-    .up { color: var(--up); font-weight: 600; }
-    .down { color: var(--down); font-weight: 600; }
-    .md-box { font-size: 14px; line-height: 1.6; color: #e2e8f0; }
-  </style>
-</head>
-<body>
-<div class="container">
-  <div class="header">
-    <h1 style="margin:0;font-size:22px;">iBot 盘前预测 & 收盘复盘</h1>
-    <span class="badge" id="status-badge">加载最新数据中...</span>
-  </div>
-
-  <!-- 模块 1：当期早盘购买推荐 -->
-  <div class="card">
-    <h2><span>📈 早盘购买推荐池</span><span class="badge" id="pred-date">--</span></h2>
-    <div style="overflow-x:auto;">
-      <table>
-        <thead>
-          <tr><th>代码</th><th>名称</th><th>参考价</th><th>仓位</th><th>信心</th><th>量化分</th></tr>
-        </thead>
-        <tbody id="pred-tbody"><tr><td colspan="6">加载中...</td></tr></tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- 模块 2：复盘验证（上午显示昨日验证，下午15:15后显示今日复盘） -->
-  <div class="card">
-    <h2><span id="review-title">✅ 盘后复盘验证</span><span class="badge" id="review-stat">--</span></h2>
-    <div style="overflow-x:auto;">
-      <table>
-        <thead>
-          <tr><th>代码</th><th>名称</th><th>早盘参考</th><th>收盘价</th><th>实际涨跌</th><th>结果</th></tr>
-        </thead>
-        <tbody id="review-tbody"><tr><td colspan="6">加载中...</td></tr></tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- 模块 3：失败案例 AI 复盘学习 -->
-  <div class="card">
-    <h2><span>🧠 未达预期复盘学习</span></h2>
-    <div class="md-box" id="learning-box">加载中...</div>
-  </div>
-</div>
-
-<script>
-const ts = `?t=${Date.now()}`; // 防止浏览器缓存旧 JSON
-
-async function loadDashboard() {
-  try {
-    const [predRes, revRes, learnRes] = await Promise.all([
-      fetch(`./stock/predictions/latest/today.json${ts}`),
-      fetch(`./stock/verifications/latest.json${ts}`),
-      fetch(`./stock/learning/latest.md${ts}`)
-    ]);
-
-    if (predRes.ok) {
-      const pred = await predRes.json();
-      document.getElementById('pred-date').textContent = `${pred.date} · 共 ${pred.count} 只`;
-      document.getElementById('pred-tbody').innerHTML = (pred.items || []).map(x => `
-        <tr>
-          <td>${x.code}</td>
-          <td><strong>${x.name}</strong></td>
-          <td>${x.price}</td>
-          <td>${x.position}</td>
-          <td>${x.confidence}</td>
-          <td>${x.q_score}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="6">暂无数据</td></tr>';
-
-      // 状态提示
-      const revDate = revRes.ok ? (await revRes.clone().json()).date : '';
-      const isAfternoonDone = revDate === pred.date;
-      document.getElementById('status-badge').textContent = isAfternoonDone
-        ? `今日（${pred.date}）盘前+盘后已全部完成`
-        : `早盘已推送（${pred.date}）· 下方复盘为昨日/上期验证`;
-      document.getElementById('review-title').textContent = isAfternoonDone
-        ? `✅ 今日（${revDate}）早盘验证结果`
-        : `⏮️ 昨日/上期（${revDate || '--'}）预测验证结果`;
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-hover: #192540;
+      --border: #24324d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --up: #f87171;
+      --up-bg: rgba(248, 113, 113, 0.14);
+      --down: #4ade80;
+      --down-bg: rgba(74, 222, 128, 0.14);
+      --accent: #38bdf8;
+      --accent-bg: rgba(56, 189, 248, 0.14);
+      --warn: #fbbf24;
     }
-
-    if (revRes.ok) {
-      const rev = await revRes.json();
-      document.getElementById('review-stat').textContent = `${rev.date} · 胜率 ${rev.winrate}% (${rev.correct}/${rev.total})`;
-      document.getElementById('review-tbody').innerHTML = (rev.items || []).map(x => `
-        <tr>
-          <td>${x.code}</td>
-          <td>${x.name}</td>
-          <td>${x.ref_price}</td>
-          <td>${x.close_price}</td>
-          <td class="${x.change_pct > 0 ? 'up' : 'down'}">${x.change_pct}%</td>
-          <td>${x.hit ? '✓ 命中' : '✗ 未涨'}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="6">暂无复盘明细</td></tr>';
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.5;
     }
+    .container { max-width: 1020px; margin: 0 auto; }
 
-    if (learnRes.ok) {
-      const md = await learnRes.text();
-      document.getElementById('learning-box').innerHTML = marked.parse(md);
+    /* 顶部栏 */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
     }
-  } catch (e) {
-    document.getElementById('status-badge').textContent = '数据加载异常: ' + e.message;
-  }
-}
-loadDashboard();
-</script>
-</body>
-</html>
+    .title-wrap h1 { margin: 0; font-size: 21px; letter-spacing: 0.3px; }
+    .title-wrap .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      background: var(--accent-bg);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--card-hover); }
+
+    /* 概览指标卡 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .stat-sub { font-size: 11
