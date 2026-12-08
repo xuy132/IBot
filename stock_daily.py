@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-盘前预测今日 + 当日复盘（多策略组合打分 + 行业分散版）
+盘前预测今日 + 当日复盘
+目标：精简候选数量（默认12只），强化承接/趋势/流动性与防踩坑过滤；
+支持优先尝试调用 alphasift 获取候选，失败自动回退本地选股，并保留完整盘后复盘闭环。
 """
 
 import os
 import json
 import time
+import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -33,7 +36,6 @@ STATS_DIR = STOCK_DIR / "stats"
 WINRATE_FILE = STATS_DIR / "winrate.md"
 SPOT_CACHE = STOCK_DIR / "spot_cache.parquet"
 HIST_CACHE_DIR = STOCK_DIR / "hist_cache"
-INDUSTRY_CACHE_FILE = STOCK_DIR / "industry_map.json"
 
 LLM_API_KEY = (os.getenv("LLM_API_KEY") or os.getenv("GROQ_API_KEY") or "").strip()
 LLM_BASE_URL = (os.getenv("LLM_BASE_URL") or "https://api.groq.com/openai/v1").strip()
@@ -44,11 +46,12 @@ RAW_MODELS = (
 )
 MODEL_CANDIDATES = [m.strip() for m in RAW_MODELS.split(",") if m.strip()]
 
-TARGET_BULLISH = int(os.getenv("TARGET_BULLISH", "25"))
-QUANT_TOP_N = int(os.getenv("QUANT_TOP_N", "70"))
-HIST_SCORE_TOP_N = int(os.getenv("HIST_SCORE_TOP_N", "50"))
-MAX_PER_SECTOR = int(os.getenv("MAX_PER_SECTOR", "3"))
-MIN_AMOUNT = float(os.getenv("MIN_AMOUNT", "5e7"))
+TARGET_BULLISH = int(os.getenv("TARGET_BULLISH", "12"))
+QUANT_TOP_N = int(os.getenv("QUANT_TOP_N", "36"))
+HIST_SCORE_TOP_N = int(os.getenv("HIST_SCORE_TOP_N", "30"))
+MIN_AMOUNT = float(os.getenv("MIN_AMOUNT", "8e7"))  # 最低成交额 8000 万，过滤冷门股
+USE_ALPHASIFT = os.getenv("USE_ALPHASIFT", "1").strip() not in ("0", "false", "False")
+ALPHASIFT_STRATEGY = os.getenv("ALPHASIFT_STRATEGY", "balanced_alpha").strip()
 BJ = ZoneInfo("Asia/Shanghai")
 
 DISCLAIMER = """
@@ -238,54 +241,66 @@ def _to_prefixed_code(code: str) -> str:
     return "sz" + c
 
 
-def infer_sector(code: str, name: str, sector_map: dict) -> str:
-    c = str(code).zfill(6)
-    if c in sector_map and sector_map[c]:
-        return str(sector_map[c])
-    n = str(name)
-    keywords = [
-        ("银行", ["银行"]),
-        ("券商/多元金融", ["证券", "期货", "信托", "金控"]),
-        ("医药/医疗", ["药", "医疗", "生物", "制药", "医院"]),
-        ("半导体/芯片", ["微", "芯", "半导体", "集成", "电子"]),
-        ("AI/算力/软件", ["软件", "信息", "科技", "数据", "云", "智"]),
-        ("新能源/电网", ["电", "能", "光", "风", "锂", "电池", "储能"]),
-        ("汽车/零部件", ["汽", "车", "动力", "零部件"]),
-        ("白酒/食品饮料", ["酒", "食品", "饮料", "味业", "乳", "茶"]),
-        ("机械/制造/军工", ["机械", "装备", "制造", "重工", "航", "军"]),
-        ("化工/材料", ["化工", "新材", "材料", "石化", "塑", "玻"]),
-        ("交运/基建/地产", ["交运", "物流", "建", "路桥", "港", "地产"]),
-    ]
-    for sec, kws in keywords:
-        if any(k in n for k in kws):
-            return sec
-    if c.startswith("600") or c.startswith("601") or c.startswith("603"):
-        return "沪市主板"
-    if c.startswith("000") or c.startswith("001") or c.startswith("002"):
-        return "深市主板"
-    if c.startswith("300") or c.startswith("301"):
-        return "创业板"
-    return "其他"
-
-
-def load_sector_map() -> dict:
-    if INDUSTRY_CACHE_FILE.exists():
-        try:
-            data = json.loads(INDUSTRY_CACHE_FILE.read_text(encoding="utf-8"))
-            if isinstance(data, dict):
-                return data
-        except Exception:
-            pass
-    return {}
-
-
-def evaluate_multi_strategy(code: str, name: str, row, today_str: str) -> dict:
+def try_alphasift_candidates(limit: int) -> list[dict]:
     """
-    多策略组合打分：
-    1. 趋势顺势策略（均线排列 + 20日位置）
-    2. 温和放量突破策略（前日涨幅甜点区 + 量能温和放大）
-    3. 低位回踩企稳策略（阶段回撤适中 + 估值合理）
-    输出综合得分 q_score、主策略名称 strategy_tag 与摘要 trend_info。
+    尝试调用 alphasift CLI/Python 筛选 A 股候选；若未安装或报错则返回空列表，自动走本地选股。
+    """
+    if not USE_ALPHASIFT:
+        return []
+    cmd = ["alphasift", "screen", ALPHASIFT_STRATEGY, "--market", "cn", "--no-llm", "--json"]
+    try:
+        log(f"[AlphaSift] 尝试调用: {' '.join(cmd)}")
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+        if proc.returncode != 0 or not proc.stdout.strip():
+            log(f"[AlphaSift] 未返回有效结果（rc={proc.returncode}），切换本地选股")
+            return []
+        raw_text = proc.stdout.strip()
+        start_idx = raw_text.find("[")
+        end_idx = raw_text.rfind("]")
+        if start_idx == -1 or end_idx == -1:
+            log("[AlphaSift] 输出非 JSON 数组，切换本地选股")
+            return []
+        parsed = json.loads(raw_text[start_idx : end_idx + 1])
+        out = []
+        for idx, entry in enumerate(parsed[:limit]):
+            if not isinstance(entry, dict):
+                continue
+            raw_code = str(entry.get("symbol") or entry.get("code") or "").strip()
+            digits = "".join(ch for ch in raw_code if ch.isdigit())
+            if len(digits) != 6:
+                continue
+            name = str(entry.get("name") or digits).strip()
+            score = entry.get("score")
+            try:
+                q_score = round(float(score), 2) if score is not None else round(90.0 - idx * 1.5, 2)
+            except Exception:
+                q_score = round(90.0 - idx * 1.5, 2)
+            out.append(
+                {
+                    "code": digits,
+                    "name": name,
+                    "source": f"AlphaSift·{ALPHASIFT_STRATEGY}",
+                    "q_score": q_score,
+                    "trend_info": str(entry.get("reason") or f"策略 {ALPHASIFT_STRATEGY} 入选"),
+                }
+            )
+        log(f"[AlphaSift] 成功获取 {len(out)} 只候选")
+        return out
+    except FileNotFoundError:
+        log("[AlphaSift] 未安装 alphasift 命令，使用本地高胜率选股")
+        return []
+    except Exception as e:
+        log(f"[AlphaSift] 调用异常（{e}），使用本地高胜率选股")
+        return []
+
+
+def score_bullish_candidate(code: str, name: str, row, today_str: str) -> tuple[float, str]:
+    """
+    面向“当天更容易上涨”的精选打分：
+    1. 承接度：前一日温和收涨（+1.5% ~ +6.0%）加分，追高暴涨（>8.5%）或深跌破位（<-3.5%）重扣；
+    2. 流动性：成交额越高承接越稳（低于 MIN_AMOUNT 过滤）；
+    3. 均线与动量：近 20 日均线多头、近 5 日适度走强、回撤可控；
+    4. 估值与风险：避开极端高估值/亏损高风险特征。
     """
     def f(key, default=0.0):
         try:
@@ -296,41 +311,57 @@ def evaluate_multi_strategy(code: str, name: str, row, today_str: str) -> dict:
 
     chg = f("涨跌幅")
     amount = f("成交额")
-    price = f("最新价")
     pe = f("市盈率-动态", 999)
     pb = f("市净率", 999)
 
-    # 基础流动性与估值分（0~30分）
-    base = 12.0
-    amt_yi = amount / 1e8
-    if amt_yi >= 1.5:
-        base += min(12.0, 6.0 + (amt_yi ** 0.3) * 2.5)
-    elif amt_yi >= 0.5:
-        base += 4.0 + (amt_yi - 0.5) * 4.0
+    score = 30.0
+    reasons = []
+
+    # 1. 前日涨跌幅承接区间
+    if 1.5 <= chg <= 6.0:
+        score += 24.0 - abs(chg - 3.5) * 2.0
+        reasons.append(f"前日承接+{chg:.1f}%")
+    elif 0.5 <= chg < 1.5:
+        score += 15.0 + chg * 4.0
+        reasons.append(f"前日微涨+{chg:.1f}%")
+    elif 6.0 < chg <= 8.5:
+        score += 10.0 - (chg - 6.0) * 3.0
+        reasons.append(f"前日偏强+{chg:.1f}%")
+    elif chg > 9.2:
+        score -= 18.0
+        reasons.append("前日涨停追高风险")
+    elif -2.0 <= chg < 0.5:
+        score += 8.0 + chg * 2.0
+        reasons.append(f"前日震荡{chg:+.1f}%")
     else:
-        base -= 10.0
+        score -= 20.0
+        reasons.append(f"前日走弱{chg:+.1f}%")
 
-    if 0 < pe <= 30:
-        base += 4.0
-    elif pe > 150 or pe < 0:
-        base -= 4.0
-    if 0 < pb <= 4.0:
-        base += 2.0
+    # 2. 成交额活跃度
+    amt_yi = amount / 1e8
+    if amt_yi >= 2.0:
+        score += min(18.0, 10.0 + (amt_yi ** 0.3) * 2.5)
+        reasons.append(f"成交{amt_yi:.1f}亿")
+    elif amt_yi >= 0.8:
+        score += 6.0 + (amt_yi - 0.8) * 3.0
+        reasons.append(f"成交{amt_yi:.1f}亿")
+    else:
+        score -= 15.0
 
-    if chg > 9.5:
-        base -= 12.0
-    elif chg < -3.5:
-        base -= 14.0
+    # 3. 估值风控
+    if 0 < pe <= 35:
+        score += 5.0
+    elif pe < 0 or pe > 180:
+        score -= 8.0
+    if 0 < pb <= 5.0:
+        score += 3.0
 
-    # 拉取近 30 个交易日历史日线
+    # 4. 历史日线趋势动量（对粗排靠前的票补充计算）
     closes = []
-    volumes = []
     cache_file = HIST_CACHE_DIR / f"{code}_{today_str}.json"
     if cache_file.exists():
         try:
-            cached = json.loads(cache_file.read_text(encoding="utf-8"))
-            closes = cached.get("closes", [])
-            volumes = cached.get("volumes", [])
+            closes = json.loads(cache_file.read_text(encoding="utf-8")).get("closes", [])
         except Exception:
             pass
 
@@ -347,9 +378,6 @@ def evaluate_multi_strategy(code: str, name: str, row, today_str: str) -> dict:
                 )
                 if df_h is not None and len(df_h) >= 20:
                     closes = [float(x) for x in df_h["close"].tail(25).tolist() if x is not None and x == x]
-                    vol_col = "volume" if "volume" in df_h.columns else ("amount" if "amount" in df_h.columns else None)
-                    if vol_col:
-                        volumes = [float(x) for x in df_h[vol_col].tail(20).tolist() if x is not None and x == x]
         except Exception:
             pass
 
@@ -365,26 +393,15 @@ def evaluate_multi_strategy(code: str, name: str, row, today_str: str) -> dict:
                     )
                     if df_h is not None and len(df_h) >= 20:
                         c_col = "收盘" if "收盘" in df_h.columns else "close"
-                        v_col = "成交量" if "成交量" in df_h.columns else "volume"
                         closes = [float(x) for x in df_h[c_col].tail(25).tolist() if x is not None and x == x]
-                        if v_col in df_h.columns:
-                            volumes = [float(x) for x in df_h[v_col].tail(20).tolist() if x is not None and x == x]
             except Exception:
                 pass
 
         if len(closes) >= 20:
             try:
-                cache_file.write_text(
-                    json.dumps({"closes": closes, "volumes": volumes}, ensure_ascii=False),
-                    encoding="utf-8",
-                )
+                cache_file.write_text(json.dumps({"closes": closes}, ensure_ascii=False), encoding="utf-8")
             except Exception:
                 pass
-
-    trend_score = 0.0
-    breakout_score = 0.0
-    pullback_score = 0.0
-    notes = []
 
     if len(closes) >= 20:
         last_c = closes[-1]
@@ -396,72 +413,71 @@ def evaluate_multi_strategy(code: str, name: str, row, today_str: str) -> dict:
         base_5d = closes[-6] if len(closes) >= 6 and closes[-6] > 0 else closes[0]
         chg_5d = ((last_c - base_5d) / base_5d * 100.0) if base_5d > 0 else 0.0
 
-        v_ratio = 1.0
-        if len(volumes) >= 15:
-            v_recent = sum(volumes[-5:]) / 5.0
-            v_prior = sum(volumes[-15:-5]) / 10.0
-            if v_prior > 0:
-                v_ratio = v_recent / v_prior
-
-        # 策略1：趋势顺势
         if last_c >= ma5 > ma10 > ma20:
-            trend_score += 18.0
-            notes.append("均线多头")
+            score += 14.0
+            reasons.append("均线多头")
         elif last_c >= ma10 and ma5 >= ma20:
-            trend_score += 11.0
-            notes.append("趋势偏多")
-        elif last_c < ma20 * 0.95:
-            trend_score -= 8.0
-            notes.append("均线偏弱")
+            score += 8.0
+            reasons.append("趋势向上")
+        elif last_c < ma20 * 0.94:
+            score -= 10.0
+            reasons.append("跌破20日线")
 
-        if 2.0 <= chg_5d <= 12.0:
-            trend_score += 8.0
+        if 1.5 <= chg_5d <= 12.0:
+            score += 7.0
+            reasons.append(f"5日+{chg_5d:.1f}%")
         elif chg_5d > 22.0:
-            trend_score -= 8.0
+            score -= 10.0
+            reasons.append("5日涨幅偏大")
 
-        # 策略2：温和放量突破/承接
-        if 1.5 <= chg <= 6.5 and 1.1 <= v_ratio <= 2.3:
-            breakout_score += 20.0
-            notes.append(f"温和放量{v_ratio:.1f}x")
-        elif 0.5 <= chg <= 7.5 and v_ratio >= 1.0:
-            breakout_score += 12.0
-            notes.append(f"量能{v_ratio:.1f}x")
-        if -5.0 <= dd_20d <= 0.0 and chg > 0:
-            breakout_score += 6.0
+        if -7.0 <= dd_20d <= 0.0:
+            score += 6.0
+        elif dd_20d < -15.0:
+            score -= 6.0
 
-        # 策略3：低位/中期回踩企稳
-        if -9.0 <= dd_20d <= -2.5 and last_c >= ma10 * 0.98 and -2.5 <= chg <= 2.5:
-            pullback_score += 18.0
-            notes.append(f"回踩企稳({dd_20d:.1f}%)")
-        elif -14.0 <= dd_20d < -9.0 and -1.5 <= chg <= 3.0:
-            pullback_score += 10.0
-            notes.append(f"超跌反弹({dd_20d:.1f}%)")
-    else:
-        # 无历史K线时的快照兜底分
-        if 1.5 <= chg <= 6.0:
-            breakout_score += 14.0
-            notes.append(f"前日+{chg:.1f}%")
-        elif -1.5 <= chg < 1.5:
-            pullback_score += 9.0
-            notes.append(f"前日{chg:+.1f}%")
+    return round(score, 2), " / ".join(reasons)
 
-    strategy_scores = {
-        "趋势顺势": trend_score,
-        "温和放量": breakout_score,
-        "回踩企稳": pullback_score,
-    }
-    best_strategy = max(strategy_scores, key=strategy_scores.get)
-    best_sub_score = strategy_scores[best_strategy]
-    if best_sub_score <= 0:
-        best_strategy = "均衡量化"
 
-    total_score = round(base + best_sub_score + 0.25 * (trend_score + breakout_score + pullback_score), 2)
-    trend_info = f"{best_strategy}" + (f"（{' / '.join(notes)}）" if notes else "")
-    return {
-        "q_score": total_score,
-        "strategy_tag": best_strategy,
-        "trend_info": trend_info,
-    }
+def build_local_candidates(df, top_n=QUANT_TOP_N, today_str: str = "") -> list[dict]:
+    if df is None or len(df) == 0:
+        return []
+    sub = df.copy()
+    sub = sub[~sub["名称"].astype(str).str.contains(r"ST|退|N|\*ST", case=False, na=False)]
+    sub = sub[sub["最新价"] > 2.0]
+    if "成交额" in sub.columns:
+        sub = sub[sub["成交额"] >= MIN_AMOUNT]
+
+    def quick_pre_rank(r):
+        chg = float(r.get("涨跌幅", 0) or 0)
+        amt = float(r.get("成交额", 0) or 0)
+        zone_bonus = 20.0 if 1.5 <= chg <= 6.0 else (10.0 if -1.0 <= chg < 1.5 else -15.0)
+        return zone_bonus + min(25.0, (amt / 1e8) ** 0.4 * 5.0)
+
+    sub["_pre"] = sub.apply(quick_pre_rank, axis=1)
+    sub = sub.sort_values("_pre", ascending=False).head(max(top_n, HIST_SCORE_TOP_N))
+
+    scored = []
+    for idx, (_, r) in enumerate(sub.iterrows()):
+        code = str(r["代码"]).zfill(6)
+        name = str(r.get("名称", ""))
+        if idx < HIST_SCORE_TOP_N:
+            s, info = score_bullish_candidate(code, name, r, today_str)
+            time.sleep(0.05)
+        else:
+            s = round(float(r["_pre"]) + 35.0, 2)
+            info = "流动性与承接初筛"
+        scored.append(
+            {
+                "code": code,
+                "name": name,
+                "source": "顺势承接精选",
+                "q_score": s,
+                "trend_info": info,
+            }
+        )
+
+    scored.sort(key=lambda x: x["q_score"], reverse=True)
+    return scored[:top_n]
 
 
 def pick_model(client: OpenAI) -> str:
@@ -486,7 +502,7 @@ def pick_model(client: OpenAI) -> str:
     raise RuntimeError("没有可用 LLM 模型")
 
 
-def call_llm(prompt: str, temperature=0.3, max_tokens=450) -> str:
+def call_llm(prompt: str, temperature=0.25, max_tokens=400) -> str:
     global LLM_OK, LLM_FAIL, LLM_FIRST_ERROR
     if not LLM_API_KEY:
         LLM_FAIL += 1
@@ -497,7 +513,7 @@ def call_llm(prompt: str, temperature=0.3, max_tokens=450) -> str:
         resp = client.chat.completions.create(
             model=model,
             messages=[
-                {"role": "system", "content": "你是谨慎的A股短线研究助手，按给定结构输出精炼分析。"},
+                {"role": "system", "content": "你是谨慎的A股短线研究助手，只挑高确定性标的，严格按格式输出。"},
                 {"role": "user", "content": prompt},
             ],
             temperature=temperature,
@@ -516,10 +532,10 @@ def call_llm(prompt: str, temperature=0.3, max_tokens=450) -> str:
 
 
 def analyze_one(data: dict, q_score: float = 0, trend_info: str = "") -> str:
-    prompt = f"""盘前研究：评估该股「今日」相对表现。
+    prompt = f"""盘前研究：判断该股「今日」相对更容易上涨的概率与风险。
 股票：{data['名称']}（{data['代码']}）
 参考价：{data['最新价']}  前日涨跌幅：{data['涨跌幅']}%  成交额：{data.get('成交额', 0):.0f}
-综合策略得分：{q_score}  策略特征：{trend_info}
+综合得分：{q_score}  特征：{trend_info}
 
 严格格式：
 【今日判断】看涨 / 中性 / 看跌
@@ -570,84 +586,6 @@ def conf_score(c: str) -> int:
     return {"高": 3, "中": 2, "低": 1}.get(c, 1)
 
 
-def build_quant_candidates(df, top_n=QUANT_TOP_N, today_str: str = "", sector_map: dict | None = None):
-    if df is None or len(df) == 0:
-        return []
-    sector_map = sector_map or {}
-    sub = df.copy()
-    sub = sub[~sub["名称"].astype(str).str.contains(r"ST|退|N|\*ST", case=False, na=False)]
-    sub = sub[sub["最新价"] > 1.5]
-    if "成交额" in sub.columns:
-        sub = sub[sub["成交额"] >= MIN_AMOUNT]
-
-    # 先按流动性与涨跌幅做粗排，挑出前 HIST_SCORE_TOP_N 做多策略历史日线评分
-    def quick_rank(r):
-        chg = float(r.get("涨跌幅", 0) or 0)
-        amt = float(r.get("成交额", 0) or 0)
-        penalty = -20 if chg > 9.5 or chg < -4 else 0
-        return amt / 1e8 + (15 if 1.0 <= chg <= 6.5 else 0) + penalty
-
-    sub["_quick"] = sub.apply(quick_rank, axis=1)
-    sub = sub.sort_values("_quick", ascending=False).head(max(top_n, HIST_SCORE_TOP_N))
-
-    scored = []
-    for idx, (_, r) in enumerate(sub.iterrows()):
-        code = str(r["代码"]).zfill(6)
-        name = str(r.get("名称", ""))
-        sector = infer_sector(code, name, sector_map)
-        if idx < HIST_SCORE_TOP_N:
-            ev = evaluate_multi_strategy(code, name, r, today_str)
-            time.sleep(0.06)
-        else:
-            ev = {
-                "q_score": round(float(r["_quick"]), 2),
-                "strategy_tag": "均衡量化",
-                "trend_info": "均衡量化（流动性与涨跌幅筛选）",
-            }
-        scored.append(
-            {
-                "code": code,
-                "name": name,
-                "sector": sector,
-                "source": f"{ev['strategy_tag']}策略",
-                "q_score": ev["q_score"],
-                "trend_info": ev["trend_info"],
-            }
-        )
-
-    scored.sort(key=lambda x: x["q_score"], reverse=True)
-    return scored[:top_n]
-
-
-def select_with_sector_cap(items: list[dict], limit: int, max_per_sector: int = MAX_PER_SECTOR) -> list[dict]:
-    """按综合分排序并施加行业分散上限，满额后再放宽上限补齐"""
-    picked = []
-    used = set()
-    sec_count = {}
-
-    for item in items:
-        c = item["code"]
-        sec = item.get("sector", "其他")
-        if c in used:
-            continue
-        if sec_count.get(sec, 0) < max_per_sector:
-            picked.append(item)
-            used.add(c)
-            sec_count[sec] = sec_count.get(sec, 0) + 1
-            if len(picked) >= limit:
-                return picked
-
-    for item in items:
-        c = item["code"]
-        if c not in used and item.get("price", 1) > 0:
-            picked.append(item)
-            used.add(c)
-            if len(picked) >= limit:
-                break
-
-    return picked
-
-
 def run_premarket():
     global LLM_OK, LLM_FAIL, LLM_FIRST_ERROR
     LLM_OK = LLM_FAIL = 0
@@ -655,30 +593,31 @@ def run_premarket():
     ensure_dirs()
 
     watch = load_watch_pool()
-    sector_map = load_sector_map()
     df = get_spot_df()
     today = now_bj().strftime("%Y-%m-%d")
 
-    candidates = build_quant_candidates(df, QUANT_TOP_N, today, sector_map)
+    candidates = try_alphasift_candidates(QUANT_TOP_N)
+    if not candidates:
+        candidates = build_local_candidates(df, QUANT_TOP_N, today)
+
     seen = {c["code"] for c in candidates}
     for item in watch:
         code = str(item.get("code", "")).zfill(6)
         if code not in seen:
             row = extract_row(df, code)
-            ev = evaluate_multi_strategy(code, item.get("name", code), row or {}, today)
+            s, info = score_bullish_candidate(code, item.get("name", code), row or {}, today)
             candidates.append(
                 {
                     "code": code,
                     "name": item.get("name", code),
-                    "sector": infer_sector(code, item.get("name", code), sector_map),
-                    "source": f"跟踪池·{ev['strategy_tag']}",
-                    "q_score": ev["q_score"],
-                    "trend_info": ev["trend_info"],
+                    "source": "跟踪池",
+                    "q_score": s,
+                    "trend_info": info,
                 }
             )
             seen.add(code)
 
-    log(f"[盘前] 候选 {len(candidates)} 只，目标精选 {TARGET_BULLISH} 只（单行业上限 {MAX_PER_SECTOR} 只）")
+    log(f"[盘前] 候选 {len(candidates)} 只，精选目标 {TARGET_BULLISH} 只")
 
     full_lines = [
         f"# 今日完整分析 {today}",
@@ -692,7 +631,7 @@ def run_premarket():
     ]
 
     all_items, bullish_list = [], []
-    llm_limit = min(len(candidates), max(TARGET_BULLISH, 25))
+    llm_limit = min(len(candidates), max(TARGET_BULLISH, 16))
 
     for i, item in enumerate(candidates, 1):
         code, name, source = item["code"], item["name"], item["source"]
@@ -704,7 +643,7 @@ def run_premarket():
             data = {"代码": code, "名称": name, "最新价": 0, "涨跌幅": 0, "成交额": 0}
             analysis = (
                 f"【今日判断】中性\n【是否可买】观望\n【建议仓位】0%\n【信心】低\n"
-                f"【核心理由】{trend_info}，综合分 {q_score}。\n"
+                f"【核心理由】{trend_info}（得分 {q_score}）。\n"
                 f"【主要风险】缺少最新行情快照，注意开盘波动。"
             )
             llm_used = False
@@ -714,22 +653,22 @@ def run_premarket():
             if not llm_used:
                 analysis = (
                     f"【今日判断】看涨\n【是否可买】可考虑\n【建议仓位】3%\n【信心】中\n"
-                    f"【核心理由】命中 {trend_info}，多策略综合得分 {q_score}。\n"
-                    f"【主要风险】短线波动风险，注意大盘情绪与量能配合。"
+                    f"【核心理由】{trend_info}，综合得分 {q_score}。\n"
+                    f"【主要风险】短线波动风险，严格控制仓位。"
                 )
-            time.sleep(0.25)
+            time.sleep(0.2)
         else:
             analysis = (
                 f"【今日判断】看涨\n【是否可买】可考虑\n【建议仓位】3%\n【信心】中\n"
-                f"【核心理由】命中 {trend_info}，多策略综合得分 {q_score}。\n"
-                f"【主要风险】短线波动风险，注意大盘情绪与量能配合。"
+                f"【核心理由】{trend_info}，综合得分 {q_score}。\n"
+                f"【主要风险】短线波动风险，注意大盘情绪与量能。"
             )
             llm_used = False
 
         fields = parse_fields(analysis)
         full_lines.append(
             f"## {data['名称']}（{data['代码']}）\n\n"
-            f"- 来源：{source} 行业：{item.get('sector', '其他')} 得分：{q_score}\n"
+            f"- 来源：{source} 得分：{q_score} 特征：{trend_info}\n"
             f"- 参考价：{data['最新价']} 前日涨跌幅：{data['涨跌幅']}%\n\n"
             f"{analysis}\n\n---\n"
         )
@@ -737,7 +676,6 @@ def run_premarket():
         rec = {
             "code": data["代码"],
             "name": data["名称"],
-            "sector": item.get("sector", "其他"),
             "source": source,
             "q_score": q_score,
             "trend_info": trend_info,
@@ -762,23 +700,24 @@ def run_premarket():
         ),
         reverse=True,
     )
-    bullish_pool = select_with_sector_cap(bullish_list, TARGET_BULLISH, MAX_PER_SECTOR)
+    bullish_pool = bullish_list[:TARGET_BULLISH]
     if len(bullish_pool) < TARGET_BULLISH:
-        fallback_sorted = sorted(
-            [x for x in all_items if x.get("price", 0) > 0],
-            key=lambda x: x.get("q_score", 0),
-            reverse=True,
-        )
-        bullish_pool = select_with_sector_cap(bullish_pool + fallback_sorted, TARGET_BULLISH, MAX_PER_SECTOR)
+        already = {x["code"] for x in bullish_pool}
+        for rec in sorted([x for x in all_items if x.get("price", 0) > 0], key=lambda x: x.get("q_score", 0), reverse=True):
+            if rec["code"] not in already:
+                bullish_pool.append(rec)
+                already.add(rec["code"])
+            if len(bullish_pool) >= TARGET_BULLISH:
+                break
 
     llm_selected = sum(1 for x in bullish_pool if x.get("llm"))
 
     today_lines = [
         f"# 今日上涨推荐股 {today}",
         "",
-        f"共 {len(bullish_pool)} 只（目标 {TARGET_BULLISH}，单行业上限 {MAX_PER_SECTOR} 只）",
+        f"共 {len(bullish_pool)} 只（目标 {TARGET_BULLISH}）",
         f"生成：{now_bj().strftime('%Y-%m-%d %H:%M:%S')} 北京时间 · 盘前",
-        f"多策略组合 + 行业分散 · 模型：{ACTIVE_MODEL or '多策略量化'}",
+        f"模型：{ACTIVE_MODEL or '顺势承接量化'}",
         "",
         DISCLAIMER,
         "",
@@ -803,7 +742,7 @@ def run_premarket():
         "llm_ok": LLM_OK,
         "llm_fail": LLM_FAIL,
         "llm_selected": llm_selected,
-        "model": ACTIVE_MODEL or "多策略量化",
+        "model": ACTIVE_MODEL or "顺势承接量化",
         "items": bullish_pool,
     }
     full_meta = {
@@ -814,7 +753,7 @@ def run_premarket():
         "llm_fail": LLM_FAIL,
     }
     save_prediction_bundle(today, "\n".join(today_lines), today_meta, "\n".join(full_lines), full_meta)
-    log(f"[盘前] 已生成 {len(bullish_pool)} 只多策略推荐 → latest + archive/{today.replace('-', '/')}")
+    log(f"[盘前] 已生成 {len(bullish_pool)} 只推荐 → latest + archive/{today.replace('-', '/')}")
 
 
 def run_review():
@@ -952,7 +891,7 @@ def run_review():
 
 def main():
     log("=" * 50)
-    log("多策略组合选股 + 行业分散 + 当日复盘归档")
+    log("精选承接趋势 + AlphaSift容错接入 + 当日复盘归档")
     log("=" * 50)
     ensure_dirs()
 
