@@ -400,3 +400,26 @@ async function loadDashboard() {
       ? `✅ 今日（${revDate}）早盘推荐收盘验证`
       : `⏮️ 上一交易日（${revDate}）预测验证结果`;
     document.getElementById('status-badge').textContent = isTodayReviewed
+      ? `今日（${predDate}）盘前+盘后已全部更新`
+      : `早盘已出（${predDate}）· 下午 15:15 后更新今日复盘`;
+    renderRevTable();
+  } else {
+    document.getElementById('status-badge').textContent = predDate
+      ? `早盘已出（${predDate}）· 待 15:15 收盘复盘`
+      : '等待定时任务推送';
+    document.getElementById('stat-winrate').textContent = '待收盘';
+    document.getElementById('stat-rev-date').textContent = '今日 15:15 自动生成';
+    document.getElementById('review-tools').classList.add('hidden');
+    document.getElementById('review-table-wrap').classList.add('hidden');
+    const fb = document.getElementById('review-fallback');
+    fb.classList.remove('hidden');
+    fb.innerHTML = revMd
+      ? `<div class="notice" style="margin-bottom:10px;">今日（${predDate || '当期'}）结构化复盘将在 15:15 收盘后生成，以下为上期复盘结果：</div><div class="md-box">${marked.parse(stripDisclaimer(revMd))}</div>`
+      : '<div class="notice">今日收盘复盘数据将在下午 15:15 定时任务运行后自动展示。</div>';
+  }
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
