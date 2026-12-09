@@ -151,24 +151,38 @@ def load_watch_pool() -> list[dict]:
 def _normalize_df(df: pd.DataFrame) -> pd.DataFrame:
     col_map = {
         "code": "代码",
+        "symbol": "代码",
         "name": "名称",
         "trade": "最新价",
         "price": "最新价",
+        "close": "最新价",
+        "收盘": "最新价",
+        "成交价": "最新价",
         "changepercent": "涨跌幅",
         "change": "涨跌幅",
+        "涨跌幅": "涨跌幅",
         "volume": "成交量",
         "amount": "成交额",
         "high": "最高",
         "low": "最低",
         "open": "今开",
         "settlement": "昨收",
+        "昨收": "昨收",
     }
     out = df.copy()
     for old, new in col_map.items():
         if old in out.columns and new not in out.columns:
             out.rename(columns={old: new}, inplace=True)
     if "代码" in out.columns:
-        out["代码"] = out["代码"].astype(str).str.extract(r"(\d{6})", expand=False).fillna("").str.zfill(6)
+        out["代码"] = (
+            out["代码"]
+            .astype(str)
+            .str.extract(r"(\d{6})", expand=False)
+            .fillna("")
+        )
+        out = out[out["代码"].str.len() == 6]
+    if "最新价" not in out.columns:
+        out["最新价"] = 0.0
     return out
 
 
@@ -243,17 +257,22 @@ def get_spot_df(prefer_local: bool = False, save_after_fetch: bool = False) -> p
         for attempt in range(3):
             try:
                 log(f"{name}行情 第{attempt + 1}次...")
-                df = _normalize_df(func())
-                if df is not None and len(df) > 2000:
-                    log(f"{name}成功 {len(df)} 条")
-                    if save_after_fetch:
-                        save_spot_snapshot(df)
-                    else:
-                        try:
-                            df.to_parquet(SPOT_CACHE)
-                        except Exception:
-                            pass
-                    return df
+                raw_df = func()
+                if raw_df is not None and len(raw_df) > 2000:
+                    log(f"{name}原始列名: {list(raw_df.columns)}")
+                    df = _normalize_df(raw_df)
+                    non_zero = int((df["最新价"].apply(_safe_float) > 0).sum()) if "最新价" in df.columns else 0
+                    log(f"{name}成功 {len(df)} 条（有效最新价 > 0 共 {non_zero} 条）")
+                    if non_zero > 0:
+                        if save_after_fetch:
+                            save_spot_snapshot(df)
+                        else:
+                            try:
+                                df.to_parquet(SPOT_CACHE)
+                            except Exception:
+                                pass
+                        return df
+                    log(f"{name}返回数据但有效最新价为 0，尝试下一接口/重试")
             except Exception as e:
                 err = str(e)
                 errors.append(f"{name}-{attempt + 1}: {err}")
@@ -281,14 +300,16 @@ def _safe_float(val, default: float = 0.0) -> float:
 def extract_row(df: pd.DataFrame | None, code: str) -> dict | None:
     if df is None or len(df) == 0 or "代码" not in df.columns:
         return None
-    c = str(code).zfill(6)
-    matched = df[df["代码"] == c]
+    digits = "".join(ch for ch in str(code) if ch.isdigit())
+    if len(digits) != 6:
+        return None
+    matched = df[df["代码"] == digits]
     if matched.empty:
         return None
     r = matched.iloc[0]
     return {
-        "代码": c,
-        "名称": str(r.get("名称", c)),
+        "代码": digits,
+        "名称": str(r.get("名称", digits)),
         "最新价": _safe_float(r.get("最新价")),
         "涨跌幅": _safe_float(r.get("涨跌幅")),
         "振幅": _safe_float(r.get("振幅")),
@@ -306,7 +327,8 @@ def extract_row(df: pd.DataFrame | None, code: str) -> dict | None:
 
 
 def _to_prefixed_code(code: str) -> str:
-    c = str(code).zfill(6)
+    digits = "".join(ch for ch in str(code) if ch.isdigit())
+    c = digits.zfill(6)
     if c.startswith("6"):
         return "sh" + c
     if c.startswith(("8", "4", "92")):
@@ -805,7 +827,6 @@ def _load_target_prediction(today: str) -> tuple[str, dict | None]:
     if pred_data and pred_data.get("date") == today and pred_data.get("items"):
         return today, pred_data
 
-    # 若今日早盘未运行，回退最近一期历史预测
     arch_files = sorted(PRED_ARCHIVE.glob("*/*/*/today.json"), reverse=True)
     for p in arch_files:
         d = load_json_safe(p)
@@ -835,6 +856,7 @@ def run_review():
 
         close_price = _safe_float(spot_row.get("最新价")) if spot_row else 0.0
         prev_close = _safe_float(spot_row.get("昨收")) if spot_row else 0.0
+        log(f"[复盘抽样] {code} {name} -> spot_row={spot_row is not None}, close={close_price}, ref={ref_price}")
 
         if ref_price > 0 and close_price > 0:
             pct = round(((close_price - ref_price) / ref_price) * 100.0, 3)
@@ -862,6 +884,11 @@ def run_review():
         )
 
     total = len(rows_out)
+    valid_close_count = sum(1 for r in rows_out if _safe_float(r.get("close_price")) > 0)
+    if total > 0 and valid_close_count == 0:
+        log(f"[盘后告警] {today} 共 {total} 只标的收盘价均为 0，跳过覆盖复盘文件以保留历史数据")
+        return
+
     winrate = round((correct / total) * 100.0, 1) if total > 0 else 0.0
 
     md_lines = [
