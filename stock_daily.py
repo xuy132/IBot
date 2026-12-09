@@ -1,1030 +1,920 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>iBot 每日盘前预测与复盘看板</title>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --card: #131c31;
-      --card-hover: #192540;
-      --border: #24324d;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --up: #f87171;
-      --up-bg: rgba(248, 113, 113, 0.14);
-      --down: #4ade80;
-      --down-bg: rgba(74, 222, 128, 0.14);
-      --accent: #38bdf8;
-      --accent-bg: rgba(56, 189, 248, 0.14);
-      --warn: #fbbf24;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-      line-height: 1.5;
-    }
-    .container { max-width: 1020px; margin: 0 auto; }
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .title-wrap h1 { margin: 0; font-size: 21px; letter-spacing: 0.3px; }
-    .title-wrap .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .pill {
-      background: var(--accent-bg);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: var(--accent);
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 500;
-    }
-    .btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 5px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .btn:hover { background: var(--card-hover); border-color: #364b73; }
-    .btn.active {
-      background: var(--accent-bg);
-      border-color: var(--accent);
-      color: var(--accent);
-      font-weight: 600;
-    }
-    .date-picker-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 3px 10px;
-      font-size: 12px;
-      color: var(--muted);
-      transition: all 0.15s;
-    }
-    .date-picker-wrap.active {
-      background: var(--accent-bg);
-      border-color: var(--accent);
-      color: var(--accent);
-      font-weight: 600;
-    }
-    .date-picker-wrap input[type="date"] {
-      background: transparent;
-      border: none;
-      color: inherit;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      outline: none;
-      cursor: pointer;
-      color-scheme: dark;
-    }
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .stat-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-    }
-    .stat-label { font-size: 12px; color: var(--muted); }
-    .stat-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
-    .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .card {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
-      border: 1px solid var(--border);
-    }
-    .card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .card-head h2 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 6px; }
-    .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    input.search {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-size: 13px;
-      width: 170px;
-      outline: none;
-    }
-    input.search:focus { border-color: var(--accent); }
-    .table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    thead th {
-      position: sticky;
-      top: 0;
-      background: #162138;
-      color: var(--muted);
-      font-weight: 500;
-      padding: 9px 8px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-      z-index: 1;
-    }
-    tbody tr.data-row { cursor: pointer; transition: background 0.15s; }
-    tbody tr.data-row:hover { background: var(--card-hover); }
-    td { padding: 9px 8px; border-bottom: 1px solid rgba(36, 50, 77, 0.65); white-space: nowrap; }
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+盘前预测今日 + 当日复盘（支持每日盘后落盘行情，任务流优先直读本地文件）
+"""
 
-    .stock-link {
-      color: var(--accent);
-      text-decoration: none;
-      cursor: pointer;
-      border-bottom: 1px dashed rgba(56, 189, 248, 0.45);
-      padding-bottom: 1px;
-      transition: color 0.15s, border-color 0.15s;
+import json
+import os
+import subprocess
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import akshare as ak
+import pandas as pd
+from openai import OpenAI
+
+BASE_DIR = Path(__file__).resolve().parent
+STOCK_DIR = BASE_DIR / "stock"
+POOL_FILE = STOCK_DIR / "pool.json"
+
+MARKET_DIR = STOCK_DIR / "market"
+SPOT_LATEST_PARQUET = MARKET_DIR / "latest_spot.parquet"
+SPOT_LATEST_JSON = MARKET_DIR / "latest_spot.json"
+
+PRED_DIR = STOCK_DIR / "predictions"
+PRED_LATEST = PRED_DIR / "latest"
+PRED_ARCHIVE = PRED_DIR / "archive"
+
+VERI_DIR = STOCK_DIR / "verifications"
+VERI_LATEST = VERI_DIR / "latest.md"
+VERI_LATEST_JSON = VERI_DIR / "latest.json"
+VERI_ARCHIVE = VERI_DIR / "archive"
+
+LEARN_DIR = STOCK_DIR / "learning"
+LEARN_LATEST = LEARN_DIR / "latest.md"
+LEARN_ARCHIVE = LEARN_DIR / "archive"
+
+STATS_DIR = STOCK_DIR / "stats"
+WINRATE_FILE = STATS_DIR / "winrate.md"
+SPOT_CACHE = STOCK_DIR / "spot_cache.parquet"
+HIST_CACHE_DIR = STOCK_DIR / "hist_cache"
+
+LLM_API_KEY = (os.getenv("LLM_API_KEY") or os.getenv("GROQ_API_KEY") or "").strip()
+LLM_BASE_URL = (os.getenv("LLM_BASE_URL") or "https://api.groq.com/openai/v1").strip()
+RAW_MODELS = (
+    os.getenv("LLM_MODEL")
+    or os.getenv("GROQ_MODEL")
+    or "llama-3.1-8b-instant,llama-3.3-70b-versatile"
+)
+MODEL_CANDIDATES = [m.strip() for m in RAW_MODELS.split(",") if m.strip()]
+
+TARGET_BULLISH = int(os.getenv("TARGET_BULLISH", "12"))
+QUANT_TOP_N = int(os.getenv("QUANT_TOP_N", "36"))
+HIST_SCORE_TOP_N = int(os.getenv("HIST_SCORE_TOP_N", "30"))
+MIN_AMOUNT = float(os.getenv("MIN_AMOUNT", "8e7"))
+USE_ALPHASIFT = os.getenv("USE_ALPHASIFT", "1").strip() not in ("0", "false", "False")
+ALPHASIFT_STRATEGY = os.getenv("ALPHASIFT_STRATEGY", "balanced_alpha").strip()
+BJ = ZoneInfo("Asia/Shanghai")
+
+DISCLAIMER = """
+【重要免责声明】
+本系统仅供学习与研究使用，不构成任何投资建议。
+「今日上涨推荐池」仅为公开数据与模型给出的候选，不保证当日上涨。
+股市有风险，投资需谨慎。请独立判断并自行承担一切后果。
+""".strip()
+
+ACTIVE_MODEL = None
+LLM_OK = 0
+LLM_FAIL = 0
+LLM_FIRST_ERROR = ""
+
+
+def log(msg: str):
+    print(msg, flush=True)
+
+
+def now_bj() -> datetime:
+    return datetime.now(BJ)
+
+
+def today_bj_str() -> str:
+    return now_bj().strftime("%Y-%m-%d")
+
+
+def ensure_dirs():
+    for d in [MARKET_DIR, PRED_LATEST, PRED_ARCHIVE, VERI_ARCHIVE, LEARN_ARCHIVE, STATS_DIR, HIST_CACHE_DIR]:
+        d.mkdir(parents=True, exist_ok=True)
+
+
+def archive_dir(root: Path, date_str: str | None = None) -> Path:
+    d_str = date_str or today_bj_str()
+    y, m, d = d_str.split("-")
+    p = root / y / m / d
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def write_text(path: Path, content: str):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+def write_json(path: Path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def load_json_safe(path: Path) -> dict | None:
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as e:
+        log(f"读取 JSON 失败 ({path}): {e}")
+        return None
+
+
+def save_prediction_bundle(today: str, today_md: str, today_meta: dict, full_md: str, full_meta: dict):
+    arch = archive_dir(PRED_ARCHIVE, today)
+
+    write_text(PRED_LATEST / "today.md", today_md)
+    write_json(PRED_LATEST / "today.json", today_meta)
+    write_text(PRED_LATEST / "full.md", full_md)
+    write_json(PRED_LATEST / "full.json", full_meta)
+
+    write_text(arch / "today.md", today_md)
+    write_json(arch / "today.json", today_meta)
+    write_text(arch / "full.md", full_md)
+    write_json(arch / "full.json", full_meta)
+
+    write_text(PRED_DIR / f"{today}-today.md", today_md)
+    write_json(PRED_DIR / f"{today}-today.json", today_meta)
+    write_text(PRED_DIR / f"{today}-bullish.md", today_md)
+    write_json(PRED_DIR / f"{today}-bullish.json", today_meta)
+
+
+def load_watch_pool() -> list[dict]:
+    if not POOL_FILE.exists():
+        return []
+    try:
+        data = json.loads(POOL_FILE.read_text(encoding="utf-8"))
+        stocks = data.get("stocks") if isinstance(data, dict) else data
+        return stocks if isinstance(stocks, list) else []
+    except Exception as e:
+        log(f"读取跟踪池失败: {e}")
+        return []
+
+
+def _normalize_df(df: pd.DataFrame) -> pd.DataFrame:
+    col_map = {
+        "code": "代码",
+        "name": "名称",
+        "trade": "最新价",
+        "price": "最新价",
+        "changepercent": "涨跌幅",
+        "change": "涨跌幅",
+        "volume": "成交量",
+        "amount": "成交额",
+        "high": "最高",
+        "low": "最低",
+        "open": "今开",
+        "settlement": "昨收",
     }
-    .stock-link:hover {
-      color: #7dd3fc;
-      border-bottom-color: #7dd3fc;
-    }
+    out = df.copy()
+    for old, new in col_map.items():
+        if old in out.columns and new not in out.columns:
+            out.rename(columns={old: new}, inplace=True)
+    if "代码" in out.columns:
+        out["代码"] = out["代码"].astype(str).str.extract(r"(\d{6})", expand=False).fillna("").str.zfill(6)
+    return out
 
-    .tag {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .tag-up { color: var(--up); background: var(--up-bg); }
-    .tag-down { color: var(--down); background: var(--down-bg); }
-    .tag-neutral { color: var(--muted); background: rgba(148, 163, 184, 0.14); }
-    .up { color: var(--up); font-weight: 600; }
-    .down { color: var(--down); font-weight: 600; }
-    tr.detail-row td {
-      white-space: normal;
-      background: #0e1629;
-      padding: 12px 14px;
-      color: #cbd5e1;
-      font-size: 13px;
-      line-height: 1.65;
-    }
-    .hidden { display: none !important; }
-    .md-box { font-size: 13.5px; line-height: 1.65; color: #cbd5e1; }
-    .md-box h1, .md-box h2, .md-box h3 { font-size: 15px; color: var(--text); margin: 12px 0 6px; }
-    .notice {
-      padding: 12px;
-      border-radius: 8px;
-      background: rgba(251, 191, 36, 0.08);
-      border: 1px solid rgba(251, 191, 36, 0.25);
-      color: var(--warn);
-      font-size: 13px;
-    }
-    .footer {
-      text-align: center;
-      font-size: 12px;
-      color: var(--muted);
-      margin: 24px 0 12px;
-      padding: 14px 16px;
-      border-top: 1px solid var(--border);
-      line-height: 1.7;
-    }
-    .footer strong { color: #cbd5e1; }
 
-    .modal-mask {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.78);
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-      z-index: 999;
-    }
-    .modal-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      width: 100%;
-      max-width: 660px;
-      padding: 16px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
-    }
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .modal-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .modal-close {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 8px;
-      width: 30px;
-      height: 30px;
-      font-size: 16px;
-      cursor: pointer;
-    }
-    .modal-close:hover { color: var(--text); background: var(--card-hover); }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-    .quote-bar {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
-      gap: 8px;
-      background: #0e1629;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      font-size: 12px;
-    }
-    .quote-item span { display: block; color: var(--muted); font-size: 11px; }
-    .quote-item strong { font-size: 14px; }
-    .chart-box {
-      background: #ffffff;
-      border-radius: 10px;
-      padding: 8px;
-      text-align: center;
-      min-height: 260px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-    .chart-box img {
-      max-width: 100%;
-      height: auto;
-      display: block;
-    }
-    .modal-foot {
-      margin-top: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .ext-links a {
-      color: var(--accent);
-      text-decoration: none;
-      margin-left: 10px;
-    }
-    .ext-links a:hover { text-decoration: underline; }
-  </style>
-</head>
-<body>
-<div class="container">
-  <div class="topbar">
-    <div class="title-wrap">
-      <h1>iBot 盘前预测 & 收盘复盘</h1>
-      <div class="sub" id="last-updated">正在同步仓库最新数据...</div>
-    </div>
-    <div class="actions">
-      <span class="pill" id="status-badge">同步中...</span>
-      <button class="btn" onclick="loadDashboard()">↻ 刷新</button>
-    </div>
-  </div>
-
-  <div class="stats-grid">
-    <div class="stat-card">
-      <div class="stat-label">当期早盘推荐</div>
-      <div class="stat-val" id="stat-pred-count">--</div>
-      <div class="stat-sub" id="stat-pred-date">日期：--</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">LLM 精选 / 量化补齐</div>
-      <div class="stat-val" id="stat-llm-ratio">--</div>
-      <div class="stat-sub" id="stat-model">模型：--</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">最近收盘复盘胜率</div>
-      <div class="stat-val" id="stat-winrate">--</div>
-      <div class="stat-sub" id="stat-rev-date">复盘日期：--</div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-head">
-      <h2>📈 早盘购买推荐池 <span style="font-size:12px;color:var(--muted);font-weight:400;">（点击代码/名称看K线，点击空白处看分析）</span></h2>
-      <div class="tools">
-        <input class="search" id="pred-search" type="text" placeholder="搜索代码或名称..." oninput="renderPredTable()" />
-      </div>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>代码</th>
-            <th>名称</th>
-            <th>参考价</th>
-            <th>建议仓位</th>
-            <th>信心</th>
-            <th>量化分</th>
-            <th>来源</th>
-          </tr>
-        </thead>
-        <tbody id="pred-tbody">
-          <tr><td colspan="8" style="color:var(--muted);">加载中...</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-head">
-      <h2 id="review-title">✅ 盘后复盘验证 <span style="font-size:12px;color:var(--muted);font-weight:400;">（点击代码/名称看K线）</span></h2>
-      <div class="tools" id="review-tools">
-        <label class="date-picker-wrap" id="wrap-date" title="默认显示今日日期，选择过去日期查看当日验证结果">
-          <span>📅 日期</span>
-          <input type="date" id="rev-date-input" onchange="onDatePickerChange(this.value)" />
-        </label>
-        <button class="btn" id="btn-t5" onclick="setRevMode('t5')">T+5</button>
-        <button class="btn" id="btn-t10" onclick="setRevMode('t10')">T+10</button>
-      </div>
-    </div>
-    <div id="review-fallback" class="hidden"></div>
-    <div class="table-wrap" id="review-table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th id="th-rec-date" class="hidden">推荐日期</th>
-            <th>代码</th>
-            <th>名称</th>
-            <th>早盘参考</th>
-            <th id="th-close-price">收盘价</th>
-            <th id="th-change-pct">实际涨跌</th>
-            <th>验证结果</th>
-          </tr>
-        </thead>
-        <tbody id="review-tbody">
-          <tr><td colspan="7" style="color:var(--muted);">加载中...</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="footer">
-    <strong>【重要免责声明】</strong><br/>
-    本系统仅供学习与研究使用，不构成任何投资建议。「今日上涨推荐池」仅为公开数据与模型给出的候选，不保证当日上涨。股市有风险，投资需谨慎。请独立判断并自行承担一切后果。
-  </div>
-</div>
-
-<div id="chart-modal" class="modal-mask hidden" onclick="if(event.target===this) closeChartModal()">
-  <div class="modal-box">
-    <div class="modal-head">
-      <div class="modal-title">
-        <span id="modal-stock-name">--</span>
-        <span class="pill" id="modal-stock-code">--</span>
-      </div>
-      <button class="modal-close" onclick="closeChartModal()" title="关闭">✕</button>
-    </div>
-
-    <div class="tabs" id="chart-tabs">
-      <button class="btn" data-type="min" onclick="switchChartTab('min')">实时行情</button>
-      <button class="btn active" data-type="daily" onclick="switchChartTab('daily')">日K线行情</button>
-      <button class="btn" data-type="weekly" onclick="switchChartTab('weekly')">周K线行情</button>
-      <button class="btn" data-type="monthly" onclick="switchChartTab('monthly')">月K线行情</button>
-    </div>
-
-    <div id="quote-bar" class="quote-bar">
-      <div class="quote-item"><span>当前/最新价</span><strong id="q-now">--</strong></div>
-      <div class="quote-item"><span>涨跌幅</span><strong id="q-pct">--</strong></div>
-      <div class="quote-item"><span>今开</span><strong id="q-open">--</strong></div>
-      <div class="quote-item"><span>最高 / 最低</span><strong id="q-hl">--</strong></div>
-      <div class="quote-item"><span>昨收</span><strong id="q-prev">--</strong></div>
-    </div>
-
-    <div class="chart-box">
-      <img id="chart-img" src="" alt="股票K线行情图" />
-    </div>
-
-    <div class="modal-foot">
-      <span id="chart-tip">当前显示：日K线行情（默认）</span>
-      <div class="ext-links">
-        <a id="link-em" href="#" target="_blank" rel="noopener">东方财富详情 ↗</a>
-        <a id="link-sina" href="#" target="_blank" rel="noopener">新浪财经 ↗</a>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-let predItems = [];
-let revItems = [];
-let defaultRevData = null;
-let todayPredDate = '';
-let latestRevDate = '';
-let revMode = 'default'; // 'default' | 'date' | 't5' | 't10'
-let currentStock = { code: '', name: '', pureCode: '', marketPrefix: '' };
-
-function getBeijingDateStr(offsetDays = 0) {
-  const now = new Date();
-  const utc = now.getTime() + now.getTimezoneOffset() * 60000;
-  const bj = new Date(utc + 8 * 3600000 + offsetDays * 86400000);
-  const y = bj.getFullYear();
-  const m = String(bj.getMonth() + 1).padStart(2, '0');
-  const d = String(bj.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-// 往前推 N 个交易日（跳过周六、周日），返回 [基准日, 前1日, ..., 前N日]
-function getRecentTradingDates(baseDateStr, count) {
-  const dates = [];
-  const [y, m, d] = baseDateStr.split('-').map(Number);
-  let cur = new Date(Date.UTC(y, m - 1, d));
-  while (dates.length <= count) {
-    const day = cur.getUTCDay();
-    if (day !== 0 && day !== 6) {
-      const yy = cur.getUTCFullYear();
-      const mm = String(cur.getUTCMonth() + 1).padStart(2, '0');
-      const dd = String(cur.getUTCDate()).padStart(2, '0');
-      dates.push(`${yy}-${mm}-${dd}`);
-    }
-    cur = new Date(cur.getTime() - 86400000);
-  }
-  return dates;
-}
-
-function normalizeStockCode(rawCode) {
-  const s = String(rawCode || '').trim().toLowerCase();
-  if (s.startsWith('sh') || s.startsWith('sz') || s.startsWith('bj')) {
-    return { sinaCode: s, pureCode: s.slice(2), prefix: s.slice(0, 2) };
-  }
-  const pure = s.replace(/\D/g, '').padStart(6, '0');
-  let prefix = 'sz';
-  if (pure.startsWith('6')) prefix = 'sh';
-  else if (pure.startsWith('8') || pure.startsWith('4') || pure.startsWith('92')) prefix = 'bj';
-  return { sinaCode: prefix + pure, pureCode: pure, prefix };
-}
-
-function findFallbackQuote(sinaCode, pureCode) {
-  const matchFn = x => {
-    const norm = normalizeStockCode(x.code);
-    return norm.sinaCode === sinaCode || norm.pureCode === pureCode;
-  };
-  const rItem = revItems.find(matchFn);
-  const pItem = predItems.find(matchFn);
-  const now = rItem?.close_price ?? pItem?.price ?? null;
-  const pct = rItem?.change_pct ?? pItem?.change_pct ?? null;
-  const prev = rItem?.prev_close ?? pItem?.price ?? rItem?.ref_price ?? null;
-  return { now, pct, prev };
-}
-
-function applyQuoteDisplay({ now, pct, open, high, low, prev }) {
-  const nowNum = parseFloat(now);
-  const pctNum = parseFloat(pct);
-  const openNum = parseFloat(open);
-  const highNum = parseFloat(high);
-  const lowNum = parseFloat(low);
-  const prevNum = parseFloat(prev);
-
-  const cls = !isNaN(pctNum) ? (pctNum > 0 ? 'up' : (pctNum < 0 ? 'down' : '')) : '';
-  const nowEl = document.getElementById('q-now');
-  const pctEl = document.getElementById('q-pct');
-
-  nowEl.textContent = !isNaN(nowNum) ? nowNum.toFixed(2) : '--';
-  nowEl.className = cls;
-  pctEl.textContent = !isNaN(pctNum) ? `${pctNum > 0 ? '+' : ''}${pctNum.toFixed(2)}%` : '--';
-  pctEl.className = cls;
-  document.getElementById('q-open').textContent = !isNaN(openNum) ? openNum.toFixed(2) : '--';
-  document.getElementById('q-hl').textContent = (!isNaN(highNum) && !isNaN(lowNum))
-    ? `${highNum.toFixed(2)} / ${lowNum.toFixed(2)}`
-    : '--';
-  document.getElementById('q-prev').textContent = !isNaN(prevNum) ? prevNum.toFixed(2) : '--';
-}
-
-function openChartModal(event, code, name) {
-  if (event) event.stopPropagation();
-  const info = normalizeStockCode(code);
-  currentStock = {
-    code: info.sinaCode,
-    name: name || code,
-    pureCode: info.pureCode,
-    marketPrefix: info.prefix
-  };
-
-  document.getElementById('modal-stock-name').textContent = currentStock.name;
-  document.getElementById('modal-stock-code').textContent = currentStock.code.toUpperCase();
-
-  document.getElementById('link-em').href = `https://quote.eastmoney.com/${info.prefix}${info.pureCode}.html`;
-  document.getElementById('link-sina').href = `https://finance.sina.com.cn/realstock/company/${info.sinaCode}/nc.shtml`;
-
-  const fb = findFallbackQuote(info.sinaCode, info.pureCode);
-  applyQuoteDisplay({
-    now: fb.now,
-    pct: fb.pct,
-    open: null,
-    high: null,
-    low: null,
-    prev: fb.prev
-  });
-
-  document.getElementById('chart-modal').classList.remove('hidden');
-  switchChartTab('daily');
-}
-
-function closeChartModal() {
-  document.getElementById('chart-modal').classList.add('hidden');
-}
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeChartModal();
-});
-
-function switchChartTab(type) {
-  document.querySelectorAll('#chart-tabs .btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.type === type);
-  });
-
-  const tipMap = {
-    min: '当前显示：实时分时行情',
-    daily: '当前显示：日K线行情（默认）',
-    weekly: '当前显示：周K线行情',
-    monthly: '当前显示：月K线行情'
-  };
-  document.getElementById('chart-tip').textContent = tipMap[type] || '';
-
-  fetchRealtimeQuote(currentStock.code, currentStock.pureCode);
-
-  const imgUrl = `https://image.sinajs.cn/newchart/${type}/n/${currentStock.code}.gif?t=${Date.now()}`;
-  document.getElementById('chart-img').src = imgUrl;
-}
-
-function fetchRealtimeQuote(sinaCode, pureCode) {
-  const oldScript = document.getElementById('qt-jsonp');
-  if (oldScript) oldScript.remove();
-
-  const script = document.createElement('script');
-  script.id = 'qt-jsonp';
-  script.src = `https://qt.gtimg.cn/q=${sinaCode}&_=${Date.now()}`;
-  script.onload = () => {
-    const raw = window[`v_${sinaCode}`];
-    const fb = findFallbackQuote(sinaCode, pureCode || sinaCode.slice(2));
-    if (!raw) {
-      applyQuoteDisplay({ now: fb.now, pct: fb.pct, prev: fb.prev });
-      return;
-    }
-    const parts = raw.split('~');
-    if (parts.length < 35) {
-      applyQuoteDisplay({ now: fb.now, pct: fb.pct, prev: fb.prev });
-      return;
-    }
-    applyQuoteDisplay({
-      now: !isNaN(parseFloat(parts[3])) ? parseFloat(parts[3]) : fb.now,
-      pct: !isNaN(parseFloat(parts[32])) ? parseFloat(parts[32]) : fb.pct,
-      open: parseFloat(parts[5]),
-      high: parseFloat(parts[33]),
-      low: parseFloat(parts[34]),
-      prev: !isNaN(parseFloat(parts[4])) ? parseFloat(parts[4]) : fb.prev
-    });
-  };
-  document.body.appendChild(script);
-}
-
-// 批量获取行情数据：返回 { [sinaCode]: { todayClose, prevClose } }
-// 腾讯行情中 parts[3] 为最新/今收价，parts[4] 为昨收/上个交易日收盘价
-function fetchBatchQuoteMap(sinaCodes) {
-  return new Promise((resolve) => {
-    const uniqueCodes = [...new Set(sinaCodes.filter(Boolean))];
-    if (!uniqueCodes.length) {
-      resolve({});
-      return;
-    }
-    const oldScript = document.getElementById('qt-batch-jsonp');
-    if (oldScript) oldScript.remove();
-
-    const script = document.createElement('script');
-    script.id = 'qt-batch-jsonp';
-    script.src = `https://qt.gtimg.cn/q=${uniqueCodes.join(',')}&_=${Date.now()}`;
-    script.onload = () => {
-      const map = {};
-      uniqueCodes.forEach(code => {
-        const raw = window[`v_${code}`];
-        if (raw) {
-          const parts = raw.split('~');
-          const curPrice = parseFloat(parts[3]);
-          const prevClose = parseFloat(parts[4]);
-          map[code] = {
-            todayClose: (!isNaN(curPrice) && curPrice > 0) ? curPrice : ((!isNaN(prevClose) && prevClose > 0) ? prevClose : null),
-            prevClose: (!isNaN(prevClose) && prevClose > 0) ? prevClose : null
-          };
+def save_spot_snapshot(df: pd.DataFrame, date_str: str | None = None):
+    if df is None or len(df) == 0:
+        return
+    clean_df = _normalize_df(df)
+    snap_date = date_str or today_bj_str()
+    try:
+        clean_df.to_parquet(SPOT_LATEST_PARQUET, index=False)
+        clean_df.to_parquet(SPOT_CACHE, index=False)
+        log(f"已落盘最新全市场行情: {SPOT_LATEST_PARQUET}（{len(clean_df)} 条）")
+    except Exception as e:
+        log(f"落盘 parquet 失败，改写 json: {e}")
+    try:
+        payload = {
+            "date": snap_date,
+            "saved_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"),
+            "count": len(clean_df),
+            "rows": clean_df.to_dict(orient="records"),
         }
-      });
-      resolve(map);
-    };
-    script.onerror = () => resolve({});
-    document.body.appendChild(script);
-  });
-}
+        write_json(SPOT_LATEST_JSON, payload)
+    except Exception as je:
+        log(f"落盘行情 JSON 失败（忽略）: {je}")
 
-async function safeFetchJson(url) {
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return null;
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    const text = await res.text();
-    if (!ct.includes('application/json') && text.trim().startsWith('<')) return null;
-    return JSON.parse(text);
-  } catch (_) {
-    return null;
-  }
-}
 
-async function safeFetchText(url) {
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return null;
-    const text = await res.text();
-    if (text.trim().toLowerCase().startsWith('<!doctype html')) return null;
-    return text;
-  } catch (_) {
-    return null;
-  }
-}
+def load_local_spot_snapshot() -> pd.DataFrame | None:
+    if SPOT_LATEST_PARQUET.exists():
+        try:
+            df = pd.read_parquet(SPOT_LATEST_PARQUET)
+            if df is not None and len(df) > 2000:
+                log(f"直接读取本地行情快照: {SPOT_LATEST_PARQUET}（{len(df)} 条）")
+                return _normalize_df(df)
+        except Exception as e:
+            log(f"读取本地 parquet 快照失败: {e}")
 
-// 匹配 stock_daily.py 实际落盘的 archive/YYYY/MM/DD 结构及兼容路径
-async function fetchHistoryByDate(dateStr) {
-  const ts = `?t=${Date.now()}`;
-  const [y, m, d] = dateStr.split('-');
-  const candidateUrls = [
-    `./stock/verifications/archive/${y}/${m}/${d}/review.json${ts}`,
-    `./stock/predictions/archive/${y}/${m}/${d}/today.json${ts}`,
-    `./stock/predictions/${dateStr}-today.json${ts}`,
-    `./stock/predictions/${dateStr}-bullish.json${ts}`,
-    `./stock/verifications/${dateStr}.json${ts}`,
-    `./stock/predictions/${dateStr}.json${ts}`
-  ];
-  for (const url of candidateUrls) {
-    const data = await safeFetchJson(url);
-    if (data && Array.isArray(data.items) && data.items.length > 0) {
-      return {
-        date: data.pred_date || data.date || dateStr,
-        items: data.items,
-        isPredOnly: url.includes('/predictions/')
-      };
-    }
-  }
-  return null;
-}
+    data = load_json_safe(SPOT_LATEST_JSON)
+    if data:
+        rows = data.get("rows") or []
+        if len(rows) > 2000:
+            log(f"直接读取本地行情 JSON 快照: {SPOT_LATEST_JSON}（{len(rows)} 条）")
+            return _normalize_df(pd.DataFrame(rows))
 
-function stripDisclaimer(md) {
-  if (!md) return '';
-  return md.replace(/【重要免责声明】[\s\S]*?请独立判断并自行承担一切后果。\s*/g, '');
-}
+    if SPOT_CACHE.exists():
+        try:
+            df = pd.read_parquet(SPOT_CACHE)
+            if df is not None and len(df) > 2000:
+                log(f"读取缓存行情: {SPOT_CACHE}（{len(df)} 条）")
+                return _normalize_df(df)
+        except Exception:
+            pass
+    return None
 
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
 
-function escapeAttr(str) {
-  return String(str ?? '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-}
+def get_spot_df(prefer_local: bool = False, save_after_fetch: bool = False) -> pd.DataFrame | None:
+    if prefer_local:
+        local_df = load_local_spot_snapshot()
+        if local_df is not None:
+            return local_df
+        log("本地尚无可用行情快照，回退在线拉取...")
 
-function renderPredTable() {
-  const kw = document.getElementById('pred-search').value.trim().toLowerCase();
-  const filtered = predItems.filter(x =>
-    !kw || String(x.code).toLowerCase().includes(kw) || String(x.name).toLowerCase().includes(kw)
-  );
-  const tbody = document.getElementById('pred-tbody');
-  if (!filtered.length) {
-    tbody.innerHTML = '<tr><td colspan="8" style="color:var(--muted);">暂无匹配股票</td></tr>';
-    return;
-  }
-  tbody.innerHTML = filtered.map((x, idx) => {
-    const detailId = `pred-detail-${idx}`;
-    const analysisHtml = escapeHtml(x.analysis || '暂无详细分析').replace(/\n/g, '<br/>');
-    const cAttr = escapeAttr(x.code);
-    const nAttr = escapeAttr(x.name);
-    return `
-      <tr class="data-row" onclick="document.getElementById('${detailId}').classList.toggle('hidden')">
-        <td style="color:var(--muted);">${idx + 1}</td>
-        <td><code class="stock-link" onclick="openChartModal(event, '${cAttr}', '${nAttr}')">${escapeHtml(x.code)}</code></td>
-        <td><strong class="stock-link" onclick="openChartModal(event, '${cAttr}', '${nAttr}')">${escapeHtml(x.name)}</strong></td>
-        <td>${x.price ?? '--'}</td>
-        <td><span class="tag tag-neutral">${escapeHtml(x.position || '3%')}</span></td>
-        <td>${escapeHtml(x.confidence || '低')}</td>
-        <td><strong>${x.q_score ?? 0}</strong></td>
-        <td style="color:var(--muted);font-size:12px;">${escapeHtml(x.source || '')}</td>
-      </tr>
-      <tr id="${detailId}" class="detail-row hidden">
-        <td colspan="8">${analysisHtml}</td>
-      </tr>
-    `;
-  }).join('');
-}
+    sources = []
+    if hasattr(ak, "stock_zh_a_spot_sina"):
+        sources.append(("新浪", ak.stock_zh_a_spot_sina))
+    if hasattr(ak, "stock_zh_a_spot"):
+        sources.append(("新浪spot", ak.stock_zh_a_spot))
+    if hasattr(ak, "stock_zh_a_spot_em"):
+        sources.append(("东财", ak.stock_zh_a_spot_em))
 
-function updateToolbarActiveState() {
-  document.getElementById('wrap-date').classList.toggle('active', revMode === 'date');
-  document.getElementById('btn-t5').classList.toggle('active', revMode === 't5');
-  document.getElementById('btn-t10').classList.toggle('active', revMode === 't10');
+    errors = []
+    for name, func in sources:
+        for attempt in range(3):
+            try:
+                log(f"{name}行情 第{attempt + 1}次...")
+                df = _normalize_df(func())
+                if df is not None and len(df) > 2000:
+                    log(f"{name}成功 {len(df)} 条")
+                    if save_after_fetch:
+                        save_spot_snapshot(df)
+                    else:
+                        try:
+                            df.to_parquet(SPOT_CACHE)
+                        except Exception:
+                            pass
+                    return df
+            except Exception as e:
+                err = str(e)
+                errors.append(f"{name}-{attempt + 1}: {err}")
+                log(f"{name}失败: {err}")
+                time.sleep(20 if ("限流" in err or "断开" in err) else 3 + attempt * 2)
 
-  const isRangeMode = (revMode === 't5' || revMode === 't10');
-  document.getElementById('th-rec-date').classList.toggle('hidden', !isRangeMode);
-  document.getElementById('th-close-price').textContent = isRangeMode ? '昨收/收盘价' : '收盘价';
-  document.getElementById('th-change-pct').textContent = isRangeMode ? '实际涨跌(今收)' : '实际涨跌';
-}
+    local_df = load_local_spot_snapshot()
+    if local_df is not None:
+        return local_df
 
-// 点击【日期】选择器后：默认展示选定日期当天的验证结果
-async function onDatePickerChange(selectedDate) {
-  if (!selectedDate) return;
-  revMode = 'date';
-  updateToolbarActiveState();
+    log("行情全部失败: " + " | ".join(errors))
+    return None
 
-  const tbody = document.getElementById('review-tbody');
-  const titleEl = document.getElementById('review-title');
 
-  // 若选的是最新已复盘对应的推荐日/复盘日，直接用缓存数据
-  if (defaultRevData && (selectedDate === defaultRevData.pred_date || selectedDate === defaultRevData.date)) {
-    revItems = defaultRevData.items || [];
-    titleEl.innerHTML = `📅 ${selectedDate} 预测验证结果 <span style="font-size:12px;color:var(--muted);font-weight:400;">（点击代码/名称看K线）</span>`;
-    renderRevTable();
-    return;
-  }
+def _safe_float(val, default: float = 0.0) -> float:
+    try:
+        if val is None or val == "":
+            return default
+        f = float(val)
+        return f if f == f else default
+    except Exception:
+        return default
 
-  // 若选的是今日日期且今日尚未有复盘记录
-  if (selectedDate === todayPredDate && selectedDate !== latestRevDate) {
-    revItems = [];
-    titleEl.innerHTML = `📅 ${selectedDate} 预测验证结果 <span style="font-size:12px;color:var(--muted);font-weight:400;">（待收盘复盘）</span>`;
-    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--warn);">今日（${selectedDate}）收盘复盘数据将在 15:15 后自动生成，请选择历史日期或切换 T+5 / T+10 查看。</td></tr>`;
-    return;
-  }
 
-  titleEl.innerHTML = `📅 ${selectedDate} 预测验证结果 <span style="font-size:12px;color:var(--muted);font-weight:400;">（加载中...）</span>`;
-  tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">正在查询该日归档数据...</td></tr>';
-
-  const hist = await fetchHistoryByDate(selectedDate);
-  if (!hist || !hist.items.length) {
-    revItems = [];
-    titleEl.innerHTML = `📅 ${selectedDate} 预测验证结果`;
-    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">暂无 ${selectedDate} 的归档数据（可能为休市日或尚未归档）。</td></tr>`;
-    return;
-  }
-
-  if (hist.isPredOnly) {
-    const codes = hist.items.map(x => normalizeStockCode(x.code).sinaCode);
-    const quoteMap = await fetchBatchQuoteMap(codes);
-    revItems = hist.items.map(x => {
-      const sCode = normalizeStockCode(x.code).sinaCode;
-      const ref = parseFloat(x.price);
-      const q = quoteMap[sCode] || {};
-      const todayClose = q.todayClose;
-      const prevClose = q.prevClose ?? todayClose;
-      const pct = (!isNaN(ref) && ref > 0 && todayClose)
-        ? Number((((todayClose - ref) / ref) * 100).toFixed(3))
-        : null;
-      return {
-        code: x.code,
-        name: x.name,
-        ref_price: x.price,
-        close_price: prevClose ?? '--',
-        change_pct: pct,
-        hit: pct !== null ? pct > 0 : false,
-        actual: pct !== null ? (pct > 0 ? '上涨' : '未涨') : '待更新'
-      };
-    });
-  } else {
-    revItems = hist.items;
-  }
-
-  titleEl.innerHTML = `📅 ${selectedDate} 预测验证结果 <span style="font-size:12px;color:var(--muted);font-weight:400;">（点击代码/名称看K线）</span>`;
-  renderRevTable();
-}
-
-// 切换 T+5 或 T+10：按已有历史归档聚合；“收盘价”以上个交易日收盘价为准，“实际涨跌”以今天收盘价为准
-async function setRevMode(mode) {
-  revMode = mode;
-  updateToolbarActiveState();
-
-  const days = mode === 't5' ? 5 : 10;
-  // 以最新复盘日或今日往前推 N 个交易日
-  const baseDate = latestRevDate || todayPredDate || getBeijingDateStr(0);
-  const dateRange = getRecentTradingDates(baseDate, days);
-  const startDate = dateRange[dateRange.length - 1];
-  const endDate = dateRange[0];
-
-  const titleEl = document.getElementById('review-title');
-  const tbody = document.getElementById('review-tbody');
-  titleEl.innerHTML = `📊 ${mode.toUpperCase()} 预测池（${startDate} 至 ${endDate}）<span style="font-size:12px;color:var(--muted);font-weight:400;">（按已有归档加载中...）</span>`;
-  tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">正在聚合已有历史归档并同步最新行情...</td></tr>';
-
-  const results = await Promise.all(
-    dateRange.map(async (d) => {
-      if (defaultRevData && (d === defaultRevData.pred_date || d === defaultRevData.date)) {
-        return { date: defaultRevData.pred_date || d, items: defaultRevData.items || [] };
-      }
-      return await fetchHistoryByDate(d);
-    })
-  );
-
-  // 按推荐日期去重收集已有归档
-  const seenDates = new Set();
-  const validDays = [];
-  for (const r of results) {
-    if (r && Array.isArray(r.items) && r.items.length > 0 && !seenDates.has(r.date)) {
-      seenDates.add(r.date);
-      validDays.push(r);
-    }
-  }
-
-  if (!validDays.length) {
-    revItems = [];
-    titleEl.innerHTML = `📊 ${mode.toUpperCase()} 预测池（${startDate} 至 ${endDate}）`;
-    tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">该区间内暂无已有历史预测归档数据。</td></tr>';
-    return;
-  }
-
-  const merged = [];
-  validDays.forEach(dayObj => {
-    dayObj.items.forEach(item => {
-      merged.push({
-        rec_date: dayObj.date,
-        code: item.code,
-        name: item.name,
-        ref_price: item.ref_price ?? item.price ?? null,
-        archived_close: item.close_price ?? null
-      });
-    });
-  });
-
-  const allSinaCodes = merged.map(x => normalizeStockCode(x.code).sinaCode);
-  const quoteMap = await fetchBatchQuoteMap(allSinaCodes);
-
-  revItems = merged.map(item => {
-    const sCode = normalizeStockCode(item.code).sinaCode;
-    const refPrice = parseFloat(item.ref_price);
-    const q = quoteMap[sCode] || {};
-
-    // “收盘价”以上个交易日收盘价格为准（优先行情昨收 prevClose，回退归档收盘价）
-    const prevTradingClose = (!isNaN(q.prevClose) && q.prevClose > 0)
-      ? q.prevClose
-      : (!isNaN(parseFloat(item.archived_close)) ? parseFloat(item.archived_close) : null);
-
-    // “实际涨跌”以今天收盘价格（todayClose）为准，相对早盘参考价计算
-    const todayClose = (!isNaN(q.todayClose) && q.todayClose > 0)
-      ? q.todayClose
-      : prevTradingClose;
-
-    let pct = null;
-    if (!isNaN(refPrice) && refPrice > 0 && todayClose !== null && todayClose > 0) {
-      pct = Number((((todayClose - refPrice) / refPrice) * 100).toFixed(3));
-    }
-
-    const isHit = pct !== null && pct > 0;
+def extract_row(df: pd.DataFrame | None, code: str) -> dict | None:
+    if df is None or len(df) == 0 or "代码" not in df.columns:
+        return None
+    c = str(code).zfill(6)
+    matched = df[df["代码"] == c]
+    if matched.empty:
+        return None
+    r = matched.iloc[0]
     return {
-      rec_date: item.rec_date,
-      code: item.code,
-      name: item.name,
-      ref_price: !isNaN(refPrice) ? refPrice : '--',
-      close_price: prevTradingClose !== null ? prevTradingClose : '--',
-      change_pct: pct,
-      hit: isHit,
-      actual: pct === null ? '待更新' : (isHit ? '区间上涨' : '区间未涨')
-    };
-  });
+        "代码": c,
+        "名称": str(r.get("名称", c)),
+        "最新价": _safe_float(r.get("最新价")),
+        "涨跌幅": _safe_float(r.get("涨跌幅")),
+        "振幅": _safe_float(r.get("振幅")),
+        "最高": _safe_float(r.get("最高")),
+        "最低": _safe_float(r.get("最低")),
+        "今开": _safe_float(r.get("今开")),
+        "昨收": _safe_float(r.get("昨收")),
+        "量比": _safe_float(r.get("量比")),
+        "换手率": _safe_float(r.get("换手率")),
+        "成交量": _safe_float(r.get("成交量")),
+        "成交额": _safe_float(r.get("成交额")),
+        "市盈率-动态": _safe_float(r.get("市盈率-动态"), 999.0),
+        "市净率": _safe_float(r.get("市净率"), 999.0),
+    }
 
-  const hitCount = revItems.filter(x => x.hit).length;
-  const rate = revItems.length ? ((hitCount / revItems.length) * 100).toFixed(1) : '0.0';
-  titleEl.innerHTML = `📊 ${mode.toUpperCase()} 预测池（${startDate} 至 ${endDate} · 已有 ${validDays.length} 个交易日共 ${revItems.length} 只 · 胜率 ${rate}%）<span style="font-size:12px;color:var(--muted);font-weight:400;">（点击代码/名称看K线）</span>`;
-  renderRevTable();
-}
 
-function renderRevTable() {
-  const isRangeMode = (revMode === 't5' || revMode === 't10');
-  const colSpan = isRangeMode ? 7 : 6;
-  const tbody = document.getElementById('review-tbody');
+def _to_prefixed_code(code: str) -> str:
+    c = str(code).zfill(6)
+    if c.startswith("6"):
+        return "sh" + c
+    if c.startswith(("8", "4", "92")):
+        return "bj" + c
+    return "sz" + c
 
-  if (!revItems.length) {
-    tbody.innerHTML = `<tr><td colspan="${colSpan}" style="color:var(--muted);">当前条件下无记录</td></tr>`;
-    return;
-  }
 
-  tbody.innerHTML = revItems.map(x => {
-    const chg = x.change_pct;
-    const chgText = chg === null || chg === undefined ? '--' : `${chg > 0 ? '+' : ''}${chg}%`;
-    const cls = chg > 0 ? 'up' : (chg < 0 ? 'down' : '');
-    const badge = x.hit
-      ? `<span class="tag tag-up">✓ ${isRangeMode ? '区间上涨' : '命中上涨'}</span>`
-      : `<span class="tag tag-down">✗ ${escapeHtml(x.actual || '未涨')}</span>`;
-    const cAttr = escapeAttr(x.code);
-    const nAttr = escapeAttr(x.name);
-    const dateCell = isRangeMode ? `<td style="color:var(--muted);font-size:12px;">${escapeHtml(x.rec_date || '--')}</td>` : '';
-    return `
-      <tr>
-        ${dateCell}
-        <td><code class="stock-link" onclick="openChartModal(event, '${cAttr}', '${nAttr}')">${escapeHtml(x.code)}</code></td>
-        <td><strong class="stock-link" onclick="openChartModal(event, '${cAttr}', '${nAttr}')">${escapeHtml(x.name)}</strong></td>
-        <td>${x.ref_price ?? '--'}</td>
-        <td>${x.close_price ?? '--'}</td>
-        <td class="${cls}">${chgText}</td>
-        <td>${badge}</td>
-      </tr>
-    `;
-  }).join('');
-}
+def try_alphasift_candidates(limit: int) -> list[dict]:
+    if not USE_ALPHASIFT:
+        return []
+    cmd = ["alphasift", "screen", ALPHASIFT_STRATEGY, "--market", "cn", "--no-llm", "--json"]
+    try:
+        log(f"[AlphaSift] 尝试调用: {' '.join(cmd)}")
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+        if proc.returncode != 0 or not proc.stdout.strip():
+            log(f"[AlphaSift] 未返回有效结果（rc={proc.returncode}），切换本地选股")
+            return []
+        raw_text = proc.stdout.strip()
+        start_idx = raw_text.find("[")
+        end_idx = raw_text.rfind("]")
+        if start_idx == -1 or end_idx == -1:
+            log("[AlphaSift] 输出非 JSON 数组，切换本地选股")
+            return []
+        parsed = json.loads(raw_text[start_idx : end_idx + 1])
+        out = []
+        for idx, entry in enumerate(parsed[:limit]):
+            if not isinstance(entry, dict):
+                continue
+            raw_code = str(entry.get("symbol") or entry.get("code") or "").strip()
+            digits = "".join(ch for ch in raw_code if ch.isdigit())
+            if len(digits) != 6:
+                continue
+            name = str(entry.get("name") or digits).strip()
+            raw_score = entry.get("score")
+            q_score = round(_safe_float(raw_score, 90.0 - idx * 1.5), 2)
+            out.append(
+                {
+                    "code": digits,
+                    "name": name,
+                    "source": f"AlphaSift·{ALPHASIFT_STRATEGY}",
+                    "q_score": q_score,
+                    "trend_info": str(entry.get("reason") or f"策略 {ALPHASIFT_STRATEGY} 入选"),
+                }
+            )
+        log(f"[AlphaSift] 成功获取 {len(out)} 只候选")
+        return out
+    except FileNotFoundError:
+        log("[AlphaSift] 未安装 alphasift 命令，使用本地高胜率选股")
+        return []
+    except Exception as e:
+        log(f"[AlphaSift] 调用异常（{e}），使用本地高胜率选股")
+        return []
 
-async function loadDashboard() {
-  const ts = `?t=${Date.now()}`;
-  const [pred, rev, revMd] = await Promise.all([
-    safeFetchJson(`./stock/predictions/latest/today.json${ts}`),
-    safeFetchJson(`./stock/verifications/latest.json${ts}`),
-    safeFetchText(`./stock/verifications/latest.md${ts}`)
-  ]);
 
-  if (pred) {
-    predItems = pred.items || [];
-    todayPredDate = pred.date || getBeijingDateStr(0);
-    document.getElementById('stat-pred-count').textContent = `${pred.count ?? predItems.length} 只`;
-    document.getElementById('stat-pred-date').textContent = `日期：${todayPredDate}`;
-    const llmOk = pred.llm_ok ?? 0;
-    document.getElementById('stat-llm-ratio').textContent = `${llmOk} / ${predItems.length}`;
-    document.getElementById('stat-model').textContent = `模型：${pred.model || '量化初筛'}`;
-    document.getElementById('last-updated').textContent = `最近同步：${pred.updated_at || pred.date || '--'} (北京时间)`;
-    renderPredTable();
-  } else {
-    todayPredDate = getBeijingDateStr(0);
-    document.getElementById('pred-tbody').innerHTML =
-      '<tr><td colspan="8" style="color:var(--muted);">暂未获取到早盘推荐数据</td></tr>';
-  }
+def score_bullish_candidate(code: str, name: str, row: dict, today_str: str) -> tuple[float, str]:
+    chg = _safe_float(row.get("涨跌幅"))
+    amount = _safe_float(row.get("成交额"))
+    pe = _safe_float(row.get("市盈率-动态"), 999.0)
+    pb = _safe_float(row.get("市净率"), 999.0)
 
-  // 【日期】默认显示今日日期
-  const dateInput = document.getElementById('rev-date-input');
-  dateInput.value = todayPredDate;
-  dateInput.max = todayPredDate;
+    score = 30.0
+    reasons = []
 
-  const predDate = pred?.date || '';
-  const revDate = rev?.date || '';
-  latestRevDate = revDate;
-  const isTodayReviewed = Boolean(predDate && revDate && predDate === revDate);
+    if 1.5 <= chg <= 6.0:
+        score += 24.0 - abs(chg - 3.5) * 2.0
+        reasons.append(f"前日承接+{chg:.1f}%")
+    elif 0.5 <= chg < 1.5:
+        score += 15.0 + chg * 4.0
+        reasons.append(f"前日微涨+{chg:.1f}%")
+    elif 6.0 < chg <= 8.5:
+        score += 10.0 - (chg - 6.0) * 3.0
+        reasons.append(f"前日偏强+{chg:.1f}%")
+    elif chg > 9.2:
+        score -= 18.0
+        reasons.append("前日涨停追高风险")
+    elif -2.0 <= chg < 0.5:
+        score += 8.0 + chg * 2.0
+        reasons.append(f"前日震荡{chg:+.1f}%")
+    else:
+        score -= 20.0
+        reasons.append(f"前日走弱{chg:+.1f}%")
 
-  // 默认展示保持不变
-  revMode = 'default';
-  updateToolbarActiveState();
+    amt_yi = amount / 1e8
+    if amt_yi >= 2.0:
+        score += min(18.0, 10.0 + (amt_yi ** 0.3) * 2.5)
+        reasons.append(f"成交{amt_yi:.1f}亿")
+    elif amt_yi >= 0.8:
+        score += 6.0 + (amt_yi - 0.8) * 3.0
+        reasons.append(f"成交{amt_yi:.1f}亿")
+    else:
+        score -= 15.0
 
-  if (rev) {
-    defaultRevData = rev;
-    revItems = rev.items || [];
-    document.getElementById('stat-winrate').textContent = `${rev.winrate ?? 0}% (${rev.correct ?? 0}/${rev.total ?? 0})`;
-    document.getElementById('stat-rev-date').textContent = `复盘日期：${revDate}`;
-    document.getElementById('review-title').innerHTML = isTodayReviewed
-      ? `✅ 今日（${revDate}）早盘推荐收盘验证 <span style="font-size:12px;color:var(--muted);font-weight:400;">（点击代码/名称看K线）</span>`
-      : `⏮️ 上一交易日（${revDate}）预测验证结果 <span style="font-size:12px;color:var(--muted);font-weight:400;">（点击代码/名称看K线）</span>`;
-    document.getElementById('status-badge').textContent = isTodayReviewed
-      ? `今日（${predDate}）盘前+盘后已全部更新`
-      : `早盘已出（${predDate}）· 下午 15:15 后更新今日复盘`;
-    renderRevTable();
-  } else {
-    document.getElementById('status-badge').textContent = predDate
-      ? `早盘已出（${predDate}）· 待 15:15 收盘复盘`
-      : '等待定时任务推送';
-    document.getElementById('stat-winrate').textContent = '待收盘';
-    document.getElementById('stat-rev-date').textContent = '今日 15:15 自动生成';
-    document.getElementById('review-tools').classList.add('hidden');
-    document.getElementById('review-table-wrap').classList.add('hidden');
-    const fb = document.getElementById('review-fallback');
-    fb.classList.remove('hidden');
-    fb.innerHTML = revMd
-      ? `<div class="notice" style="margin-bottom:10px;">今日（${predDate || '当期'}）结构化复盘将在 15:15 收盘后生成，以下为上期复盘结果：</div><div class="md-box">${marked.parse(stripDisclaimer(revMd))}</div>`
-      : '<div class="notice">今日收盘复盘数据将在下午 15:15 定时任务运行后自动展示。</div>';
-  }
-}
+    if 0 < pe <= 35:
+        score += 5.0
+    elif pe < 0 or pe > 180:
+        score -= 8.0
+    if 0 < pb <= 5.0:
+        score += 3.0
 
-loadDashboard();
-</script>
-</body>
-</html>
+    closes: list[float] = []
+    cache_file = HIST_CACHE_DIR / f"{code}_{today_str}.json"
+    cached = load_json_safe(cache_file)
+    if cached and isinstance(cached.get("closes"), list):
+        closes = [_safe_float(x) for x in cached["closes"] if _safe_float(x) > 0]
+
+    if len(closes) < 20:
+        start_date = (now_bj() - timedelta(days=65)).strftime("%Y%m%d")
+        end_date = now_bj().strftime("%Y%m%d")
+        try:
+            if hasattr(ak, "stock_zh_a_daily"):
+                df_h = ak.stock_zh_a_daily(
+                    symbol=_to_prefixed_code(code),
+                    start_date=start_date,
+                    end_date=end_date,
+                    adjust="qfq",
+                )
+                if df_h is not None and len(df_h) >= 20:
+                    closes = [_safe_float(x) for x in df_h["close"].tail(25).tolist() if _safe_float(x) > 0]
+        except Exception:
+            pass
+
+        if len(closes) < 20:
+            try:
+                if hasattr(ak, "stock_zh_a_hist"):
+                    df_h = ak.stock_zh_a_hist(
+                        symbol=code,
+                        period="daily",
+                        start_date=start_date,
+                        end_date=end_date,
+                        adjust="qfq",
+                    )
+                    if df_h is not None and len(df_h) >= 20:
+                        c_col = "收盘" if "收盘" in df_h.columns else "close"
+                        closes = [_safe_float(x) for x in df_h[c_col].tail(25).tolist() if _safe_float(x) > 0]
+            except Exception:
+                pass
+
+        if len(closes) >= 20:
+            try:
+                write_json(cache_file, {"closes": closes})
+            except Exception:
+                pass
+
+    if len(closes) >= 20:
+        last_c = closes[-1]
+        ma5 = sum(closes[-5:]) / 5.0
+        ma10 = sum(closes[-10:]) / 10.0
+        ma20 = sum(closes[-20:]) / 20.0
+        high_20d = max(closes[-20:])
+        dd_20d = ((last_c - high_20d) / high_20d * 100.0) if high_20d > 0 else 0.0
+        base_5d = closes[-6] if len(closes) >= 6 and closes[-6] > 0 else closes[0]
+        chg_5d = ((last_c - base_5d) / base_5d * 100.0) if base_5d > 0 else 0.0
+
+        if last_c >= ma5 > ma10 > ma20:
+            score += 14.0
+            reasons.append("均线多头")
+        elif last_c >= ma10 and ma5 >= ma20:
+            score += 8.0
+            reasons.append("趋势向上")
+        elif last_c < ma20 * 0.94:
+            score -= 10.0
+            reasons.append("跌破20日线")
+
+        if 1.5 <= chg_5d <= 12.0:
+            score += 7.0
+            reasons.append(f"5日+{chg_5d:.1f}%")
+        elif chg_5d > 22.0:
+            score -= 10.0
+            reasons.append("5日涨幅偏大")
+
+        if -7.0 <= dd_20d <= 0.0:
+            score += 6.0
+        elif dd_20d < -15.0:
+            score -= 6.0
+
+    return round(score, 2), " / ".join(reasons)
+
+
+def build_local_candidates(df: pd.DataFrame | None, top_n: int = QUANT_TOP_N, today_str: str = "") -> list[dict]:
+    if df is None or len(df) == 0:
+        return []
+    sub = df.copy()
+    sub = sub[~sub["名称"].astype(str).str.contains(r"ST|退|N|\*ST", case=False, na=False)]
+    sub = sub[sub["最新价"].apply(lambda v: _safe_float(v) > 2.0)]
+    if "成交额" in sub.columns:
+        sub = sub[sub["成交额"].apply(lambda v: _safe_float(v) >= MIN_AMOUNT)]
+
+    def quick_pre_rank(r):
+        chg = _safe_float(r.get("涨跌幅"))
+        amt = _safe_float(r.get("成交额"))
+        zone_bonus = 20.0 if 1.5 <= chg <= 6.0 else (10.0 if -1.0 <= chg < 1.5 else -15.0)
+        return zone_bonus + min(25.0, ((max(amt, 0.0) / 1e8) ** 0.4) * 5.0)
+
+    sub["_pre"] = sub.apply(quick_pre_rank, axis=1)
+    sub = sub.sort_values("_pre", ascending=False).head(max(top_n, HIST_SCORE_TOP_N))
+
+    scored = []
+    for idx, (_, r) in enumerate(sub.iterrows()):
+        code = str(r["代码"]).zfill(6)
+        name = str(r.get("名称", ""))
+        if idx < HIST_SCORE_TOP_N:
+            s, info = score_bullish_candidate(code, name, r.to_dict(), today_str)
+            time.sleep(0.05)
+        else:
+            s = round(_safe_float(r.get("_pre")) + 35.0, 2)
+            info = "流动性与承接初筛"
+        scored.append(
+            {
+                "code": code,
+                "name": name,
+                "source": "顺势承接精选",
+                "q_score": s,
+                "trend_info": info,
+            }
+        )
+
+    scored.sort(key=lambda x: x["q_score"], reverse=True)
+    return scored[:top_n]
+
+
+def pick_model(client: OpenAI) -> str:
+    global ACTIVE_MODEL
+    if ACTIVE_MODEL:
+        return ACTIVE_MODEL
+    for mid in MODEL_CANDIDATES:
+        try:
+            log(f"探测模型: {mid}")
+            resp = client.chat.completions.create(
+                model=mid,
+                messages=[{"role": "user", "content": "只回复：OK"}],
+                max_tokens=8,
+                temperature=0,
+            )
+            text = (resp.choices[0].message.content or "").strip()
+            log(f"模型可用: {mid} → {text[:30]}")
+            ACTIVE_MODEL = mid
+            return mid
+        except Exception as e:
+            log(f"模型不可用 {mid}: {e}")
+    raise RuntimeError("没有可用 LLM 模型")
+
+
+def call_llm(prompt: str, temperature: float = 0.25, max_tokens: int = 400) -> str:
+    global LLM_OK, LLM_FAIL, LLM_FIRST_ERROR
+    if not LLM_API_KEY:
+        LLM_FAIL += 1
+        return "【分析失败】未配置 API KEY"
+    client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
+    try:
+        model = pick_model(client)
+        resp = client.chat.completions.create(
+            model=model,
+            messages=[
+                {"role": "system", "content": "你是谨慎的A股短线研究助手，只挑高确定性标的，严格按格式输出。"},
+                {"role": "user", "content": prompt},
+            ],
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+        text = (resp.choices[0].message.content or "").strip()
+        if not text:
+            raise RuntimeError("空回复")
+        LLM_OK += 1
+        return text
+    except Exception as e:
+        LLM_FAIL += 1
+        if not LLM_FIRST_ERROR:
+            LLM_FIRST_ERROR = str(e)
+        return f"【分析失败】{e}"
+
+
+def analyze_one(data: dict, q_score: float = 0, trend_info: str = "") -> str:
+    prompt = f"""盘前研究：判断该股「今日」相对更容易上涨的概率与风险。
+股票：{data['名称']}（{data['代码']}）
+参考价：{data['最新价']}  前日涨跌幅：{data['涨跌幅']}%  成交额：{data.get('成交额', 0):.0f}
+综合得分：{q_score}  特征：{trend_info}
+
+严格格式：
+【今日判断】看涨 / 中性 / 看跌
+【是否可买】可考虑 / 观望 / 不建议
+【建议仓位】0% / 3% / 5%
+【信心】高 / 中 / 低
+【核心理由】1-2句话
+【主要风险】1-2点
+"""
+    return call_llm(prompt)
+
+
+def parse_fields(text: str) -> dict:
+    result = {"judgment": "看涨", "buyable": "可考虑", "position": "3%", "confidence": "中"}
+    if not text or "【分析失败】" in text:
+        return result
+    for line in text.splitlines():
+        if "今日判断" in line or "次日判断" in line:
+            if "看跌" in line:
+                result["judgment"] = "看跌"
+            elif "中性" in line:
+                result["judgment"] = "中性"
+            elif "看涨" in line:
+                result["judgment"] = "看涨"
+        if "是否可买" in line:
+            if "不建议" in line:
+                result["buyable"] = "不建议"
+            elif "观望" in line:
+                result["buyable"] = "观望"
+            elif "可考虑" in line:
+                result["buyable"] = "可考虑"
+        if "建议仓位" in line:
+            for p in ("5%", "3%", "0%"):
+                if p in line:
+                    result["position"] = p
+                    break
+        if "信心" in line:
+            if "高" in line:
+                result["confidence"] = "高"
+            elif "低" in line:
+                result["confidence"] = "低"
+            elif "中" in line:
+                result["confidence"] = "中"
+    return result
+
+
+def conf_score(c: str) -> int:
+    return {"高": 3, "中": 2, "低": 1}.get(c, 1)
+
+
+def run_premarket():
+    global LLM_OK, LLM_FAIL, LLM_FIRST_ERROR
+    LLM_OK = LLM_FAIL = 0
+    LLM_FIRST_ERROR = ""
+    ensure_dirs()
+
+    watch = load_watch_pool()
+    df = get_spot_df(prefer_local=True, save_after_fetch=False)
+    today = today_bj_str()
+
+    candidates = try_alphasift_candidates(QUANT_TOP_N)
+    if not candidates:
+        candidates = build_local_candidates(df, QUANT_TOP_N, today)
+
+    seen = {c["code"] for c in candidates}
+    for item in watch:
+        code = str(item.get("code", "")).zfill(6)
+        if code and code not in seen:
+            row = extract_row(df, code)
+            s, info = score_bullish_candidate(code, item.get("name", code), row or {}, today)
+            candidates.append(
+                {
+                    "code": code,
+                    "name": item.get("name", code),
+                    "source": "跟踪池",
+                    "q_score": s,
+                    "trend_info": info,
+                }
+            )
+            seen.add(code)
+
+    log(f"[盘前] 候选 {len(candidates)} 只，精选目标 {TARGET_BULLISH} 只")
+
+    full_lines = [
+        f"# 今日完整分析 {today}",
+        "",
+        f"生成：{now_bj().strftime('%Y-%m-%d %H:%M:%S')} 北京时间",
+        "",
+        DISCLAIMER,
+        "",
+        "---",
+        "",
+    ]
+
+    all_items, bullish_list = [], []
+    llm_limit = min(len(candidates), max(TARGET_BULLISH, 16))
+    for i, item in enumerate(candidates, 1):
+        code, name, source = item["code"], item["name"], item["source"]
+        q_score = _safe_float(item.get("q_score"))
+        trend_info = str(item.get("trend_info") or "")
+        data = extract_row(df, code) if df is not None else None
+
+        if not data:
+            data = {"代码": code, "名称": name, "最新价": 0.0, "涨跌幅": 0.0, "成交额": 0.0}
+            analysis = (
+                f"【今日判断】中性\n【是否可买】观望\n【建议仓位】0%\n【信心】低\n"
+                f"【核心理由】{trend_info}（得分 {q_score}）。\n"
+                f"【主要风险】缺少最新行情快照，注意开盘波动。"
+            )
+            llm_used = False
+        elif LLM_API_KEY and i <= llm_limit:
+            analysis = analyze_one(data, q_score, trend_info)
+            llm_used = "【分析失败】" not in analysis
+            if not llm_used:
+                analysis = (
+                    f"【今日判断】看涨\n【是否可买】可考虑\n【建议仓位】3%\n【信心】中\n"
+                    f"【核心理由】{trend_info}，综合得分 {q_score}。\n"
+                    f"【主要风险】短线波动风险，严格控制仓位。"
+                )
+            time.sleep(0.2)
+        else:
+            analysis = (
+                f"【今日判断】看涨\n【是否可买】可考虑\n【建议仓位】3%\n【信心】中\n"
+                f"【核心理由】{trend_info}，综合得分 {q_score}。\n"
+                f"【主要风险】短线波动风险，注意大盘情绪与量能。"
+            )
+            llm_used = False
+
+        fields = parse_fields(analysis)
+        full_lines.append(
+            f"## {data['名称']}（{data['代码']}）\n\n"
+            f"- 来源：{source} 得分：{q_score} 特征：{trend_info}\n"
+            f"- 参考价：{data['最新价']} 前日涨跌幅：{data['涨跌幅']}%\n\n"
+            f"{analysis}\n\n---\n"
+        )
+
+        rec = {
+            "code": data["代码"],
+            "name": data["名称"],
+            "source": source,
+            "q_score": q_score,
+            "trend_info": trend_info,
+            "price": data["最新价"],
+            "change_pct": data["涨跌幅"],
+            "judgment": fields["judgment"],
+            "buyable": fields["buyable"],
+            "position": fields["position"],
+            "confidence": fields["confidence"],
+            "analysis": analysis,
+            "llm": llm_used,
+        }
+        all_items.append(rec)
+        if fields["judgment"] == "看涨" and fields["buyable"] != "不建议" and rec["price"] > 0:
+            bullish_list.append(rec)
+
+    bullish_list.sort(
+        key=lambda x: (
+            1 if x["buyable"] == "可考虑" else 0,
+            conf_score(x["confidence"]),
+            x.get("q_score", 0.0),
+        ),
+        reverse=True,
+    )
+    bullish_pool = bullish_list[:TARGET_BULLISH]
+
+    if len(bullish_pool) < TARGET_BULLISH:
+        already = {x["code"] for x in bullish_pool}
+        for rec in sorted([x for x in all_items if _safe_float(x.get("price")) > 0], key=lambda x: _safe_float(x.get("q_score")), reverse=True):
+            if rec["code"] not in already:
+                bullish_pool.append(rec)
+                already.add(rec["code"])
+            if len(bullish_pool) >= TARGET_BULLISH:
+                break
+
+    llm_selected = sum(1 for x in bullish_pool if x.get("llm"))
+    today_lines = [
+        f"# 今日上涨推荐股 {today}",
+        "",
+        f"共 {len(bullish_pool)} 只（目标 {TARGET_BULLISH}）",
+        f"生成：{now_bj().strftime('%Y-%m-%d %H:%M:%S')} 北京时间 · 盘前",
+        f"模型：{ACTIVE_MODEL or '顺势承接量化'}",
+        "",
+        DISCLAIMER,
+        "",
+        "| 序号 | 代码 | 名称 | 来源 | 参考价 | 仓位 | 信心 | 得分 |",
+        "|------|------|------|------|--------|------|------|------|",
+    ]
+    for idx, b in enumerate(bullish_pool, 1):
+        today_lines.append(
+            f"| {idx} | {b['code']} | {b['name']} | {b['source']} | {b['price']} | "
+            f"{b['position']} | {b['confidence']} | {b.get('q_score', 0)} |"
+        )
+    today_lines.append("")
+    for b in bullish_pool:
+        today_lines.append(f"## {b['name']}（{b['code']}）\n\n来源：{b['source']}\n\n{b['analysis']}\n\n---\n")
+
+    updated_str = now_bj().strftime("%Y-%m-%d %H:%M:%S")
+    today_meta = {
+        "date": today,
+        "updated_at": updated_str,
+        "model": ACTIVE_MODEL or "顺势承接量化",
+        "count": len(bullish_pool),
+        "llm_ok": llm_selected,
+        "items": bullish_pool,
+    }
+    full_meta = {
+        "date": today,
+        "updated_at": updated_str,
+        "model": ACTIVE_MODEL or "顺势承接量化",
+        "count": len(all_items),
+        "items": all_items,
+    }
+    save_prediction_bundle(today, "\n".join(today_lines), today_meta, "\n".join(full_lines), full_meta)
+    log(f"[盘前完成] {today} 推荐 {len(bullish_pool)} 只")
+
+
+def _load_target_prediction(today: str) -> tuple[str, dict | None]:
+    today_file = PRED_LATEST / "today.json"
+    pred_data = load_json_safe(today_file)
+    if pred_data and pred_data.get("date") == today and pred_data.get("items"):
+        return today, pred_data
+
+    # 若今日早盘未运行，回退最近一期历史预测
+    arch_files = sorted(PRED_ARCHIVE.glob("*/*/*/today.json"), reverse=True)
+    for p in arch_files:
+        d = load_json_safe(p)
+        if d and d.get("items"):
+            return str(d.get("date") or today), d
+
+    if pred_data and pred_data.get("items"):
+        return str(pred_data.get("date") or today), pred_data
+    return today, None
+
+
+def run_review():
+    ensure_dirs()
+    today = today_bj_str()
+    df = get_spot_df(prefer_local=False, save_after_fetch=True)
+
+    pred_date, pred_data = _load_target_prediction(today)
+    items = (pred_data or {}).get("items") or []
+
+    rows_out = []
+    correct = 0
+    for it in items:
+        code = str(it.get("code", "")).zfill(6)
+        name = str(it.get("name", code))
+        ref_price = _safe_float(it.get("price"))
+        spot_row = extract_row(df, code)
+
+        close_price = _safe_float(spot_row.get("最新价")) if spot_row else 0.0
+        prev_close = _safe_float(spot_row.get("昨收")) if spot_row else 0.0
+
+        if ref_price > 0 and close_price > 0:
+            pct = round(((close_price - ref_price) / ref_price) * 100.0, 3)
+            hit = pct > 0
+        else:
+            pct = 0.0
+            hit = False
+
+        if hit:
+            correct += 1
+
+        rows_out.append(
+            {
+                "pred_date": pred_date,
+                "review_date": today,
+                "code": code,
+                "name": name,
+                "ref_price": ref_price,
+                "prev_close": prev_close if prev_close > 0 else ref_price,
+                "close_price": close_price,
+                "change_pct": pct,
+                "hit": hit,
+                "actual": "上涨" if hit else "未涨",
+            }
+        )
+
+    total = len(rows_out)
+    winrate = round((correct / total) * 100.0, 1) if total > 0 else 0.0
+
+    md_lines = [
+        f"# 收盘复盘验证 {today}",
+        "",
+        f"预测日期：{pred_date} · 复盘时间：{now_bj().strftime('%Y-%m-%d %H:%M:%S')} 北京时间",
+        f"命中统计：{correct}/{total}（胜率 {winrate}%）",
+        "",
+        DISCLAIMER,
+        "",
+        "| 代码 | 名称 | 早盘参考 | 收盘价 | 实际涨跌 | 结果 |",
+        "|------|------|----------|--------|----------|------|",
+    ]
+    for r in rows_out:
+        sign = "+" if r["change_pct"] > 0 else ""
+        md_lines.append(
+            f"| {r['code']} | {r['name']} | {r['ref_price']} | {r['close_price']} | "
+            f"{sign}{r['change_pct']}% | {'✓ 上涨' if r['hit'] else '✗ 未涨'} |"
+        )
+    md_text = "\n".join(md_lines) + "\n"
+
+    review_payload = {
+        "date": today,
+        "pred_date": pred_date,
+        "updated_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"),
+        "total": total,
+        "correct": correct,
+        "winrate": winrate,
+        "items": rows_out,
+    }
+
+    write_text(VERI_LATEST, md_text)
+    write_json(VERI_LATEST_JSON, review_payload)
+    rev_arch = archive_dir(VERI_ARCHIVE, today)
+    write_text(rev_arch / "review.md", md_text)
+    write_json(rev_arch / "review.json", review_payload)
+
+    write_text(LEARN_LATEST, md_text)
+    learn_arch = archive_dir(LEARN_ARCHIVE, today)
+    write_text(learn_arch / "learning.md", md_text)
+
+    write_text(WINRATE_FILE, f"# 累计胜率统计\n\n最近复盘（{today}）：{correct}/{total}（{winrate}%）\n")
+    log(f"[盘后完成] {today} 复盘 {correct}/{total}（{winrate}%）")
+
+
+def main():
+    mode = (os.getenv("RUN_MODE") or "auto").strip().lower()
+    hour = now_bj().hour
+    if mode == "pre" or (mode == "auto" and hour < 12):
+        run_premarket()
+    else:
+        run_review()
+
+
+if __name__ == "__main__":
+    main()
