@@ -367,7 +367,7 @@
     <div class="card-head">
       <h2 id="review-title">✅ 盘后复盘验证 <span style="font-size:12px;color:var(--muted);font-weight:400;">（点击代码/名称看K线）</span></h2>
       <div class="tools" id="review-tools">
-        <label class="date-picker-wrap" id="wrap-date" title="选择指定交易日查看当日验证结果">
+        <label class="date-picker-wrap" id="wrap-date" title="默认显示今日日期，选择过去日期查看当日验证结果">
           <span>📅 日期</span>
           <input type="date" id="rev-date-input" onchange="onDatePickerChange(this.value)" />
         </label>
@@ -384,8 +384,8 @@
             <th>代码</th>
             <th>名称</th>
             <th>早盘参考</th>
-            <th>收盘价</th>
-            <th>实际涨跌</th>
+            <th id="th-close-price">收盘价</th>
+            <th id="th-change-pct">实际涨跌</th>
             <th>验证结果</th>
           </tr>
         </thead>
@@ -444,13 +444,12 @@
 <script>
 let predItems = [];
 let revItems = [];
-let defaultRevData = null; // 缓存默认（最新已复盘日）的数据
+let defaultRevData = null;
 let todayPredDate = '';
 let latestRevDate = '';
 let revMode = 'default'; // 'default' | 'date' | 't5' | 't10'
 let currentStock = { code: '', name: '', pureCode: '', marketPrefix: '' };
 
-// 获取北京时间 YYYY-MM-DD
 function getBeijingDateStr(offsetDays = 0) {
   const now = new Date();
   const utc = now.getTime() + now.getTimezoneOffset() * 60000;
@@ -461,7 +460,7 @@ function getBeijingDateStr(offsetDays = 0) {
   return `${y}-${m}-${d}`;
 }
 
-// 往前推 N 个交易日（自动跳过周六、周日），返回包含基准日及往前 N 个交易日的日期列表（按时间倒序）
+// 往前推 N 个交易日（跳过周六、周日），返回 [基准日, 前1日, ..., 前N日]
 function getRecentTradingDates(baseDateStr, count) {
   const dates = [];
   const [y, m, d] = baseDateStr.split('-').map(Number);
@@ -500,7 +499,7 @@ function findFallbackQuote(sinaCode, pureCode) {
   const pItem = predItems.find(matchFn);
   const now = rItem?.close_price ?? pItem?.price ?? null;
   const pct = rItem?.change_pct ?? pItem?.change_pct ?? null;
-  const prev = pItem?.price ?? rItem?.ref_price ?? null;
+  const prev = rItem?.prev_close ?? pItem?.price ?? rItem?.ref_price ?? null;
   return { now, pct, prev };
 }
 
@@ -615,8 +614,9 @@ function fetchRealtimeQuote(sinaCode, pureCode) {
   document.body.appendChild(script);
 }
 
-// 批量获取最新收盘价（今日收盘价）
-function fetchBatchLatestPrices(sinaCodes) {
+// 批量获取行情数据：返回 { [sinaCode]: { todayClose, prevClose } }
+// 腾讯行情中 parts[3] 为最新/今收价，parts[4] 为昨收/上个交易日收盘价
+function fetchBatchQuoteMap(sinaCodes) {
   return new Promise((resolve) => {
     const uniqueCodes = [...new Set(sinaCodes.filter(Boolean))];
     if (!uniqueCodes.length) {
@@ -630,21 +630,20 @@ function fetchBatchLatestPrices(sinaCodes) {
     script.id = 'qt-batch-jsonp';
     script.src = `https://qt.gtimg.cn/q=${uniqueCodes.join(',')}&_=${Date.now()}`;
     script.onload = () => {
-      const priceMap = {};
+      const map = {};
       uniqueCodes.forEach(code => {
         const raw = window[`v_${code}`];
         if (raw) {
           const parts = raw.split('~');
           const curPrice = parseFloat(parts[3]);
           const prevClose = parseFloat(parts[4]);
-          if (!isNaN(curPrice) && curPrice > 0) {
-            priceMap[code] = curPrice;
-          } else if (!isNaN(prevClose) && prevClose > 0) {
-            priceMap[code] = prevClose;
-          }
+          map[code] = {
+            todayClose: (!isNaN(curPrice) && curPrice > 0) ? curPrice : ((!isNaN(prevClose) && prevClose > 0) ? prevClose : null),
+            prevClose: (!isNaN(prevClose) && prevClose > 0) ? prevClose : null
+          };
         }
       });
-      resolve(priceMap);
+      resolve(map);
     };
     script.onerror = () => resolve({});
     document.body.appendChild(script);
@@ -676,19 +675,26 @@ async function safeFetchText(url) {
   }
 }
 
-// 兼容多种历史归档路径读取指定日期数据
+// 匹配 stock_daily.py 实际落盘的 archive/YYYY/MM/DD 结构及兼容路径
 async function fetchHistoryByDate(dateStr) {
   const ts = `?t=${Date.now()}`;
+  const [y, m, d] = dateStr.split('-');
   const candidateUrls = [
+    `./stock/verifications/archive/${y}/${m}/${d}/review.json${ts}`,
+    `./stock/predictions/archive/${y}/${m}/${d}/today.json${ts}`,
+    `./stock/predictions/${dateStr}-today.json${ts}`,
+    `./stock/predictions/${dateStr}-bullish.json${ts}`,
     `./stock/verifications/${dateStr}.json${ts}`,
-    `./stock/verifications/history/${dateStr}.json${ts}`,
-    `./stock/predictions/${dateStr}.json${ts}`,
-    `./stock/predictions/history/${dateStr}.json${ts}`
+    `./stock/predictions/${dateStr}.json${ts}`
   ];
   for (const url of candidateUrls) {
     const data = await safeFetchJson(url);
     if (data && Array.isArray(data.items) && data.items.length > 0) {
-      return { date: data.date || dateStr, items: data.items, isPredOnly: url.includes('/predictions/') };
+      return {
+        date: data.pred_date || data.date || dateStr,
+        items: data.items,
+        isPredOnly: url.includes('/predictions/')
+      };
     }
   }
   return null;
@@ -748,11 +754,13 @@ function updateToolbarActiveState() {
   document.getElementById('btn-t5').classList.toggle('active', revMode === 't5');
   document.getElementById('btn-t10').classList.toggle('active', revMode === 't10');
 
-  const showRecDate = (revMode === 't5' || revMode === 't10');
-  document.getElementById('th-rec-date').classList.toggle('hidden', !showRecDate);
+  const isRangeMode = (revMode === 't5' || revMode === 't10');
+  document.getElementById('th-rec-date').classList.toggle('hidden', !isRangeMode);
+  document.getElementById('th-close-price').textContent = isRangeMode ? '昨收/收盘价' : '收盘价';
+  document.getElementById('th-change-pct').textContent = isRangeMode ? '实际涨跌(今收)' : '实际涨跌';
 }
 
-// 点击【日期】选择器后的处理：展示选定日期当天的验证结果
+// 点击【日期】选择器后：默认展示选定日期当天的验证结果
 async function onDatePickerChange(selectedDate) {
   if (!selectedDate) return;
   revMode = 'date';
@@ -761,19 +769,19 @@ async function onDatePickerChange(selectedDate) {
   const tbody = document.getElementById('review-tbody');
   const titleEl = document.getElementById('review-title');
 
-  // 若选的是最新已复盘日，直接用缓存数据
-  if (defaultRevData && selectedDate === defaultRevData.date) {
+  // 若选的是最新已复盘对应的推荐日/复盘日，直接用缓存数据
+  if (defaultRevData && (selectedDate === defaultRevData.pred_date || selectedDate === defaultRevData.date)) {
     revItems = defaultRevData.items || [];
     titleEl.innerHTML = `📅 ${selectedDate} 预测验证结果 <span style="font-size:12px;color:var(--muted);font-weight:400;">（点击代码/名称看K线）</span>`;
     renderRevTable();
     return;
   }
 
-  // 若选的是今日日期且今日尚未到 15:15 复盘，给出明确提示
+  // 若选的是今日日期且今日尚未有复盘记录
   if (selectedDate === todayPredDate && selectedDate !== latestRevDate) {
     revItems = [];
     titleEl.innerHTML = `📅 ${selectedDate} 预测验证结果 <span style="font-size:12px;color:var(--muted);font-weight:400;">（待收盘复盘）</span>`;
-    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--warn);">今日（${selectedDate}）收盘复盘数据将在 15:15 后自动生成，请选择历史交易日或切换 T+5 / T+10 查看。</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--warn);">今日（${selectedDate}）收盘复盘数据将在 15:15 后自动生成，请选择历史日期或切换 T+5 / T+10 查看。</td></tr>`;
     return;
   }
 
@@ -784,24 +792,27 @@ async function onDatePickerChange(selectedDate) {
   if (!hist || !hist.items.length) {
     revItems = [];
     titleEl.innerHTML = `📅 ${selectedDate} 预测验证结果`;
-    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">暂无 ${selectedDate} 的历史预测或复盘记录（可能为休市日或尚未归档）。</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">暂无 ${selectedDate} 的归档数据（可能为休市日或尚未归档）。</td></tr>`;
     return;
   }
 
-  // 如果仅找到预测文件，则拉取最新价补算当日表现
   if (hist.isPredOnly) {
     const codes = hist.items.map(x => normalizeStockCode(x.code).sinaCode);
-    const priceMap = await fetchBatchLatestPrices(codes);
+    const quoteMap = await fetchBatchQuoteMap(codes);
     revItems = hist.items.map(x => {
       const sCode = normalizeStockCode(x.code).sinaCode;
       const ref = parseFloat(x.price);
-      const clsP = priceMap[sCode];
-      const pct = (!isNaN(ref) && ref > 0 && clsP) ? Number((((clsP - ref) / ref) * 100).toFixed(3)) : null;
+      const q = quoteMap[sCode] || {};
+      const todayClose = q.todayClose;
+      const prevClose = q.prevClose ?? todayClose;
+      const pct = (!isNaN(ref) && ref > 0 && todayClose)
+        ? Number((((todayClose - ref) / ref) * 100).toFixed(3))
+        : null;
       return {
         code: x.code,
         name: x.name,
         ref_price: x.price,
-        close_price: clsP ?? '--',
+        close_price: prevClose ?? '--',
         change_pct: pct,
         hit: pct !== null ? pct > 0 : false,
         actual: pct !== null ? (pct > 0 ? '上涨' : '未涨') : '待更新'
@@ -815,42 +826,49 @@ async function onDatePickerChange(selectedDate) {
   renderRevTable();
 }
 
-// 切换 T+5 或 T+10 模式
+// 切换 T+5 或 T+10：按已有历史归档聚合；“收盘价”以上个交易日收盘价为准，“实际涨跌”以今天收盘价为准
 async function setRevMode(mode) {
   revMode = mode;
   updateToolbarActiveState();
 
   const days = mode === 't5' ? 5 : 10;
-  const baseDate = latestRevDate || getBeijingDateStr(-1);
-  // 基准日往前推 N 个交易日（如 2026-12-08 往前推 5 个交易日为 2026-12-01 ~ 2026-12-08，实际按已有数据聚合）
+  // 以最新复盘日或今日往前推 N 个交易日
+  const baseDate = latestRevDate || todayPredDate || getBeijingDateStr(0);
   const dateRange = getRecentTradingDates(baseDate, days);
   const startDate = dateRange[dateRange.length - 1];
   const endDate = dateRange[0];
 
   const titleEl = document.getElementById('review-title');
   const tbody = document.getElementById('review-tbody');
-  titleEl.innerHTML = `📊 ${mode.toUpperCase()} 周期验证（${startDate} 至 ${endDate}）<span style="font-size:12px;color:var(--muted);font-weight:400;">（加载历史归档中...）</span>`;
-  tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">正在聚合历史预测池并同步最新收盘价...</td></tr>';
+  titleEl.innerHTML = `📊 ${mode.toUpperCase()} 预测池（${startDate} 至 ${endDate}）<span style="font-size:12px;color:var(--muted);font-weight:400;">（按已有归档加载中...）</span>`;
+  tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">正在聚合已有历史归档并同步最新行情...</td></tr>';
 
-  // 并行拉取区间内所有日期的归档（已存在的返回数据，缺失的自动忽略）
   const results = await Promise.all(
     dateRange.map(async (d) => {
-      if (defaultRevData && d === defaultRevData.date) {
-        return { date: d, items: defaultRevData.items || [] };
+      if (defaultRevData && (d === defaultRevData.pred_date || d === defaultRevData.date)) {
+        return { date: defaultRevData.pred_date || d, items: defaultRevData.items || [] };
       }
       return await fetchHistoryByDate(d);
     })
   );
 
-  const validDays = results.filter(r => r && r.items && r.items.length > 0);
+  // 按推荐日期去重收集已有归档
+  const seenDates = new Set();
+  const validDays = [];
+  for (const r of results) {
+    if (r && Array.isArray(r.items) && r.items.length > 0 && !seenDates.has(r.date)) {
+      seenDates.add(r.date);
+      validDays.push(r);
+    }
+  }
+
   if (!validDays.length) {
     revItems = [];
-    titleEl.innerHTML = `📊 ${mode.toUpperCase()} 周期验证（${startDate} 至 ${endDate}）`;
-    tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">该时间区间内暂无历史预测归档数据。</td></tr>';
+    titleEl.innerHTML = `📊 ${mode.toUpperCase()} 预测池（${startDate} 至 ${endDate}）`;
+    tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">该区间内暂无已有历史预测归档数据。</td></tr>';
     return;
   }
 
-  // 展平所有已有交易日的推荐股票
   const merged = [];
   validDays.forEach(dayObj => {
     dayObj.items.forEach(item => {
@@ -859,30 +877,41 @@ async function setRevMode(mode) {
         code: item.code,
         name: item.name,
         ref_price: item.ref_price ?? item.price ?? null,
-        old_close: item.close_price ?? null
+        archived_close: item.close_price ?? null
       });
     });
   });
 
-  // 批量拉取最新收盘价（今日收盘价）作为基准计算区间涨跌
   const allSinaCodes = merged.map(x => normalizeStockCode(x.code).sinaCode);
-  const latestPriceMap = await fetchBatchLatestPrices(allSinaCodes);
+  const quoteMap = await fetchBatchQuoteMap(allSinaCodes);
 
   revItems = merged.map(item => {
     const sCode = normalizeStockCode(item.code).sinaCode;
     const refPrice = parseFloat(item.ref_price);
-    const todayClose = latestPriceMap[sCode] ?? parseFloat(item.old_close);
+    const q = quoteMap[sCode] || {};
+
+    // “收盘价”以上个交易日收盘价格为准（优先行情昨收 prevClose，回退归档收盘价）
+    const prevTradingClose = (!isNaN(q.prevClose) && q.prevClose > 0)
+      ? q.prevClose
+      : (!isNaN(parseFloat(item.archived_close)) ? parseFloat(item.archived_close) : null);
+
+    // “实际涨跌”以今天收盘价格（todayClose）为准，相对早盘参考价计算
+    const todayClose = (!isNaN(q.todayClose) && q.todayClose > 0)
+      ? q.todayClose
+      : prevTradingClose;
+
     let pct = null;
-    if (!isNaN(refPrice) && refPrice > 0 && !isNaN(todayClose) && todayClose > 0) {
+    if (!isNaN(refPrice) && refPrice > 0 && todayClose !== null && todayClose > 0) {
       pct = Number((((todayClose - refPrice) / refPrice) * 100).toFixed(3));
     }
+
     const isHit = pct !== null && pct > 0;
     return {
       rec_date: item.rec_date,
       code: item.code,
       name: item.name,
       ref_price: !isNaN(refPrice) ? refPrice : '--',
-      close_price: !isNaN(todayClose) ? todayClose : '--',
+      close_price: prevTradingClose !== null ? prevTradingClose : '--',
       change_pct: pct,
       hit: isHit,
       actual: pct === null ? '待更新' : (isHit ? '区间上涨' : '区间未涨')
@@ -891,13 +920,13 @@ async function setRevMode(mode) {
 
   const hitCount = revItems.filter(x => x.hit).length;
   const rate = revItems.length ? ((hitCount / revItems.length) * 100).toFixed(1) : '0.0';
-  titleEl.innerHTML = `📊 ${mode.toUpperCase()} 周期验证（${startDate} 至 ${endDate} · 已有 ${validDays.length} 日共 ${revItems.length} 只 · 胜率 ${rate}%）<span style="font-size:12px;color:var(--muted);font-weight:400;">（点击代码/名称看K线）</span>`;
+  titleEl.innerHTML = `📊 ${mode.toUpperCase()} 预测池（${startDate} 至 ${endDate} · 已有 ${validDays.length} 个交易日共 ${revItems.length} 只 · 胜率 ${rate}%）<span style="font-size:12px;color:var(--muted);font-weight:400;">（点击代码/名称看K线）</span>`;
   renderRevTable();
 }
 
 function renderRevTable() {
-  const showRecDate = (revMode === 't5' || revMode === 't10');
-  const colSpan = showRecDate ? 7 : 6;
+  const isRangeMode = (revMode === 't5' || revMode === 't10');
+  const colSpan = isRangeMode ? 7 : 6;
   const tbody = document.getElementById('review-tbody');
 
   if (!revItems.length) {
@@ -910,11 +939,11 @@ function renderRevTable() {
     const chgText = chg === null || chg === undefined ? '--' : `${chg > 0 ? '+' : ''}${chg}%`;
     const cls = chg > 0 ? 'up' : (chg < 0 ? 'down' : '');
     const badge = x.hit
-      ? `<span class="tag tag-up">✓ ${showRecDate ? '区间上涨' : '命中上涨'}</span>`
+      ? `<span class="tag tag-up">✓ ${isRangeMode ? '区间上涨' : '命中上涨'}</span>`
       : `<span class="tag tag-down">✗ ${escapeHtml(x.actual || '未涨')}</span>`;
     const cAttr = escapeAttr(x.code);
     const nAttr = escapeAttr(x.name);
-    const dateCell = showRecDate ? `<td style="color:var(--muted);font-size:12px;">${escapeHtml(x.rec_date || '--')}</td>` : '';
+    const dateCell = isRangeMode ? `<td style="color:var(--muted);font-size:12px;">${escapeHtml(x.rec_date || '--')}</td>` : '';
     return `
       <tr>
         ${dateCell}
@@ -953,7 +982,7 @@ async function loadDashboard() {
       '<tr><td colspan="8" style="color:var(--muted);">暂未获取到早盘推荐数据</td></tr>';
   }
 
-  // 【日期】按钮默认显示今日日期
+  // 【日期】默认显示今日日期
   const dateInput = document.getElementById('rev-date-input');
   dateInput.value = todayPredDate;
   dateInput.max = todayPredDate;
@@ -963,7 +992,7 @@ async function loadDashboard() {
   latestRevDate = revDate;
   const isTodayReviewed = Boolean(predDate && revDate && predDate === revDate);
 
-  // 刷新时恢复默认展示（保持原样）
+  // 默认展示保持不变
   revMode = 'default';
   updateToolbarActiveState();
 
