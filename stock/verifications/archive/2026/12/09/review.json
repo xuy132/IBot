@@ -1,10 +1,10 @@
 {
   "date": "2026-12-09",
   "pred_date": "2026-12-09",
-  "updated_at": "2026-12-09 18:54:50",
+  "updated_at": "2026-12-09 19:27:39",
   "total": 12,
-  "correct": 0,
-  "winrate": 0.0,
+  "correct": 3,
+  "winrate": 25.0,
   "items": [
     {
       "pred_date": "2026-12-09",
@@ -13,10 +13,10 @@
       "name": "协创数据",
       "ref_price": 137.15,
       "prev_close": 137.15,
-      "close_price": 0.0,
-      "change_pct": 0.0,
-      "hit": false,
-      "actual": "未涨"
+      "close_price": 137.18,
+      "change_pct": 0.022,
+      "hit": true,
+      "actual": "上涨"
     },
     {
       "pred_date": "2026-12-09",
@@ -25,8 +25,8 @@
       "name": "华正新材",
       "ref_price": 143.3,
       "prev_close": 143.3,
-      "close_price": 0.0,
-      "change_pct": 0.0,
+      "close_price": 136.2,
+      "change_pct": -4.955,
       "hit": false,
       "actual": "未涨"
     },
@@ -37,10 +37,10 @@
       "name": "盛科通信",
       "ref_price": 229.1,
       "prev_close": 229.1,
-      "close_price": 0.0,
-      "change_pct": 0.0,
-      "hit": false,
-      "actual": "未涨"
+      "close_price": 245.31,
+      "change_pct": 7.076,
+      "hit": true,
+      "actual": "上涨"
     },
     {
       "pred_date": "2026-12-09",
@@ -49,8 +49,8 @@
       "name": "有研新材",
       "ref_price": 42.98,
       "prev_close": 42.98,
-      "close_price": 0.0,
-      "change_pct": 0.0,
+      "close_price": 41.37,
+      "change_pct": -3.746,
       "hit": false,
       "actual": "未涨"
     },
@@ -61,8 +61,8 @@
       "name": "长飞光纤",
       "ref_price": 258.61,
       "prev_close": 258.61,
-      "close_price": 0.0,
-      "change_pct": 0.0,
+      "close_price": 251.9,
+      "change_pct": -2.595,
       "hit": false,
       "actual": "未涨"
     },
@@ -73,8 +73,8 @@
       "name": "君正股份",
       "ref_price": 94.97,
       "prev_close": 94.97,
-      "close_price": 0.0,
-      "change_pct": 0.0,
+      "close_price": 93.06,
+      "change_pct": -2.011,
       "hit": false,
       "actual": "未涨"
     },
@@ -85,8 +85,8 @@
       "name": "兆易创新",
       "ref_price": 225.68,
       "prev_close": 225.68,
-      "close_price": 0.0,
-      "change_pct": 0.0,
+      "close_price": 222.38,
+      "change_pct": -1.462,
       "hit": false,
       "actual": "未涨"
     },
@@ -97,8 +97,8 @@
       "name": "源杰科技",
       "ref_price": 754.16,
       "prev_close": 754.16,
-      "close_price": 0.0,
-      "change_pct": 0.0,
+      "close_price": 721.31,
+      "change_pct": -4.356,
       "hit": false,
       "actual": "未涨"
     },
@@ -109,8 +109,8 @@
       "name": "东山精密",
       "ref_price": 74.98,
       "prev_close": 74.98,
-      "close_price": 0.0,
-      "change_pct": 0.0,
+      "close_price": 73.33,
+      "change_pct": -2.201,
       "hit": false,
       "actual": "未涨"
     },
@@ -121,8 +121,8 @@
       "name": "沪电股份",
       "ref_price": 81.08,
       "prev_close": 81.08,
-      "close_price": 0.0,
-      "change_pct": 0.0,
+      "close_price": 78.73,
+      "change_pct": -2.898,
       "hit": false,
       "actual": "未涨"
     },
@@ -133,10 +133,10 @@
       "name": "长川科技",
       "ref_price": 232.66,
       "prev_close": 232.66,
-      "close_price": 0.0,
-      "change_pct": 0.0,
-      "hit": false,
-      "actual": "未涨"
+      "close_price": 235.0,
+      "change_pct": 1.006,
+      "hit": true,
+      "actual": "上涨"
     },
     {
       "pred_date": "2026-12-09",
@@ -145,8 +145,8 @@
       "name": "移远通信",
       "ref_price": 87.37,
       "prev_close": 87.37,
-      "close_price": 0.0,
-      "change_pct": 0.0,
+      "close_price": 80.4,
+      "change_pct": -7.978,
       "hit": false,
       "actual": "未涨"
     }
