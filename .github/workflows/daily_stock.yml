@@ -1,99 +1,92 @@
-name: A股盘前预测与复盘
+# 工作流名称（在 GitHub Actions 页面显示的任务名，已设为中文）
+name: 每日股票自动分析任务
 
+# 触发条件：什么时候运行这个工作流
 on:
-  # 1. 保留手动触发，方便随时测试
+  # 允许你在 GitHub 网页上随时点 "Run workflow" 手动运行，方便测试和补跑
   workflow_dispatch:
 
-  # 2. 定时自动触发（注意：GitHub Actions 统一使用 UTC 时间，北京时间 = UTC + 8）
+  # 定时自动运行配置
+  # 注意：GitHub Actions 的 cron 统一使用 UTC 时间，北京时间 = UTC + 8 小时
   schedule:
-    # 示例 A：每天北京时间 07:00 运行（对应 UTC 前一天的 23:00）
-    - cron: '13 23 * * *'
-    # 示例 B：每天北京时间 15:15 运行（对应 UTC 当天的 07:15）
-    - cron: '15 7 * * *'
+    # 北京时间每天 07:12 运行（开盘前准备）
+    # 计算方式：7 - 8 = -1 -> 加 24 小时为 UTC 23:12（前一天的 23:12）
+    # 选 12 分而不是 00 分，是为了避开整点 GitHub 服务器排队拥堵
+    - cron: '12 23 * * *'
 
-  workflow_dispatch:
-    inputs:
-      job_mode:
-        description: "运行模式（premarket=盘前预测, review=盘后复盘, auto=按北京时间自动判断）"
-        required: true
-        default: "auto"
-        type: choice
-        options:
-          - auto
-          - premarket
-          - review
+    # 北京时间每天 15:18 运行（收盘后复盘）
+    # 计算方式：15 - 8 = UTC 07:18（当天 UTC 07:18）
+    - cron: '18 7 * * *'
 
+# 任务权限设置
+# 下面最后一步如果需要在仓库里自动提交记录（防止 60 天无提交导致定时任务被禁用），
+# 必须在这里给 contents 写权限（write）
 permissions:
   contents: write
 
-concurrency:
-  group: stock-daily-runner
-  cancel-in-progress: false
-
+# 具体要执行的任务列表
 jobs:
-  stock-job:
+  # 任务标识名（可自定义，仅用于 YAML 内部结构）
+  run-daily-stock:
+    # 任务名称（中文，会在 Actions 界面中展示）
+    name: 执行每日股票数据抓取与分析
+
+    # 运行环境：使用最新的 Ubuntu Linux 虚拟机
     runs-on: ubuntu-latest
-    timeout-minutes: 25
 
+    # 设置时区环境变量，让脚本和日志里的默认时间更贴近北京时间（部分程序仍需在代码内显式指定时区）
+    env:
+      TZ: Asia/Shanghai
+
+    # 按顺序执行的步骤
     steps:
-      - name: 检出仓库代码
+      # 第 1 步：拉取当前仓库的最新代码到虚拟机中
+      - name: 拉取仓库代码
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
 
-      - name: 配置 Python 3.11 环境
+      # 第 2 步：安装 Python 环境（如果你的股票脚本是用 Python 写的）
+      - name: 配置 Python 环境
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.11'
+          # 自动缓存 pip 依赖包，加快后续每次运行的速度
+          cache: 'pip'
 
+      # 第 3 步：安装项目所需的第三方依赖库
       - name: 安装依赖包
         run: |
-          python -m pip install --upgrade pip
-          pip install akshare pandas pyarrow openai
-
-      - name: 判断本次任务模式
-        id: mode
-        run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            if [ "${{ github.event.schedule }}" = "0 23 * * 0-4" ]; then
-              echo "job_mode=premarket" >> "$GITHUB_OUTPUT"
-            else
-              echo "job_mode=review" >> "$GITHUB_OUTPUT"
-            fi
-          elif [ "${{ github.event.inputs.job_mode }}" = "premarket" ] || [ "${{ github.event.inputs.job_mode }}" = "review" ]; then
-            echo "job_mode=${{ github.event.inputs.job_mode }}" >> "$GITHUB_OUTPUT"
+          # 如果仓库根目录有 requirements.txt，就自动安装里面的依赖
+          if [ -f requirements.txt ]; then
+            python -m pip install --upgrade pip
+            pip install -r requirements.txt
           else
-            echo "job_mode=" >> "$GITHUB_OUTPUT"
+            echo "未检测到 requirements.txt，跳过依赖安装"
           fi
 
-      - name: 运行 stock_daily.py
+      # 第 4 步：执行你的股票分析主脚本
+      # 请根据你仓库里的实际文件路径修改下面的 python 命令（例如 stock_daily.py）
+      - name: 运行每日股票脚本
         env:
-          JOB_MODE: ${{ steps.mode.outputs.job_mode }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GROQ_MODEL: ${{ secrets.GROQ_MODEL }}
+          # 如果你的脚本需要密钥或 Token，建议放在仓库 Settings -> Secrets 里，然后在这里引用
+          # 示例：STOCK_TOKEN: ${{ secrets.STOCK_TOKEN }}
+          RUN_MODE: auto
         run: |
-          echo "当前执行模式: ${JOB_MODE:-auto}"
+          echo "开始执行股票任务，当前北京时间：$(date '+%Y-%m-%d %H:%M:%S')"
           python stock_daily.py
+          echo "股票任务执行完成"
 
-      - name: 提交并推送数据到 main 分支
+      # 第 5 步：如果脚本生成了新的数据文件或网页文件，自动提交并推送回仓库
+      # 这样既能保存最新结果，也能让仓库保持活跃，避免超过 60 天无提交被 GitHub 停用定时任务
+      - name: 提交更新结果到仓库
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add stock/
-          if git diff --cached --quiet; then
-            echo "stock/ 目录无新变更，跳过提交"
-            exit 0
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          # 添加所有改动的文件
+          git add -A
+          # 判断是否有文件发生变更；如果有就提交并推送，没有就跳过，避免报错
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: 自动更新每日股票数据 ($(date '+%Y-%m-%d %H:%M'))"
+            git push
+          else
+            echo "没有产生新的文件变更，无需提交"
           fi
-
-          MODE_TAG="${{ steps.mode.outputs.job_mode }}"
-          [ -z "$MODE_TAG" ] && MODE_TAG="auto"
-          STAMP=$(TZ='Asia/Shanghai' date +'%Y-%m-%d-%H%M')
-          git commit -m "ibot ${MODE_TAG} ${STAMP}"
-
-          for i in 1 2 3; do
-            git pull --rebase origin main && git push origin main && exit 0
-            echo "推送重试第 $i 次..."
-            sleep 3
-          done
-          exit 1
