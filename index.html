@@ -56,7 +56,6 @@
   .regime-card.neutral { border-color: rgba(245, 158, 11, 0.45); background: linear-gradient(180deg, rgba(120, 53, 15, 0.22), var(--panel)); }
   .regime-card.offensive { border-color: rgba(34, 197, 94, 0.45); background: linear-gradient(180deg, rgba(20, 83, 45, 0.22), var(--panel)); }
 
-  .regime-main { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
   .regime-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; font-size: 12px; }
   .tag-chip { background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border); padding: 2px 8px; border-radius: 6px; }
   .regime-snap-line { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
@@ -65,11 +64,12 @@
     background: rgba(15, 23, 42, 0.72); border: 1px dashed rgba(148, 163, 184, 0.28);
     font-size: 12px;
   }
-  .regime-live-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+  .regime-live-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
   .live-badge { font-weight: 700; color: #38bdf8; }
+  .live-idx-line { color: var(--text); font-size: 12px; word-break: break-word; }
   .refresh-btn {
     cursor: pointer; background: var(--panel2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 6px; padding: 2px 8px; font-size: 11px;
+    border-radius: 6px; padding: 3px 9px; font-size: 11px;
   }
   .refresh-btn:hover { border-color: var(--accent); }
 
@@ -102,15 +102,21 @@
   .neg { color: var(--down); font-weight: 600; }
 
   .modal-mask {
-    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82);
     display: none; align-items: center; justify-content: center; z-index: 99; padding: 14px;
   }
   .modal-mask.open { display: flex; }
   .modal-box {
-    width: 100%; max-width: 760px; background: var(--panel); border: 1px solid var(--border);
+    width: 100%; max-width: 820px; background: var(--panel); border: 1px solid var(--border);
     border-radius: 14px; padding: 16px;
   }
-  .tabs { display: flex; gap: 6px; margin: 10px 0; }
+  .quote-strip {
+    display: flex; flex-wrap: wrap; gap: 10px; padding: 8px 12px;
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+    font-size: 12px; margin-bottom: 10px;
+  }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; align-items: center; justify-content: space-between; }
+  .tab-group { display: flex; gap: 6px; flex-wrap: wrap; }
   .tab-btn {
     padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border);
     background: var(--panel2); color: var(--text); cursor: pointer; font-size: 12px;
@@ -125,7 +131,7 @@
     <div class="meta-right">
       <span class="pill" id="strategyBadge">顺势承接量化</span>
       <span class="pill snap" id="snapshotTimeBadge">快照时间：读取中...</span>
-      <span class="pill live" id="liveTimeBadge">实时外载：检测中</span>
+      <span class="pill live" id="liveTimeBadge">实时行情：检测中</span>
     </div>
   </div>
 
@@ -140,10 +146,11 @@
 
       <div class="regime-live-box">
         <div class="regime-live-hd">
-          <span class="live-badge" id="liveRegimeTitle">🌐 当前实时盘面：正在同步...</span>
+          <span class="live-badge" id="liveRegimeTitle">🌐 当前实时指数（GBK解码）：同步中...</span>
           <button class="refresh-btn" id="btnRefreshLive" type="button">立即刷新实时</button>
         </div>
-        <div id="liveRegimeDetail" class="sub-note">尝试外载实时盘面，若接口受限将明确标注并回退快照口径。</div>
+        <div id="liveRegimeDetail" class="live-idx-line">正在获取上证指数、深证成指、中证1000实时报价...</div>
+        <div id="liveBreadthNote" class="sub-note" style="margin-top:4px">全市场逐股涨跌分布：优先拉取实时涨跌；若受接口/跨域限制则显示快照时间。</div>
       </div>
     </div>
 
@@ -215,7 +222,7 @@
   <div class="card" style="margin-bottom:14px">
     <div class="card-hd">
       <span class="card-title" id="predTitle">🚀 今日早盘上涨推荐池</span>
-      <span class="sub-note">点击 6 位代码查看分时 / 日K / 周K / 月K 实时走势（选股基于后端快照生成）</span>
+      <span class="sub-note">点击 6 位代码查看实时行情、分时、日K / 周K / 月K 走势</span>
     </div>
     <div style="overflow-x:auto">
       <table>
@@ -264,19 +271,33 @@
   </div>
 </div>
 
+<!-- 个股实时行情 + 分时 / 日K / 周K / 月K 弹窗 -->
 <div class="modal-mask" id="klineModal">
   <div class="modal-box">
     <div class="card-hd">
-      <span class="card-title" id="klineTitle">股票走势</span>
+      <span class="card-title" id="klineTitle">股票实时行情与走势</span>
       <button class="refresh-btn" id="btnCloseModal" type="button">关闭 ✕</button>
     </div>
-    <div class="tabs">
-      <button class="tab-btn active" data-scale="5">分时/5分</button>
-      <button class="tab-btn" data-scale="240">日K</button>
-      <button class="tab-btn" data-scale="1200">周K</button>
-      <button class="tab-btn" data-scale="7200">月K</button>
+    <div class="quote-strip" id="stockQuoteStrip">
+      <span>现价：--</span>
+      <span>涨跌：--</span>
+      <span>今开：--</span>
+      <span>昨收：--</span>
+      <span>最高：--</span>
+      <span>最低：--</span>
+      <span>成交额：--</span>
     </div>
-    <canvas id="klineCanvas" width="720" height="320" style="width:100%;background:#0b101b;border-radius:8px"></canvas>
+    <div class="tabs">
+      <div class="tab-group">
+        <button class="tab-btn active" data-mode="intraday">分时走势</button>
+        <button class="tab-btn" data-mode="day">日K</button>
+        <button class="tab-btn" data-mode="week">周K</button>
+        <button class="tab-btn" data-mode="month">月K</button>
+      </div>
+      <button class="refresh-btn" id="btnRefreshStock" type="button">刷新个股行情</button>
+    </div>
+    <canvas id="klineCanvas" width="780" height="340" style="width:100%;background:#0b101b;border-radius:8px;border:1px solid var(--border)"></canvas>
+    <div id="klineStatusNote" class="sub-note" style="margin-top:6px">数据源：腾讯实时行情与历史 K 线（自动兼容多路径解析）</div>
   </div>
 </div>
 
@@ -293,6 +314,7 @@ const FACTOR_LABELS = {
 
 let SNAPSHOT_DATA = { today: null, review: null, stats: null };
 let HAS_LIVE_BREADTH = false;
+const GBK_DECODER = new TextDecoder("gbk");
 
 function fmtTimeBJ(d = new Date()) {
   return d.toLocaleString("zh-CN", {
@@ -301,6 +323,51 @@ function fmtTimeBJ(d = new Date()) {
     hour: "2-digit", minute: "2-digit", second: "2-digit",
     hour12: false
   }).replace(/\//g, "-");
+}
+
+function toPrefixedSymbol(code) {
+  const c = String(code || "").replace(/\D/g, "").padStart(6, "0");
+  if (c.startsWith("6") || c.startsWith("5")) return "sh" + c;
+  if (c.startsWith("8") || c.startsWith("4") || c.startsWith("92")) return "bj" + c;
+  return "sz" + c;
+}
+
+async function fetchGbkText(url, timeoutMs = 6000) {
+  const controller = new AbortController();
+  const tid = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(tid);
+    const buf = await res.arrayBuffer();
+    return GBK_DECODER.decode(buf);
+  } catch (e) {
+    clearTimeout(tid);
+    throw e;
+  }
+}
+
+function parseQtLines(text) {
+  const map = {};
+  const lines = String(text || "").split(";").map(s => s.trim()).filter(Boolean);
+  for (const line of lines) {
+    const m = line.match(/v_([a-zA-Z0-9]+)="([^"]+)"/);
+    if (!m) continue;
+    const key = m[1];
+    const fields = m[2].split("~");
+    map[key] = {
+      name: fields[1] || key,
+      code: fields[2] || key,
+      price: Number(fields[3] || 0),
+      prevClose: Number(fields[4] || 0),
+      open: Number(fields[5] || 0),
+      volume: Number(fields[6] || 0),
+      high: Number(fields[33] || fields[41] || 0),
+      low: Number(fields[34] || fields[42] || 0),
+      chgPct: Number(fields[32] || 0),
+      amountWan: Number(fields[37] || 0)
+    };
+  }
+  return map;
 }
 
 function classifySentiment(upCount, downCount, flatCount, limitUp = 0, limitDown = 0) {
@@ -406,13 +473,12 @@ function renderSnapshotUI() {
     tbody.innerHTML = `<tr><td colspan="9" class="sub-note">当前风控模式下暂无符合条件的标的</td></tr>`;
   } else {
     tbody.innerHTML = items.map((it, idx) => {
-      const chg = Number(it.change_pct || 0);
-      const cls = chg >= 0 ? "pos" : "neg";
+      const safeName = String(it.name || "").replace(/'/g, "\\'");
       return `
         <tr>
           <td>${idx + 1}</td>
-          <td><span class="code-link" onclick="openKline('${it.code}','${it.name}')">${it.code}</span></td>
-          <td>${it.name}</td>
+          <td><span class="code-link" onclick="openKline('${it.code}','${safeName}')">${it.code}</span></td>
+          <td><span class="code-link" onclick="openKline('${it.code}','${safeName}')">${it.name}</span></td>
           <td>${it.source || "量化"}</td>
           <td>${Number(it.price || 0).toFixed(2)}</td>
           <td>${it.q_score ?? "--"}</td>
@@ -436,9 +502,10 @@ function renderReviewAndStats() {
     rBody.innerHTML = list.length ? list.map(r => {
       const p = Number(r.change_pct || 0);
       const cls = p >= 0 ? "pos" : "neg";
+      const safeName = String(r.name || "").replace(/'/g, "\\'");
       return `
         <tr>
-          <td>${r.code}</td>
+          <td><span class="code-link" onclick="openKline('${r.code}','${safeName}')">${r.code}</span></td>
           <td>${r.name}</td>
           <td>${Number(r.ref_price || 0).toFixed(2)}</td>
           <td>${Number(r.close_price || 0).toFixed(2)}</td>
@@ -465,88 +532,253 @@ function renderReviewAndStats() {
   }
 }
 
-// 轻量外载实时指数/涨跌（带超时保护，不卡死渲染）
-async function fetchLiveMarketBreadth() {
+async function fetchLiveMarket() {
   const liveTitleEl = document.getElementById("liveRegimeTitle");
   const liveDetailEl = document.getElementById("liveRegimeDetail");
+  const liveNoteEl = document.getElementById("liveBreadthNote");
   const liveBadge = document.getElementById("liveTimeBadge");
-  liveTitleEl.textContent = "🌐 当前实时盘面：正在外载...";
+  const snapAt = SNAPSHOT_DATA.today?.snapshot_at || SNAPSHOT_DATA.today?.updated_at || "非当前实时";
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 5000);
+  liveTitleEl.textContent = "🌐 当前实时指数：正在拉取...";
 
   try {
-    // 优先尝试拉取腾讯指数与简易涨跌统计；若环境拦截跨域，迅速回退快照并标明时间
-    const res = await fetch("https://qt.gtimg.cn/q=sh000001,sz399001,sh000852", { signal: controller.signal });
-    clearTimeout(timeoutId);
-    const txt = await res.text();
-    const parts = txt.split(";").map(s => s.trim()).filter(Boolean);
-    const idxSummary = parts.map(line => {
-      const m = line.match(/="([^"]+)"/);
-      if (!m) return "";
-      const f = m[1].split("~");
-      return `${f[1] || ""} ${f[3] || ""} (${Number(f[32] || 0) >= 0 ? "+" : ""}${f[32] || "0.00"}%)`;
-    }).filter(Boolean);
-
+    const txt = await fetchGbkText("https://qt.gtimg.cn/q=sh000001,sz399001,sh000852");
+    const qMap = parseQtLines(txt);
     const nowStr = fmtTimeBJ(new Date());
-    liveTitleEl.textContent = `🌐 当前实时盘面：指数已同步（${nowStr.slice(11)}）`;
-    liveDetailEl.textContent = idxSummary.length
-      ? `${idxSummary.join(" · ")}（全市场逐股涨跌外载受浏览器跨域限制，涨跌分布当前沿用快照口径并标明时间）`
-      : "已连接实时行情，涨跌分布沿用快照口径并标明时间。";
+    const items = ["sh000001", "sz399001", "sh000852"]
+      .map(k => qMap[k])
+      .filter(x => x && x.price > 0)
+      .map(x => {
+        const sign = x.chgPct >= 0 ? "+" : "";
+        return `${x.name} ${x.price.toFixed(2)} (${sign}${x.chgPct.toFixed(2)}%)`;
+      });
+
+    liveTitleEl.textContent = `🌐 当前实时指数（${nowStr.slice(11)}）`;
+    liveDetailEl.textContent = items.length ? items.join(" · ") : "实时指数暂无数据";
     liveBadge.textContent = `实时指数：${nowStr.slice(11)}`;
   } catch (_) {
-    clearTimeout(timeoutId);
-    const snapAt = SNAPSHOT_DATA.today?.snapshot_at || SNAPSHOT_DATA.today?.updated_at || "非当前实时";
-    liveTitleEl.textContent = "🌐 当前实时盘面：外载受限（明确显示快照时间）";
-    liveDetailEl.textContent = `浏览器外载实时接口未响应，当前涨跌分布与风控均基于快照时间 ${snapAt}（非当前实时）。`;
-    liveBadge.textContent = "实时外载：回退快照时间";
+    liveTitleEl.textContent = "🌐 当前实时指数：暂不可用";
+    liveDetailEl.textContent = `实时指数接口未响应，当前风控与选股均以快照时间 ${snapAt} 为准。`;
+    liveBadge.textContent = "实时指数：回退快照";
+  }
+
+  // 尝试全市场涨跌分布外载（若 CORS 受限则明确显示快照时间，不再乱码）
+  try {
+    const res = await fetch(
+      "https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=5000&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f3&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23&fields=f3",
+      { signal: AbortSignal.timeout(4500) }
+    );
+    const j = await res.json();
+    const diff = j?.data?.diff || [];
+    const chgs = diff.map(r => Number(r.f3)).filter(v => !Number.isNaN(v));
+    if (chgs.length >= 1000) {
+      let up = 0, down = 0, flat = 0, lu = 0, ld = 0;
+      for (const v of chgs) {
+        if (v > 0) up++;
+        else if (v < 0) down++;
+        else flat++;
+        if (v >= 9.8) lu++;
+        if (v <= -9.8) ld++;
+      }
+      const sorted = [...chgs].sort((a, b) => a - b);
+      const mid = sorted[Math.floor(sorted.length / 2)];
+      const info = classifySentiment(up, down, flat, lu, ld);
+      const nowStr = fmtTimeBJ(new Date());
+      HAS_LIVE_BREADTH = true;
+      renderBreadth({ up_count: up, down_count: down, flat_count: flat, limit_up: lu, limit_down: ld, median_chg: mid }, "🌐 前端实时涨跌", nowStr, true);
+      liveNoteEl.textContent = `全市场实时涨跌已同步：${info.label}（涨 ${up} / 跌 ${down}，中位数 ${mid >= 0 ? "+" : ""}${mid.toFixed(2)}%）`;
+      return;
+    }
+  } catch (_) {}
+
+  HAS_LIVE_BREADTH = false;
+  renderBreadth(SNAPSHOT_DATA.today?.market_regime?.sentiment, `快照数据（截至 ${snapAt}）`, snapAt, false);
+  liveNoteEl.textContent = `全市场逐股涨跌受浏览器跨域限制，当前涨跌分布为快照时间 ${snapAt}（非当前实时）。`;
+}
+
+// 个股实时行情 + 分时 / 日K / 周K / 月K
+let curStockCode = "600031", curStockName = "三一重工", curChartMode = "intraday";
+
+async function openKline(code, name) {
+  curStockCode = String(code || "").replace(/\D/g, "").padStart(6, "0");
+  curStockName = name || curStockCode;
+  document.getElementById("klineTitle").textContent = `${curStockName}（${curStockCode}）实时行情与走势`;
+  document.getElementById("klineModal").classList.add("open");
+  await refreshStockModal();
+}
+
+async function refreshStockModal() {
+  const sym = toPrefixedSymbol(curStockCode);
+  const strip = document.getElementById("stockQuoteStrip");
+  strip.innerHTML = "<span>正在拉取实时报价...</span>";
+
+  try {
+    const txt = await fetchGbkText(`https://qt.gtimg.cn/q=${sym}`);
+    const q = parseQtLines(txt)[sym];
+    if (q && q.price > 0) {
+      const sign = q.chgPct >= 0 ? "+" : "";
+      const cls = q.chgPct >= 0 ? "pos" : "neg";
+      const amtText = q.amountWan >= 10000 ? `${(q.amountWan / 10000).toFixed(2)}亿元` : `${q.amountWan.toFixed(0)}万元`;
+      strip.innerHTML = `
+        <span>现价：<strong class="${cls}">${q.price.toFixed(2)}</strong></span>
+        <span>涨跌：<strong class="${cls}">${sign}${q.chgPct.toFixed(2)}%</strong></span>
+        <span>今开：${q.open.toFixed(2)}</span>
+        <span>昨收：${q.prevClose.toFixed(2)}</span>
+        <span>最高：${q.high.toFixed(2)}</span>
+        <span>最低：${q.low.toFixed(2)}</span>
+        <span>成交额：${amtText}</span>
+      `;
+    } else {
+      strip.innerHTML = "<span>暂无实时报价</span>";
+    }
+  } catch (_) {
+    strip.innerHTML = "<span>实时报价接口暂不可用</span>";
+  }
+
+  await loadAndDrawChart();
+}
+
+async function loadAndDrawChart() {
+  const sym = toPrefixedSymbol(curStockCode);
+  const noteEl = document.getElementById("klineStatusNote");
+  noteEl.textContent = "正在加载走势数据...";
+
+  try {
+    if (curChartMode === "intraday") {
+      // 优先拉取腾讯分时明细；若无则返回 m5 序列
+      const res = await fetch(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${sym}`, { signal: AbortSignal.timeout(6000) });
+      const j = await res.json();
+      const mins = j?.data?.[sym]?.data?.data || [];
+      if (Array.isArray(mins) && mins.length > 0) {
+        const pts = mins.map(line => {
+          const sp = String(line).split(" ");
+          return { label: sp[0] || "", price: Number(sp[1] || 0), vol: Number(sp[2] || 0) };
+        }).filter(p => p.price > 0);
+        drawLineSeries(pts, `${curStockName} 分时走势（共 ${pts.length} 个时间点）`);
+        noteEl.textContent = `数据源：腾讯分时明细 · 最新刷新 ${fmtTimeBJ(new Date()).slice(11)}`;
+        return;
+      }
+      // 降级 5 分钟 K 线
+      const r5 = await fetch(`https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=${sym},m5,,80`, { signal: AbortSignal.timeout(6000) });
+      const j5 = await r5.json();
+      const rows5 = j5?.data?.[sym]?.m5 || [];
+      drawCandles(rows5, `${curStockName} 5分钟走势`);
+      noteEl.textContent = `数据源：腾讯 5 分钟 K 线 · 最新刷新 ${fmtTimeBJ(new Date()).slice(11)}`;
+      return;
+    }
+
+    const periodMap = { day: "day", week: "week", month: "month" };
+    const labelMap = { day: "日K", week: "周K", month: "月K" };
+    const pKey = periodMap[curChartMode] || "day";
+    const res = await fetch(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${sym},${pKey},,90,qfq`, { signal: AbortSignal.timeout(6000) });
+    const j = await res.json();
+    const node = j?.data?.[sym] || {};
+    const rows = node[`qfq${pKey}`] || node[pKey] || [];
+    drawCandles(rows, `${curStockName} ${labelMap[curChartMode]}（前复权）`);
+    noteEl.textContent = `数据源：腾讯前复权 ${labelMap[curChartMode]} · 最新刷新 ${fmtTimeBJ(new Date()).slice(11)}`;
+  } catch (err) {
+    drawEmptyCanvas(`走势加载失败：${err.message || "网络或接口限制"}`);
+    noteEl.textContent = "提示：若浏览器拦截跨域或接口限流，可稍后点“刷新个股行情”重试。";
   }
 }
 
-let curKlineCode = "600031", curScale = "240";
-function openKline(code, name) {
-  curKlineCode = code;
-  document.getElementById("klineTitle").textContent = `${name}（${code}）实时走势`;
-  document.getElementById("klineModal").classList.add("open");
-  loadKlineData();
-}
-function loadKlineData() {
-  const sym = (curKlineCode.startsWith("6") ? "sh" : "sz") + curKlineCode;
-  const url = curScale === "5"
-    ? `https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=${sym},m5,,80`
-    : `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${sym},${curScale === "240" ? "day" : curScale === "1200" ? "week" : "month"},,80,qfq`;
-  fetch(url).then(r => r.json()).then(j => {
-    const node = j?.data?.[sym] || {};
-    drawCandles(node.m5 || node.qfqday || node.day || node.qfqweek || node.week || node.qfqmonth || node.month || []);
-  }).catch(() => drawCandles([]));
-}
-function drawCandles(rows) {
+function drawEmptyCanvas(msg) {
   const c = document.getElementById("klineCanvas");
   const ctx = c.getContext("2d");
   ctx.clearRect(0, 0, c.width, c.height);
-  if (!rows.length) {
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "14px sans-serif";
-    ctx.fillText("暂无 K 线数据", 24, 40);
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "14px sans-serif";
+  ctx.fillText(msg, 24, 42);
+}
+
+function drawLineSeries(pts, titleText) {
+  const c = document.getElementById("klineCanvas");
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, c.width, c.height);
+  if (!pts.length) {
+    drawEmptyCanvas("暂无分时数据");
     return;
   }
-  const highs = rows.map(r => Number(r[3]));
-  const lows = rows.map(r => Number(r[4]));
+  const prices = pts.map(p => p.price);
+  const maxP = Math.max(...prices), minP = Math.min(...prices);
+  const span = Math.max(0.01, maxP - minP);
+  const padL = 16, padR = 64, padT = 32, padB = 24;
+  const plotW = c.width - padL - padR;
+  const plotH = c.height - padT - padB;
+
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "12px sans-serif";
+  ctx.fillText(titleText, padL, 18);
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillText(maxP.toFixed(2), padL + plotW + 6, padT + 6);
+  ctx.fillText(minP.toFixed(2), padL + plotW + 6, padT + plotH);
+
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    const x = padL + (i / Math.max(1, pts.length - 1)) * plotW;
+    const y = padT + (1 - (p.price - minP) / span) * plotH;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+function drawCandles(rows, titleText) {
+  const c = document.getElementById("klineCanvas");
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, c.width, c.height);
+  if (!Array.isArray(rows) || !rows.length) {
+    drawEmptyCanvas("暂无 K 线数据");
+    return;
+  }
+  const highs = rows.map(r => Number(r[3] || r[2] || 0)).filter(v => v > 0);
+  const lows = rows.map(r => Number(r[4] || r[2] || 0)).filter(v => v > 0);
+  if (!highs.length || !lows.length) {
+    drawEmptyCanvas("K 线字段为空");
+    return;
+  }
   const maxP = Math.max(...highs), minP = Math.min(...lows);
-  const span = Math.max(0.01, maxP - minP), pad = 24;
-  const w = (c.width - pad * 2) / rows.length;
+  const span = Math.max(0.01, maxP - minP);
+  const padL = 16, padR = 64, padT = 32, padB = 24;
+  const plotW = c.width - padL - padR;
+  const plotH = c.height - padT - padB;
+  const stepW = plotW / rows.length;
+
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "12px sans-serif";
+  ctx.fillText(`${titleText} · 区间 ${minP.toFixed(2)} ~ ${maxP.toFixed(2)}`, padL, 18);
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillText(maxP.toFixed(2), padL + plotW + 6, padT + 6);
+  ctx.fillText(minP.toFixed(2), padL + plotW + 6, padT + plotH);
+
   rows.forEach((r, i) => {
-    const o = Number(r[1]), cl = Number(r[2]), h = Number(r[3]), l = Number(r[4]);
+    const o = Number(r[1] || 0);
+    const cl = Number(r[2] || 0);
+    const h = Number(r[3] || Math.max(o, cl));
+    const l = Number(r[4] || Math.min(o, cl));
+    if (cl <= 0) return;
     const isUp = cl >= o;
-    ctx.strokeStyle = isUp ? "#ef4444" : "#22c55e";
-    ctx.fillStyle = isUp ? "#ef4444" : "#22c55e";
-    const x = pad + i * w + w * 0.5;
-    const yHigh = pad + (1 - (h - minP) / span) * (c.height - pad * 2);
-    const yLow = pad + (1 - (l - minP) / span) * (c.height - pad * 2);
-    const yOpen = pad + (1 - (o - minP) / span) * (c.height - pad * 2);
-    const yClose = pad + (1 - (cl - minP) / span) * (c.height - pad * 2);
-    ctx.beginPath(); ctx.moveTo(x, yHigh); ctx.lineTo(x, yLow); ctx.stroke();
-    ctx.fillRect(x - Math.max(2, w * 0.3), Math.min(yOpen, yClose), Math.max(4, w * 0.6), Math.max(2, Math.abs(yClose - yOpen)));
+    const color = isUp ? "#ef4444" : "#22c55e";
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+
+    const x = padL + i * stepW + stepW * 0.5;
+    const yHigh = padT + (1 - (h - minP) / span) * plotH;
+    const yLow = padT + (1 - (l - minP) / span) * plotH;
+    const yOpen = padT + (1 - (o - minP) / span) * plotH;
+    const yClose = padT + (1 - (cl - minP) / span) * plotH;
+
+    ctx.beginPath();
+    ctx.moveTo(x, yHigh);
+    ctx.lineTo(x, yLow);
+    ctx.stroke();
+
+    const bodyW = Math.max(3, Math.min(10, stepW * 0.62));
+    const top = Math.min(yOpen, yClose);
+    const bh = Math.max(2, Math.abs(yClose - yOpen));
+    ctx.fillRect(x - bodyW * 0.5, top, bodyW, bh);
   });
 }
 
@@ -554,12 +786,13 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
-    curScale = btn.dataset.scale;
-    loadKlineData();
+    curChartMode = btn.dataset.mode;
+    loadAndDrawChart();
   });
 });
 document.getElementById("btnCloseModal").addEventListener("click", () => document.getElementById("klineModal").classList.remove("open"));
-document.getElementById("btnRefreshLive").addEventListener("click", fetchLiveMarketBreadth);
+document.getElementById("btnRefreshLive").addEventListener("click", fetchLiveMarket);
+document.getElementById("btnRefreshStock").addEventListener("click", refreshStockModal);
 
 async function safeFetchJson(url) {
   try {
@@ -583,7 +816,7 @@ async function init() {
   SNAPSHOT_DATA.stats = sRes;
   renderSnapshotUI();
   renderReviewAndStats();
-  fetchLiveMarketBreadth();
+  fetchLiveMarket();
 }
 
 init();
