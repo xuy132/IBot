@@ -1,0 +1,16 @@
+{
+  "updated_at": "2026-12-10 12:54:54",
+  "cum_ret_pct": 1.4,
+  "max_drawdown_pct": 0.0,
+  "payoff_ratio": 99.0,
+  "overall_winrate": 100.0,
+  "records": [
+    {
+      "date": "2026-12-10",
+      "daily_ret_pct": 1.404,
+      "winrate": 100.0,
+      "correct": 5,
+      "total": 5
+    }
+  ]
+}

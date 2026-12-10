@@ -1,0 +1,91 @@
+{
+  "date": "2026-12-10",
+  "pred_date": "2026-12-10",
+  "updated_at": "2026-12-10 12:54:54",
+  "total": 5,
+  "untradable_count": 0,
+  "correct": 5,
+  "winrate": 100.0,
+  "evolve_summary": "今日可成交正负对照样本不足，因子权重维持不变。",
+  "weights": {
+    "chg_zone": 1.0,
+    "amount": 1.0,
+    "valuation": 1.0,
+    "ma_trend": 1.0,
+    "overnight_gap": 1.0,
+    "intraday_hold": 1.0,
+    "vol_price": 1.0
+  },
+  "items": [
+    {
+      "pred_date": "2026-12-10",
+      "review_date": "2026-12-10",
+      "code": "600031",
+      "name": "三一重工",
+      "ref_price": 18.5,
+      "pre_close": 18.43,
+      "prev_close": 18.43,
+      "close_price": 18.58,
+      "change_pct": 0.432,
+      "hit": true,
+      "untradable": false,
+      "actual": "上涨"
+    },
+    {
+      "pred_date": "2026-12-10",
+      "review_date": "2026-12-10",
+      "code": "688630",
+      "name": "芯碁微装",
+      "ref_price": 316.0,
+      "pre_close": 309.75,
+      "prev_close": 309.75,
+      "close_price": 320.53,
+      "change_pct": 1.434,
+      "hit": true,
+      "untradable": false,
+      "actual": "上涨"
+    },
+    {
+      "pred_date": "2026-12-10",
+      "review_date": "2026-12-10",
+      "code": "688981",
+      "name": "中芯国际",
+      "ref_price": 131.2,
+      "pre_close": 130.5,
+      "prev_close": 130.5,
+      "close_price": 132.8,
+      "change_pct": 1.22,
+      "hit": true,
+      "untradable": false,
+      "actual": "上涨"
+    },
+    {
+      "pred_date": "2026-12-10",
+      "review_date": "2026-12-10",
+      "code": "002050",
+      "name": "三花智控",
+      "ref_price": 33.7,
+      "pre_close": 33.59,
+      "prev_close": 33.59,
+      "close_price": 33.86,
+      "change_pct": 0.475,
+      "hit": true,
+      "untradable": false,
+      "actual": "上涨"
+    },
+    {
+      "pred_date": "2026-12-10",
+      "review_date": "2026-12-10",
+      "code": "688200",
+      "name": "华峰测控",
+      "ref_price": 276.59,
+      "pre_close": 271.6,
+      "prev_close": 271.6,
+      "close_price": 286.16,
+      "change_pct": 3.46,
+      "hit": true,
+      "untradable": false,
+      "actual": "上涨"
+    }
+  ]
+}
