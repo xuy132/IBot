@@ -11,7 +11,7 @@ on:
       run_mode:
         description: "运行模式 (auto / pre / post)"
         required: true
-        default: "post"
+        default: "auto"
         type: choice
         options:
           - auto
