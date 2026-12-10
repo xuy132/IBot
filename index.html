@@ -83,7 +83,7 @@
     }
     .history-select:hover, .history-select:focus { border-color: var(--accent); }
 
-    /* 顶部两栏：左侧实时市场温度风控 + 右侧完整 A 股微观盘面与情绪分布 */
+    /* 顶部两栏：左侧实时市场温度风控 + 右侧完整A股微观盘面与情绪分布 */
     .row-2 { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 14px; margin-bottom: 14px; align-items: stretch; }
     @media (max-width: 960px) { .row-2 { grid-template-columns: 1fr; } }
     .regime-banner { border-left: 3px solid var(--accent); padding-left: 10px; }
@@ -356,7 +356,7 @@
     <div class="idx-item"><span class="idx-name">中证1000</span><span class="idx-val mono" id="idx_sh000852">--</span></div>
   </div>
 
-  <!-- 顶部双栏：左=实时市场温度与风控纪律，右=A股微观盘面与情绪分布（含今天实时 + 前面历史滚动） -->
+  <!-- 顶部双栏：左=实时市场温度与风控纪律，右=A股微观盘面与情绪分布（含今天实时 + 前5日历史滚动） -->
   <div class="row-2">
     <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between">
       <div>
@@ -525,7 +525,7 @@
     </div>
   </div>
 
-  <!-- 收盘复盘印证：默认展示当天复盘，可切换 T+5（近5个交易日） / T+10（近10个交易日） -->
+  <!-- 收盘复盘印证：默认展示当天复盘，可切换 T+5 (近5个交易日) / T+10 (近10个交易日) -->
   <div class="card">
     <div class="card-hd">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -587,7 +587,7 @@
   <section class="sim-card" id="simLedgerCard">
     <div class="card-hd">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span class="card-title" style="color:#fde68a">💰 10万人民币实盘模拟账本（2026-12-11 起跟买早盘推荐）</span>
+        <span class="card-title" style="color:#fde68a">💰 10万人民币实盘模拟账本（2027-01-01 起跟买早盘推荐）</span>
         <span class="tag" style="border-color:rgba(251,191,36,0.4);color:#fcd34d">起始本金 ¥100,000.00 · 统一等权跟买</span>
       </div>
       <span class="muted" id="simCashSplit">可用现金 ¥100,000.00 · 持仓市值 ¥0.00</span>
@@ -607,7 +607,7 @@
       <div class="sim-kpi">
         <div class="rev-stat-label">累计总收益率</div>
         <div class="rev-stat-val mono" id="simCumPct">+0.00%</div>
-        <div class="rev-stat-sub" id="simDaysNote">已参与 0 个交易日（自 2026-12-11）</div>
+        <div class="rev-stat-sub" id="simDaysNote">已参与 0 个交易日（自 2027-01-01）</div>
       </div>
       <div class="sim-kpi">
         <div class="rev-stat-label">清仓胜率 / 盈利天数</div>
@@ -619,15 +619,15 @@
     <div class="gh-tabs">
       <div class="gh-tab-list">
         <button type="button" class="gh-tab active" id="ghTabHoldings" onclick="setLedgerTab('holdings')">
-          <span>📌 目前持仓</span>
+          📌 当前持有仓位
           <span class="gh-counter" id="cntHoldings">0</span>
         </button>
         <button type="button" class="gh-tab" id="ghTabClosed" onclick="setLedgerTab('closed')">
-          <span>🧾 清仓股票盈亏</span>
+          🧾 清仓股票盈亏
           <span class="gh-counter" id="cntClosed">0</span>
         </button>
       </div>
-      <span class="muted" id="ledgerRuleHint">处于“持有”状态 · 不重复加仓 · 严禁亏损补仓</span>
+      <span class="muted" id="ledgerRuleHint">保持“持有”状态 · 不重复加仓 · 严禁亏损补仓</span>
     </div>
 
     <div class="gh-toolbar">
@@ -641,13 +641,13 @@
     <div class="tbl-wrap" id="ledgerTableWrap"></div>
 
     <div class="sim-log-strip" id="simDailyLog">
-      <span>⏳ 基准起点：2026-12-11 早盘起按当日开盘价建仓，动作严格执行 止盈 / 止损 / 持有。</span>
+      <span>⏳ 基准起点：2027-01-01 早盘起按当日开盘价建仓，动作严格执行 止盈 / 止损 / 持有。</span>
     </div>
   </section>
 
   <footer class="disclaimer-footer">
     <strong>⚠️ 风险提示与免责声明：</strong>
-    本终端展示的所有量化因子评分、多策略筛选结果、AI 协同点评、失效止损参考价及 T+5 / T+10 跟踪数据，均基于公开市场历史与实时行情数据的程序化模型推演，仅用于<strong>个人量化策略验证与盘面观察研究</strong>，不构成任何形式的证券投资建议、买卖指令或收益承诺。股市有风险，入市需谨慎；任何模型均存在阶段性失效与回撤风险，投资者据此做出的任何交易决策及由此产生的盈亏均由本人自行承担。
+    本终端展示的所有量化评分、多策略筛选结果、AI协同精选、失效止损参考价及 T+5 / T+10 跟踪数据，均基于公开市场历史与实时行情数据的程序化模型推演，仅用于<strong>个人量化策略验证与盘面观察研究</strong>，不构成任何形式的证券投资建议、买卖指令或收益承诺。股市有风险，入市需谨慎；任何模型均存在阶段性失效与回撤风险，投资者据此做出的任何交易决策及由此产生的盈亏均由本人自行承担。
   </footer>
 </div>
 
@@ -658,7 +658,7 @@
       <button class="action-btn" id="btnCloseModal" type="button">关闭 ✕</button>
     </div>
     <div class="quote-strip" id="stockQuoteStrip">
-      <span>正在拉取实时报价...</span>
+      正在拉取实时报价...
     </div>
     <div class="tabs">
       <div class="tab-group">
@@ -677,7 +677,7 @@
       <div class="hud" id="crosshairHud">移动鼠标查看精确价格</div>
       <svg id="chartSvg" viewBox="0 0 880 385" preserveAspectRatio="none"></svg>
     </div>
-    <div id="klineStatusNote" class="muted" style="margin-top:6px">实时行情与交互走势</div>
+    <div id="klineStatusNote" class="muted" style="margin-top:6px">实时行情与分时走势</div>
   </div>
 </div>
 
@@ -790,7 +790,7 @@
     document.getElementById("ghTabHoldings").classList.toggle("active", LEDGER_TAB === "holdings");
     document.getElementById("ghTabClosed").classList.toggle("active", LEDGER_TAB === "closed");
     document.getElementById("ledgerRuleHint").textContent = LEDGER_TAB === "holdings"
-      ? "处于“持有”状态 · 不重复加仓 · 严禁亏损补仓"
+      ? "保持“持有”状态 · 不重复加仓 · 严禁亏损补仓"
       : "已触发“止盈”或“止损”了结 · 盈亏红绿显示";
     renderSimLedger100k();
   }
@@ -1058,7 +1058,7 @@
       zrOpenEl.textContent = "--%";
       zrOpenEl.className = "micro-v";
     }
-    document.getElementById("mPromoteSub").textContent = `连板晋级 ${micro.promoted_cnt ?? "--"} 只 (${micro.promote_rate !== undefined ? Number(micro.promote_rate).toFixed(1) + "%" : "--%"})`;
+    document.getElementById("mPromoteSub").textContent = `连板晋级 ${micro.promote_cnt ?? "--"} 只 (${micro.promote_rate !== undefined ? Number(micro.promote_rate).toFixed(1) + "%" : "--%"})`;
 
     // 连板梯队进度条
     const ladderEl = document.getElementById("ladderList");
@@ -1080,7 +1080,7 @@
       ladderEl.innerHTML = `<div class="muted" style="font-size:11px">暂无连板梯队明细（盘后自动同步）</div>`;
     }
 
-    // 近 6 日情绪胶囊（前 5 日历史归档 + 今天实时）
+    // 近6日情绪胶囊（前5日历史归档 + 今天实时）
     const rawHist = Array.isArray(micro.recent_days) && micro.recent_days.length > 0
       ? micro.recent_days
       : (Array.isArray(SNAPSHOT_DATA.sentimentHist) ? SNAPSHOT_DATA.sentimentHist : []);
@@ -1184,7 +1184,7 @@
           if (x && x.price > 0 && box) {
             const sign = x.chgPct >= 0 ? "+" : "";
             box.className = `idx-val mono ${x.chgPct >= 0 ? "pos" : "neg"}`;
-            box.textContent = `${x.price.toFixed(2)}  ${sign}${x.chgPct.toFixed(2)}%`;
+            box.textContent = `${x.price.toFixed(2)} ${sign}${x.chgPct.toFixed(2)}%`;
             list.push(`${x.name} ${sign}${x.chgPct.toFixed(2)}%`);
             if (k === "sh000001" || k === "sz399001") amtWanSum += Number(x.amountWan || 0);
           }
@@ -1283,7 +1283,7 @@
     document.getElementById("weightsList").innerHTML = Object.keys(FACTOR_LABELS).map(k => {
       const val = Number(w[k] ?? 1.0);
       const pct = Math.max(8, Math.min(100, (val / 1.8) * 100));
-      const tag = val > 1.02 ? "↑ 强化" : (val < 0.98 ? "↓ 衰减" : "基准");
+      const tag = val > 1.02 ? "↑强化" : (val < 0.98 ? "↓衰减" : "基准");
       return `
         <div class="w-line">
           <span style="color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${FACTOR_LABELS[k]}</span>
@@ -1466,7 +1466,7 @@
         const dt = String(x.entry_date || x.date || rev.date || "").slice(0, 10);
         return !dt || dateSet.has(dt);
       });
-      scopeDesc = `${REVIEW_SCOPE}（近 ${limitDays} 个交易日股票）`;
+      scopeDesc = `${REVIEW_SCOPE}（近${limitDays}个交易日股票）`;
     }
 
     const rBody = document.getElementById("reviewTbody");
@@ -1562,7 +1562,7 @@
   }
 
   function renderSimLedger100k() {
-    const START_DATE = "2026-12-11";
+    const START_DATE = "2027-01-01";
     const INITIAL_CAPITAL = 100000;
     const rev = SNAPSHOT_DATA.activeReview || SNAPSHOT_DATA.review || {};
     const trkRows = Array.isArray(SNAPSHOT_DATA.tracker?.positions)
@@ -1698,7 +1698,7 @@
           <td>${renderPnlMicro(h.pnlYuan, h.pct)}</td>
           <td class="nowrap">${renderActionBadge("持有")}</td>
         </tr>
-      `).join("") : `<tr><td colspan="8" class="muted">当前筛选下无“持有”仓位（2026-12-11 早盘起按当日开盘价建仓）</td></tr>`;
+      `).join("") : `<tr><td colspan="8" class="muted">当前筛选下无“持有”仓位（2027-01-01 早盘起按当日开盘价建仓）</td></tr>`;
 
       wrapEl.innerHTML = `
         <table>
@@ -1776,7 +1776,7 @@
 
     document.getElementById("simDailyLog").innerHTML = dailyChips.length > 0
       ? `<span style="color:var(--text-3)">每日复利流水：</span>` + dailyChips.slice(-10).join("")
-      : `<span>⏳ 基准起点：2026-12-11 早盘起按当日开盘价建仓，动作严格执行 止盈 / 止损 / 持有。</span>`;
+      : `<span>⏳ 基准起点：2027-01-01 早盘起按当日开盘价建仓，动作严格执行 止盈 / 止损 / 持有。</span>`;
   }
 
   async function discoverReviewHistory() {
@@ -1950,7 +1950,7 @@
   }
 
   function renderSvgCandles(candles) {
-    if (!candles || !candles.length) { showChartStatusMessage("暂无 K 线数据"); return; }
+    if (!candles || !candles.length) { showChartStatusMessage("暂无K线数据"); return; }
     const svg = document.getElementById("chartSvg");
     const hud = document.getElementById("crosshairHud");
     const W = 880, H = 385, padL = 16, padR = 64, padT = 40, padB = 26;
@@ -2051,7 +2051,7 @@
         curPrevClose = q.prevClose || 0;
         const sign = q.chgPct >= 0 ? "+" : "";
         const cls = q.chgPct >= 0 ? "pos" : "neg";
-        const amtText = q.amountWan >= 10000 ? `${(q.amountWan / 10000).toFixed(2)}亿元` : `${q.amountWan.toFixed(0)}万元`;
+        const amtText = q.amountWan >= 10000 ? `${(q.amountWan / 10000).toFixed(2)} 亿元` : `${q.amountWan.toFixed(0)} 万元`;
         strip.innerHTML = `
           <span>现价：<strong class="${cls}">${q.price.toFixed(2)}</strong></span>
           <span>涨跌：<strong class="${cls}">${sign}${q.chgPct.toFixed(2)}%</strong></span>
@@ -2141,7 +2141,7 @@
           }
         }
       } catch (_) {}
-      showChartStatusMessage("当前非交易时段或暂无分时明细");
+      showChartStatusMessage("当前非交易时间或暂无分时明细");
       return;
     }
 
