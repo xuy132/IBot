@@ -1,950 +1,679 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A股智能盘前预测与复盘进化系统</title>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --panel: #131c31;
-      --card: #19243d;
-      --border: #283554;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --up: #ef4444;      /* A股红涨 */
-      --down: #22c55e;    /* A股绿跌 */
-      --accent: #38bdf8;
-      --warn: #f59e0b;
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>A股智能盘前预测与复盘进化系统</title>
+<style>
+  :root {
+    --bg: #0b101b;
+    --panel: #121a2b;
+    --panel2: #182238;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --up: #ef4444;
+    --down: #22c55e;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 16px; }
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; margin-bottom: 14px;
+  }
+  .title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .meta-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .pill {
+    padding: 3px 9px; border-radius: 999px; background: var(--panel2);
+    border: 1px solid var(--border); color: var(--text); font-size: 12px;
+  }
+  .pill.live { border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+  .pill.snap { border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
 
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-      line-height: 1.5;
-    }
+  .top-grid {
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; margin-bottom: 14px;
+  }
+  @media (max-width: 900px) { .top-grid { grid-template-columns: 1fr; } }
 
-    .container {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 20px 16px 48px;
-    }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+  }
+  .card-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .card-title { font-size: 14px; font-weight: 700; }
+  .sub-note { font-size: 11px; color: var(--muted); }
 
-    /* 顶部导航栏 */
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 18px;
-    }
-    .topbar h1 {
-      margin: 0;
-      font-size: 1.35rem;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .topbar-meta {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-    .pill {
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-    }
+  /* 改法三：双层风控横幅 */
+  .regime-card.defensive { border-color: rgba(239, 68, 68, 0.45); background: linear-gradient(180deg, rgba(127, 29, 29, 0.24), var(--panel)); }
+  .regime-card.neutral { border-color: rgba(245, 158, 11, 0.45); background: linear-gradient(180deg, rgba(120, 53, 15, 0.22), var(--panel)); }
+  .regime-card.offensive { border-color: rgba(34, 197, 94, 0.45); background: linear-gradient(180deg, rgba(20, 83, 45, 0.22), var(--panel)); }
 
-    /* ================= 新增：大盘风控与微观情绪可视化横幅 ================= */
-    .regime-banner {
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-    @media (max-width: 860px) {
-      .regime-banner { grid-template-columns: 1fr; }
-    }
+  .regime-main { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .regime-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; font-size: 12px; }
+  .tag-chip { background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border); padding: 2px 8px; border-radius: 6px; }
+  .regime-snap-line { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .regime-live-box {
+    margin-top: 8px; padding: 9px 11px; border-radius: 9px;
+    background: rgba(15, 23, 42, 0.72); border: 1px dashed rgba(148, 163, 184, 0.28);
+    font-size: 12px;
+  }
+  .regime-live-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+  .live-badge { font-weight: 700; color: #38bdf8; }
+  .refresh-btn {
+    cursor: pointer; background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 2px 8px; font-size: 11px;
+  }
+  .refresh-btn:hover { border-color: var(--accent); }
 
-    .regime-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--accent);
-      border-radius: 12px;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .regime-card.mode-offensive {
-      border-left-color: #10b981;
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), var(--panel) 60%);
-    }
-    .regime-card.mode-neutral {
-      border-left-color: #f59e0b;
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), var(--panel) 60%);
-    }
-    .regime-card.mode-defensive {
-      border-left-color: #ef4444;
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.11), var(--panel) 60%);
-    }
+  /* 涨跌分布 */
+  .breadth-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+  .bar-track {
+    height: 10px; border-radius: 999px; overflow: hidden; display: flex; background: #1e293b; margin-bottom: 10px;
+  }
+  .bar-up { background: var(--up); height: 100%; transition: width 0.3s; }
+  .bar-flat { background: #64748b; height: 100%; transition: width 0.3s; }
+  .bar-down { background: var(--down); height: 100%; transition: width 0.3s; }
+  .kv-row { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+  .kv { background: var(--panel2); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); }
 
-    .regime-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .regime-title {
-      font-size: 1.02rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .regime-quota {
-      font-size: 0.78rem;
-      padding: 3px 9px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.06);
-      color: #e2e8f0;
-      font-weight: 600;
-    }
-    .regime-desc {
-      font-size: 0.82rem;
-      color: #cbd5e1;
-      line-height: 1.45;
-    }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+  @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+  .kpi-label { font-size: 11px; color: var(--muted); }
+  .kpi-val { font-size: 18px; font-weight: 700; margin-top: 2px; }
 
-    /* 涨跌分布进度条与温度计 */
-    .sentiment-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .dist-bar-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .dist-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.78rem;
-      font-weight: 600;
-    }
-    .dist-bar {
-      height: 10px;
-      border-radius: 999px;
-      overflow: hidden;
-      display: flex;
-      background: var(--card);
-    }
-    .dist-up { background: var(--up); transition: width 0.4s ease; }
-    .dist-flat { background: #64748b; transition: width 0.4s ease; }
-    .dist-down { background: var(--down); transition: width 0.4s ease; }
+  .weight-item { margin-bottom: 8px; }
+  .weight-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+  .w-track { height: 7px; border-radius: 999px; background: #1e293b; overflow: hidden; }
+  .w-fill { height: 100%; background: var(--accent); border-radius: 999px; }
 
-    .thermo-metrics {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 0.78rem;
-    }
-    .thermo-chip {
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 3px 9px;
-      border-radius: 6px;
-      color: #cbd5e1;
-    }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 8px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; background: rgba(15, 23, 42, 0.45); }
+  .code-link { color: #7dd3fc; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .pos { color: var(--up); font-weight: 600; }
+  .neg { color: var(--down); font-weight: 600; }
 
-    /* 通用区块 */
-    .section-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 20px;
-    }
-    .section-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .section-title {
-      margin: 0;
-      font-size: 1.08rem;
-      font-weight: 700;
-    }
-    .section-sub {
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-
-    /* KPI 卡片网格 */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .kpi-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-    }
-    .kpi-label { font-size: 0.8rem; color: var(--muted); }
-    .kpi-val {
-      font-size: 1.35rem;
-      font-weight: 700;
-      margin: 4px 0;
-      font-variant-numeric: tabular-nums;
-    }
-    .kpi-foot { font-size: 0.75rem; color: var(--muted); }
-
-    /* 双栏布局（净值曲线 + 因子权重） */
-    .evo-grid {
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 16px;
-    }
-    @media (max-width: 820px) {
-      .evo-grid { grid-template-columns: 1fr; }
-    }
-    .sub-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-    }
-    .sub-title {
-      font-size: 0.92rem;
-      font-weight: 600;
-      margin-bottom: 12px;
-    }
-
-    /* 净值图表 */
-    .chart-box {
-      width: 100%;
-      min-height: 190px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .chart-box svg {
-      width: 100%;
-      height: 190px;
-      overflow: visible;
-    }
-    .hover-tip {
-      margin-top: 8px;
-      font-size: 0.8rem;
-      color: var(--accent);
-      min-height: 1.2em;
-    }
-
-    /* 因子权重进度条 */
-    .weights-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex: 1;
-    }
-    .weight-row { display: flex; flex-direction: column; gap: 4px; }
-    .weight-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-    }
-    .bar-track {
-      position: relative;
-      height: 8px;
-      background: var(--bg);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .bar-track::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      background: rgba(255, 255, 255, 0.45);
-    }
-    .bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.35s ease;
-    }
-    .evo-note {
-      margin-top: 12px;
-      padding: 10px 12px;
-      background: rgba(11, 17, 32, 0.65);
-      border-left: 3px solid var(--accent);
-      border-radius: 6px;
-      font-size: 0.8rem;
-      color: #cbd5e1;
-    }
-
-    /* 表格样式 */
-    .table-wrap {
-      width: 100%;
-      overflow-x: auto;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-      white-space: nowrap;
-    }
-    th, td {
-      padding: 10px 12px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-    }
-    th {
-      color: var(--muted);
-      font-weight: 600;
-      background: rgba(25, 36, 61, 0.6);
-    }
-    tr:hover td {
-      background: rgba(56, 189, 248, 0.05);
-    }
-
-    .code-btn {
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      border-radius: 6px;
-      padding: 2px 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.84rem;
-      cursor: pointer;
-    }
-    .code-btn:hover {
-      background: rgba(56, 189, 248, 0.28);
-    }
-
-    .tag {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.76rem;
-      font-weight: 600;
-    }
-    .tag-up { background: rgba(239, 68, 68, 0.16); color: var(--up); }
-    .tag-down { background: rgba(34, 197, 94, 0.16); color: var(--down); }
-    .tag-neutral { background: rgba(148, 163, 184, 0.16); color: var(--muted); }
-
-    .text-up { color: var(--up); }
-    .text-down { color: var(--down); }
-
-    .reason-cell {
-      max-width: 340px;
-      white-space: normal;
-      font-size: 0.82rem;
-      color: #cbd5e1;
-    }
-
-    /* K线行情弹窗 */
-    .modal-mask {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 999;
-      padding: 16px;
-    }
-    .modal-mask.active { display: flex; }
-    .modal-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      width: 100%;
-      max-width: 680px;
-      padding: 16px;
-    }
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-    .modal-tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .tab-btn {
-      background: var(--card);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 5px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.82rem;
-    }
-    .tab-btn.active {
-      background: var(--accent);
-      color: #0b1120;
-      font-weight: 700;
-      border-color: var(--accent);
-    }
-    .kline-box {
-      background: #ffffff;
-      border-radius: 8px;
-      padding: 8px;
-      text-align: center;
-      min-height: 280px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .kline-box img {
-      max-width: 100%;
-      height: auto;
-    }
-
-    .disclaimer {
-      font-size: 0.78rem;
-      color: var(--muted);
-      text-align: center;
-      margin-top: 24px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-    }
-  </style>
+  /* 弹窗 K线 */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+    display: none; align-items: center; justify-content: center; z-index: 99; padding: 14px;
+  }
+  .modal-mask.open { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 760px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px;
+  }
+  .tabs { display: flex; gap: 6px; margin: 10px 0; }
+  .tab-btn {
+    padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--text); cursor: pointer; font-size: 12px;
+  }
+  .tab-btn.active { background: var(--accent); color: #061322; font-weight: 700; border-color: transparent; }
+</style>
 </head>
 <body>
-  <div class="container">
-    <!-- 顶部栏 -->
-    <header class="topbar">
-      <h1>📊 A股智能盘前预测与复盘进化看板</h1>
-      <div class="topbar-meta">
-        <span id="top-model" class="pill">模型加载中...</span>
-        <span id="top-updated">更新时间：--</span>
+<div class="wrap">
+  <div class="topbar">
+    <div class="title">📊 A股智能盘前预测与复盘进化系统</div>
+    <div class="meta-right">
+      <span class="pill" id="strategyBadge">顺势承接量化</span>
+      <span class="pill snap" id="snapshotTimeBadge">快照时间：加载中...</span>
+      <span class="pill live" id="liveTimeBadge">实时外载：等待拉取...</span>
+    </div>
+  </div>
+
+  <!-- 顶部双栏：改法三双层风控横幅 + 实时/快照涨跌分布 -->
+  <div class="top-grid">
+    <div class="card regime-card" id="regimeCard">
+      <div class="card-hd">
+        <span class="card-title" id="regimeTitle">风控模式加载中...</span>
+        <span class="sub-note" id="regimeSnapTag">快照口径 · 非当前实时</span>
       </div>
-    </header>
+      <div class="regime-tags" id="regimeTags"></div>
+      <div class="regime-snap-line" id="regimeSnapSummary">正在读取后端快照风控摘要...</div>
 
-    <!-- 顶部可视化横幅：大盘20日均线风控 + 全市场微观情绪温度计 -->
-    <section class="regime-banner">
-      <!-- 左侧：大盘风控模式 -->
-      <div id="regime-card" class="regime-card mode-neutral">
-        <div class="regime-top">
-          <div id="regime-label" class="regime-title">🟡 正在评估大盘与情绪风控状态...</div>
-          <span id="regime-quota" class="regime-quota">仓位上限：--</span>
+      <div class="regime-live-box">
+        <div class="regime-live-hd">
+          <span class="live-badge" id="liveRegimeTitle">🌐 当前实时盘面：正在外载...</span>
+          <button class="refresh-btn" id="btnRefreshLive" type="button">立即刷新实时</button>
         </div>
-        <div id="regime-summary" class="regime-desc">
-          正在读取上证指数、中证1000 20日均线及全市场微观情绪指标...
-        </div>
+        <div id="liveRegimeDetail" class="sub-note">正在请求公开行情接口获取当前涨跌家数...</div>
       </div>
+    </div>
 
-      <!-- 右侧：全市场涨跌分布与冰点温度计 -->
-      <div class="sentiment-card">
-        <div class="regime-top">
-          <div class="regime-title">🌡️ 全市场涨跌分布与情绪温度计</div>
-          <span id="sent-temp-badge" class="pill">--</span>
-        </div>
-
-        <div class="dist-bar-wrap">
-          <div class="dist-labels">
-            <span id="sent-up-txt" class="text-up">上涨 -- (--%)</span>
-            <span id="sent-flat-txt" style="color:#94a3b8;">平盘 --</span>
-            <span id="sent-down-txt" class="text-down">下跌 -- (--%)</span>
-          </div>
-          <div class="dist-bar">
-            <div id="bar-up" class="dist-up" style="width: 48%;"></div>
-            <div id="bar-flat" class="dist-flat" style="width: 4%;"></div>
-            <div id="bar-down" class="dist-down" style="width: 48%;"></div>
-          </div>
-        </div>
-
-        <div class="thermo-metrics">
-          <span id="chip-limit-up" class="thermo-chip">涨停：-- 家</span>
-          <span id="chip-limit-down" class="thermo-chip">跌停：-- 家</span>
-          <span id="chip-median" class="thermo-chip">全市场中位数：--</span>
-        </div>
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">🌡️ 全市场涨跌分布与情绪温度计</span>
+        <span class="pill" id="breadthSourcePill">数据来源：检测中</span>
       </div>
-    </section>
-
-    <!-- 板块一：策略自适应进化与净值曲线 -->
-    <section class="section-box">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">🧬 策略自适应进化与绩效追踪</h2>
-          <div class="section-sub">盘后剔除一字板不可成交股，按开盘实盘买入口径归因胜负因子并进化次日权重</div>
-        </div>
-        <span id="evo-badge" class="pill">基准权重模式</span>
+      <div class="breadth-row">
+        <span id="upText" class="pos">上涨 -- (--%)</span>
+        <span id="flatText" class="sub-note">平盘 --</span>
+        <span id="downText" class="neg">下跌 -- (--%)</span>
       </div>
+      <div class="bar-track">
+        <div class="bar-up" id="barUp" style="width: 33%"></div>
+        <div class="bar-flat" id="barFlat" style="width: 4%"></div>
+        <div class="bar-down" id="barDown" style="width: 63%"></div>
+      </div>
+      <div class="kv-row">
+        <span class="kv" id="kvLimitUp">涨停：-- 家</span>
+        <span class="kv" id="kvLimitDown">跌停：-- 家</span>
+        <span class="kv" id="kvMedian">全市场中位数：--%</span>
+        <span class="kv" id="kvSampleTime">口径时间：--</span>
+      </div>
+    </div>
+  </div>
 
+  <!-- 绩效与因子权重 -->
+  <div class="top-grid">
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">🧬 策略自适应进化与绩效追踪</span>
+        <span class="pill" id="weightModePill">实盘可成交口径</span>
+      </div>
+      <div class="sub-note">盘后剔除一字板不可成交股，按开盘买入价计算实盘涨跌并进化因子权重</div>
       <div class="kpi-grid">
-        <div class="kpi-card">
+        <div class="kpi">
           <div class="kpi-label">累计净值收益</div>
-          <div id="kpi-cum-ret" class="kpi-val">--</div>
-          <div id="kpi-nav" class="kpi-foot">最新净值: 1.0000</div>
+          <div class="kpi-val" id="kpiCumRet">--</div>
+          <div class="sub-note" id="kpiNav">最新净值: 1.0000</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi">
           <div class="kpi-label">历史可成交胜率</div>
-          <div id="kpi-winrate" class="kpi-val">--</div>
-          <div id="kpi-days" class="kpi-foot">统计周期: 0 个交易日</div>
+          <div class="kpi-val" id="kpiWinrate">--</div>
+          <div class="sub-note" id="kpiDays">统计周期: 0 个交易日</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi">
           <div class="kpi-label">日均盈亏比</div>
-          <div id="kpi-payoff" class="kpi-val">--</div>
-          <div id="kpi-foot" class="kpi-foot">盈利日均 / 亏损日均</div>
+          <div class="kpi-val" id="kpiPayoff">--</div>
+          <div class="sub-note">盈利日均 / 亏损日均</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi">
           <div class="kpi-label">最大回撤</div>
-          <div id="kpi-max-dd" class="kpi-val">--</div>
-          <div class="kpi-foot">历史组合最大回撤</div>
+          <div class="kpi-val" id="kpiMaxDD">--</div>
+          <div class="sub-note">历史组合最大回撤</div>
         </div>
       </div>
+      <div class="sub-note" style="margin-top:10px" id="evolveSummaryText">最新盘后归因：等待首轮收盘复盘进化...</div>
+    </div>
 
-      <div class="evo-grid">
-        <div class="sub-card">
-          <div class="sub-title">📈 策略等权累计净值曲线（基准 1.0000）</div>
-          <div id="nav-chart-box" class="chart-box">
-            <span class="section-sub">暂无复盘净值曲线数据</span>
-          </div>
-          <div id="nav-hover-tip" class="hover-tip">提示：鼠标悬停或点击曲线节点查看每日明细</div>
-        </div>
-
-        <div class="sub-card">
-          <div class="sub-title">⚖️ 6 维选股因子动态权重（基准 1.0）</div>
-          <div id="weights-list" class="weights-list"></div>
-          <div class="evo-note">
-            <strong>最新盘后归因：</strong><span id="evo-last-summary">等待首轮收盘复盘进化...</span>
-          </div>
-        </div>
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">⚖️ 选股因子动态权重（基准 1.0）</span>
+        <span class="sub-note" id="factorCountNote">7 维可进化</span>
       </div>
-    </section>
-
-    <!-- 板块二：今日早盘上涨推荐池 -->
-    <section class="section-box">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">🚀 今日早盘上涨推荐池 <span id="pred-date-tag" class="pill">--</span></h2>
-          <div class="section-sub">点击 6 位股票代码可查看分时 / 日K / 周K / 月K 实时走势图</div>
-        </div>
-        <span id="pred-count" class="section-sub">共 0 只标的</span>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>序号</th>
-              <th>代码</th>
-              <th>名称</th>
-              <th>来源</th>
-              <th>盘前参考价</th>
-              <th>综合得分</th>
-              <th>建议仓位</th>
-              <th>信心</th>
-              <th>核心逻辑与特征</th>
-            </tr>
-          </thead>
-          <tbody id="pred-tbody">
-            <tr><td colspan="9" style="text-align:center;color:#94a3b8;">正在加载今日推荐数据...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 板块三：最近收盘复盘验证 -->
-    <section class="section-box">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">🎯 收盘复盘验证 <span id="rev-date-tag" class="pill">--</span></h2>
-          <div id="rev-summary" class="section-sub">命中统计：--</div>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>代码</th>
-              <th>名称</th>
-              <th>开盘买入价</th>
-              <th>收盘价</th>
-              <th>实盘涨跌幅</th>
-              <th>验证结果</th>
-            </tr>
-          </thead>
-          <tbody id="rev-tbody">
-            <tr><td colspan="6" style="text-align:center;color:#94a3b8;">正在加载收盘复盘数据...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <div class="disclaimer">
-      免责声明：本页面所有数据与模型输出仅供个人量化学习与技术研究参考，不构成任何投资建议。股市有风险，入市需谨慎。
+      <div id="weightsList"></div>
     </div>
   </div>
 
-  <!-- K线行情弹窗 -->
-  <div id="kline-modal" class="modal-mask" onclick="if(event.target===this) closeKlineModal()">
-    <div class="modal-card">
-      <div class="modal-head">
-        <strong id="modal-stock-title">股票行情</strong>
-        <button class="code-btn" onclick="closeKlineModal()">关闭 ✕</button>
-      </div>
-      <div class="modal-tabs">
-        <button class="tab-btn active" data-type="min" onclick="switchKlineType('min', this)">分时</button>
-        <button class="tab-btn" data-type="daily" onclick="switchKlineType('daily', this)">日K</button>
-        <button class="tab-btn" data-type="weekly" onclick="switchKlineType('weekly', this)">周K</button>
-        <button class="tab-btn" data-type="monthly" onclick="switchKlineType('monthly', this)">月K</button>
-      </div>
-      <div class="kline-box">
-        <img id="kline-img" src="" alt="行情走势图" />
-      </div>
+  <!-- 今日早盘推荐池 -->
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-hd">
+      <span class="card-title" id="predTitle">🚀 今日早盘上涨推荐池</span>
+      <span class="sub-note">点击 6 位代码查看分时 / 日K / 周K / 月K 实时走势（选股基于后端快照生成）</span>
     </div>
-  </div>
-
-  <script>
-    const FACTOR_LABELS = {
-      chg_zone: "前日涨跌承接区间",
-      amount: "成交额流动性",
-      valuation: "PE/PB 估值安全垫",
-      ma_trend: "均线多头与5日动量",
-      overnight_gap: "隔夜跳空质量",
-      intraday_hold: "日内尾盘承接强度"
-    };
-
-    let currentModalCode = "";
-
-    async function fetchJsonNoCache(url) {
-      const sep = url.includes("?") ? "&" : "?";
-      const res = await fetch(`${url}${sep}_t=${Date.now()}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    }
-
-    function fmtSigned(val, suffix = "%") {
-      const n = Number(val) || 0;
-      return `${n > 0 ? "+" : ""}${n.toFixed(2)}${suffix}`;
-    }
-
-    function getPrefixedCode(code) {
-      const c = String(code).padStart(6, "0");
-      if (c.startsWith("6")) return "sh" + c;
-      if (c.startsWith("8") || c.startsWith("4") || c.startsWith("92")) return "bj" + c;
-      return "sz" + c;
-    }
-
-    function openKlineModal(code, name) {
-      currentModalCode = String(code).padStart(6, "0");
-      document.getElementById("modal-stock-title").textContent = `${name}（${currentModalCode}）实时走势`;
-      document.getElementById("kline-modal").classList.add("active");
-      const firstTab = document.querySelector(".tab-btn[data-type='min']");
-      switchKlineType("min", firstTab);
-    }
-
-    function closeKlineModal() {
-      document.getElementById("kline-modal").classList.remove("active");
-    }
-
-    function switchKlineType(type, btnEl) {
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      if (btnEl) btnEl.classList.add("active");
-      const symbol = getPrefixedCode(currentModalCode);
-      const url = `https://image.sinajs.cn/newchart/${type}/n/${symbol}.gif?_t=${Date.now()}`;
-      document.getElementById("kline-img").src = url;
-    }
-
-    function renderRegimeBanner(predData) {
-      const regime = predData && predData.market_regime;
-      if (!regime) return;
-
-      const card = document.getElementById("regime-card");
-      card.className = `regime-card mode-${regime.mode || "neutral"}`;
-      document.getElementById("regime-label").textContent = regime.label || "🟡 震荡分化模式";
-      document.getElementById("regime-quota").textContent =
-        `精选上限 ${regime.target_count || "--"} 只 · 单票上限 ${regime.max_position || "3%"}`;
-      document.getElementById("regime-summary").textContent = regime.summary || "";
-
-      const sent = regime.sentiment;
-      if (!sent || !sent.total) return;
-
-      document.getElementById("sent-temp-badge").textContent = sent.temp_label || "常态震荡";
-      const total = Number(sent.total) || 1;
-      const up = Number(sent.up_count) || 0;
-      const flat = Number(sent.flat_count) || 0;
-      const down = Number(sent.down_count) || 0;
-
-      const upPct = ((up / total) * 100).toFixed(1);
-      const flatPct = ((flat / total) * 100).toFixed(1);
-      const downPct = ((down / total) * 100).toFixed(1);
-
-      document.getElementById("sent-up-txt").textContent = `上涨 ${up} (${upPct}%)`;
-      document.getElementById("sent-flat-txt").textContent = `平盘 ${flat}`;
-      document.getElementById("sent-down-txt").textContent = `下跌 ${down} (${downPct}%)`;
-
-      document.getElementById("bar-up").style.width = `${upPct}%`;
-      document.getElementById("bar-flat").style.width = `${flatPct}%`;
-      document.getElementById("bar-down").style.width = `${downPct}%`;
-
-      document.getElementById("chip-limit-up").innerHTML =
-        `涨停：<strong class="text-up">${sent.limit_up ?? 0}</strong> 家`;
-      document.getElementById("chip-limit-down").innerHTML =
-        `跌停：<strong class="text-down">${sent.limit_down ?? 0}</strong> 家`;
-      const med = Number(sent.median_chg) || 0;
-      const medCls = med >= 0 ? "text-up" : "text-down";
-      document.getElementById("chip-median").innerHTML =
-        `全市场中位数：<strong class="${medCls}">${fmtSigned(med)}</strong>`;
-    }
-
-    function renderWeights(weightsData) {
-      const listEl = document.getElementById("weights-list");
-      const summaryEl = document.getElementById("evo-last-summary");
-      const weights = (weightsData && weightsData.weights) || {
-        chg_zone: 1.0, amount: 1.0, valuation: 1.0,
-        ma_trend: 1.0, overnight_gap: 1.0, intraday_hold: 1.0
-      };
-
-      if (weightsData && weightsData.last_summary) {
-        summaryEl.textContent = `[${weightsData.last_evolved_date || "最新"}] ${weightsData.last_summary}`;
-        document.getElementById("evo-badge").textContent = `已进化 · ${weightsData.last_evolved_date}`;
-      }
-
-      listEl.innerHTML = Object.keys(FACTOR_LABELS).map(key => {
-        const w = Number(weights[key] ?? 1.0);
-        const pct = Math.min(100, Math.max(5, (w / 2.0) * 100));
-        let tag = "基准";
-        let color = "#38bdf8";
-        if (w > 1.02) {
-          tag = `强化 +${((w - 1) * 100).toFixed(0)}%`;
-          color = "#ef4444";
-        } else if (w < 0.98) {
-          tag = `衰减 -${((1 - w) * 100).toFixed(0)}%`;
-          color = "#22c55e";
-        }
-        return `
-          <div class="weight-row">
-            <div class="weight-meta">
-              <span>${FACTOR_LABELS[key]}</span>
-              <span><strong>${w.toFixed(3)}</strong> <small style="color:#94a3b8">(${tag})</small></span>
-            </div>
-            <div class="bar-track">
-              <div class="bar-fill" style="width:${pct}%;background:${color};"></div>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function renderNavChart(returnsData) {
-      const box = document.getElementById("nav-chart-box");
-      const tip = document.getElementById("nav-hover-tip");
-      const records = (returnsData && returnsData.records) || [];
-
-      if (records.length === 0) {
-        box.innerHTML = `<span class="section-sub">暂无复盘记录，今日 15:15 收盘后将生成首条净值点</span>`;
-        return;
-      }
-
-      let nav = 1.0;
-      const points = [{ date: "初始基准", ret: 0, nav: 1.0, winrate: 0 }];
-      for (const r of records) {
-        const ret = Number(r.daily_ret_pct) || 0;
-        nav = nav * (1 + ret / 100);
-        points.push({
-          date: r.date,
-          ret,
-          nav: Number(nav.toFixed(4)),
-          winrate: r.winrate ?? 0
-        });
-      }
-
-      const latestNav = points[points.length - 1].nav;
-      document.getElementById("kpi-nav").textContent = `最新净值: ${latestNav.toFixed(4)}`;
-
-      const W = 520, H = 180, padX = 28, padY = 20;
-      const vals = points.map(p => p.nav);
-      const minV = Math.min(...vals, 0.98);
-      const maxV = Math.max(...vals, 1.02);
-      const span = maxV - minV || 0.04;
-
-      const coords = points.map((p, i) => ({
-        ...p,
-        x: padX + (i / Math.max(1, points.length - 1)) * (W - padX * 2),
-        y: H - padY - ((p.nav - minV) / span) * (H - padY * 2)
-      }));
-
-      const poly = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
-      const baseY = H - padY - ((1.0 - minV) / span) * (H - padY * 2);
-      const lineColor = latestNav >= 1.0 ? "#ef4444" : "#22c55e";
-
-      const dots = coords.map((c, i) => `
-        <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5"
-          fill="${c.nav >= 1.0 ? "#ef4444" : "#22c55e"}" stroke="#0b1120" stroke-width="1.5"
-          style="cursor:pointer;" data-idx="${i}" />
-      `).join("");
-
-      box.innerHTML = `
-        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-          <line x1="${padX}" y1="${baseY.toFixed(1)}" x2="${W - padX}" y2="${baseY.toFixed(1)}"
-                stroke="#64748b" stroke-dasharray="4 4" stroke-width="1" />
-          <text x="${padX}" y="${(baseY - 4).toFixed(1)}" fill="#94a3b8" font-size="10">1.0000 基准</text>
-          <polyline fill="none" stroke="${lineColor}" stroke-width="2.5" points="${poly}" />
-          ${dots}
-        </svg>
-      `;
-
-      box.querySelectorAll("circle").forEach(el => {
-        const show = () => {
-          const p = coords[Number(el.getAttribute("data-idx"))];
-          if (!p) return;
-          const desc = p.date === "初始基准" ? "起点" : `当日组合收益 ${fmtSigned(p.ret)}（胜率 ${p.winrate}%）`;
-          tip.textContent = `📅 ${p.date} · 净值 ${p.nav.toFixed(4)} · ${desc}`;
-        };
-        el.addEventListener("mouseenter", show);
-        el.addEventListener("click", show);
-      });
-    }
-
-    function renderPredictions(predData) {
-      const tbody = document.getElementById("pred-tbody");
-      if (!predData || !Array.isArray(predData.items) || predData.items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#94a3b8;">今日暂无盘前推荐数据</td></tr>`;
-        return;
-      }
-
-      document.getElementById("pred-date-tag").textContent = predData.date || "--";
-      document.getElementById("pred-count").textContent = `共 ${predData.items.length} 只标的`;
-      document.getElementById("top-model").textContent = predData.model || "顺势承接量化";
-      document.getElementById("top-updated").textContent = `更新：${predData.updated_at || "--"}`;
-
-      tbody.innerHTML = predData.items.map((it, idx) => {
-        const confClass = it.confidence === "高" ? "tag-up" : (it.confidence === "低" ? "tag-down" : "tag-neutral");
-        const aiTag = it.llm
-          ? `<span class="tag tag-up" style="margin-left:4px;">AI复核</span>`
-          : `<span class="tag tag-neutral" style="margin-left:4px;">规则初筛</span>`;
-        const cleanSummary = (it.analysis || "")
-          .replace(/【今日判断】.*?\n/g, "")
-          .replace(/【是否可买】.*?\n/g, "")
-          .replace(/【建议仓位】.*?\n/g, "")
-          .replace(/【信心】.*?\n/g, "")
-          .replace(/\n+/g, " ");
-        return `
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
           <tr>
-            <td>${idx + 1}</td>
-            <td><button class="code-btn" onclick="openKlineModal('${it.code}', '${it.name}')">${it.code}</button></td>
-            <td><strong>${it.name}</strong></td>
-            <td><span class="tag tag-neutral">${it.source || "量化精选"}</span>${aiTag}</td>
-            <td>${Number(it.price || 0).toFixed(2)}</td>
-            <td><strong>${Number(it.q_score || 0).toFixed(1)}</strong></td>
-            <td>${it.position || "3%"}</td>
-            <td><span class="tag ${confClass}">${it.confidence || "中"}</span></td>
-            <td class="reason-cell">${it.trend_info || ""}<br/><small style="color:#94a3b8;">${cleanSummary}</small></td>
+            <th>#</th>
+            <th>代码</th>
+            <th>名称</th>
+            <th>来源</th>
+            <th>参考价</th>
+            <th>得分</th>
+            <th>建议仓位</th>
+            <th>信心</th>
+            <th>核心逻辑与特征</th>
           </tr>
-        `;
-      }).join("");
-    }
+        </thead>
+        <tbody id="predTbody">
+          <tr><td colspan="9" class="sub-note">正在加载推荐池...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 
-    function renderReview(revData) {
-      const tbody = document.getElementById("rev-tbody");
-      if (!revData || !Array.isArray(revData.items) || revData.items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#94a3b8;">今日尚未生成盘后复盘数据</td></tr>`;
-        return;
-      }
+  <!-- 收盘复盘验证 -->
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-title" id="reviewTitle">🎯 收盘复盘验证</span>
+      <span class="sub-note" id="reviewMeta">加载中...</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>代码</th>
+            <th>名称</th>
+            <th>开盘买入价</th>
+            <th>收盘价</th>
+            <th>实盘涨跌</th>
+            <th>验证结果</th>
+          </tr>
+        </thead>
+        <tbody id="reviewTbody">
+          <tr><td colspan="6" class="sub-note">正在加载复盘记录...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
 
-      document.getElementById("rev-date-tag").textContent = revData.date || "--";
-      const untradableNote = revData.untradable_count ? ` · 剔除一字板不可买 ${revData.untradable_count} 只` : "";
-      document.getElementById("rev-summary").textContent =
-        `预测日：${revData.pred_date || "--"} · 可成交命中：${revData.correct}/${revData.total}（真实胜率 ${revData.winrate}%${untradableNote}）`;
+<!-- K线弹窗 -->
+<div class="modal-mask" id="klineModal">
+  <div class="modal-box">
+    <div class="card-hd">
+      <span class="card-title" id="klineTitle">股票走势</span>
+      <button class="refresh-btn" id="btnCloseModal" type="button">关闭 ✕</button>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-scale="5">分时/5分</button>
+      <button class="tab-btn" data-scale="240">日K</button>
+      <button class="tab-btn" data-scale="1200">周K</button>
+      <button class="tab-btn" data-scale="7200">月K</button>
+    </div>
+    <canvas id="klineCanvas" width="720" height="320" style="width:100%;background:#0b101b;border-radius:8px"></canvas>
+  </div>
+</div>
 
-      tbody.innerHTML = revData.items.map(r => {
-        const pct = Number(r.change_pct) || 0;
-        const cls = pct > 0 ? "text-up" : (pct < 0 ? "text-down" : "");
-        let badge = "";
-        if (r.untradable) {
-          badge = `<span class="tag tag-neutral">🚫 一字板不可买</span>`;
-        } else {
-          badge = r.hit
-            ? `<span class="tag tag-up">✓ 上涨命中</span>`
-            : `<span class="tag tag-down">✗ 未涨</span>`;
-        }
+<script>
+const FACTOR_LABELS = {
+  chg_zone: "前日涨跌承接区间",
+  amount: "成交额流动性",
+  valuation: "PE/PB 估值安全垫",
+  ma_trend: "均线多头与5日动量",
+  overnight_gap: "隔夜跳空质量",
+  intraday_hold: "日内尾盘承接强度",
+  vol_price: "量比与量价突破效率"
+};
+
+let SNAPSHOT_DATA = {
+  today: null,
+  review: null,
+  stats: null
+};
+
+function fmtTimeBJ(d = new Date()) {
+  return d.toLocaleString("zh-CN", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+    hour12: false
+  }).replace(/\//g, "-");
+}
+
+function classifySentiment(upCount, downCount, flatCount, limitUp = 0, limitDown = 0) {
+  const total = upCount + downCount + flatCount;
+  const upRatio = total > 0 ? +(upCount / total * 100).toFixed(1) : 50.0;
+  const isFreezing = total >= 1000 && (limitDown >= 25 || upRatio < 22.0);
+  const isOverheated = total >= 1000 && (limitUp >= 110 && upRatio > 80.0);
+
+  let label = "⛅ 常态震荡";
+  let tone = "neutral";
+  if (isFreezing) {
+    label = "❄️ 情绪冰点";
+    tone = "defensive";
+  } else if (isOverheated) {
+    label = "🔥 情绪过热";
+    tone = "neutral";
+  } else if (upRatio >= 60.0) {
+    label = "🌤️ 多头活跃";
+    tone = "offensive";
+  } else if (upRatio <= 38.0) {
+    label = "🌧️ 弱势分化";
+    tone = "defensive";
+  }
+  return { total, upRatio, isFreezing, isOverheated, label, tone };
+}
+
+function renderBreadth(data, modeLabel, timeStr, isLive) {
+  const up = Number(data.up_count ?? 0);
+  const down = Number(data.down_count ?? 0);
+  const flat = Number(data.flat_count ?? 0);
+  const total = Math.max(1, up + down + flat);
+  const upPct = ((up / total) * 100).toFixed(1);
+  const downPct = ((down / total) * 100).toFixed(1);
+
+  document.getElementById("upText").textContent = `上涨 ${up} (${upPct}%)`;
+  document.getElementById("flatText").textContent = `平盘 ${flat}`;
+  document.getElementById("downText").textContent = `下跌 ${down} (${downPct}%)`;
+
+  document.getElementById("barUp").style.width = `${(up / total * 100).toFixed(1)}%`;
+  document.getElementById("barFlat").style.width = `${(flat / total * 100).toFixed(1)}%`;
+  document.getElementById("barDown").style.width = `${(down / total * 100).toFixed(1)}%`;
+
+  document.getElementById("kvLimitUp").textContent = `涨停：${data.limit_up ?? "--"} 家`;
+  document.getElementById("kvLimitDown").textContent = `跌停：${data.limit_down ?? "--"} 家`;
+  const med = data.median_chg !== undefined && data.median_chg !== null
+    ? `${Number(data.median_chg) >= 0 ? "+" : ""}${Number(data.median_chg).toFixed(2)}%`
+    : "--%";
+  document.getElementById("kvMedian").textContent = `全市场中位数：${med}`;
+  document.getElementById("kvSampleTime").textContent = `${isLive ? "实时刷新" : "快照时间"}：${timeStr || "--"}`;
+
+  const pill = document.getElementById("breadthSourcePill");
+  pill.textContent = modeLabel;
+  pill.className = isLive ? "pill live" : "pill snap";
+}
+
+function renderSnapshotUI() {
+  const todayJson = SNAPSHOT_DATA.today;
+  if (!todayJson) return;
+
+  const reg = todayJson.market_regime || {};
+  const sent = reg.sentiment || {};
+  const snapAt = todayJson.snapshot_at || reg.snapshot_at || todayJson.updated_at || "--";
+
+  document.getElementById("snapshotTimeBadge").textContent = `快照时间：${snapAt}（非当前实时）`;
+  document.getElementById("predTitle").textContent = `🚀 今日早盘上涨推荐池 ${todayJson.date || ""}`;
+
+  // 左侧风控横幅：保留快照纪律并明确标注快照时间
+  const card = document.getElementById("regimeCard");
+  card.className = `card regime-card ${reg.mode || "neutral"}`;
+  document.getElementById("regimeTitle").textContent = reg.label || "🟡 快照风控模式";
+  document.getElementById("regimeSnapTag").textContent = `快照纪律 · 截至 ${snapAt}`;
+  document.getElementById("regimeSnapSummary").textContent = reg.summary || "按快照规则控制仓位与选股数量。";
+
+  const tagsEl = document.getElementById("regimeTags");
+  tagsEl.innerHTML = `
+    <span class="tag-chip">精选上限 ${reg.target_count ?? "--"} 只</span>
+    <span class="tag-chip">单票上限 ${reg.max_position ?? "--"}</span>
+    <span class="tag-chip">快照情绪 ${sent.temp_label || "--"}</span>
+  `;
+
+  // 若实时外载尚未完成，先用快照渲染涨跌分布（标明为快照）
+  if (!window.__HAS_LIVE_BREADTH__) {
+    renderBreadth(sent, "快照数据（非当前实时）", snapAt, false);
+  }
+
+  // 权重
+  const weights = todayJson.weights || {};
+  const wBox = document.getElementById("weightsList");
+  wBox.innerHTML = Object.keys(FACTOR_LABELS).map(k => {
+    const val = Number(weights[k] ?? 1.0);
+    const pct = Math.max(8, Math.min(100, (val / 1.8) * 100));
+    const tag = val > 1.02 ? "↑ 强化" : (val < 0.98 ? "↓ 衰减" : "基准");
+    return `
+      <div class="weight-item">
+        <div class="weight-top">
+          <span>${FACTOR_LABELS[k]}</span>
+          <span><strong>${val.toFixed(3)}</strong> (${tag})</span>
+        </div>
+        <div class="w-track"><div class="w-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }).join("");
+
+  // 推荐池表格
+  const items = todayJson.items || [];
+  const tbody = document.getElementById("predTbody");
+  if (!items.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="sub-note">当前风控模式下暂无符合条件的标的</td></tr>`;
+  } else {
+    tbody.innerHTML = items.map((it, idx) => {
+      const chg = Number(it.change_pct || 0);
+      const cls = chg >= 0 ? "pos" : "neg";
+      return `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><span class="code-link" onclick="openKline('${it.code}','${it.name}')">${it.code}</span></td>
+          <td>${it.name}</td>
+          <td>${it.source || "量化"}</td>
+          <td>${Number(it.price || 0).toFixed(2)}</td>
+          <td>${it.q_score ?? "--"}</td>
+          <td>${it.position || "--"}</td>
+          <td>${it.confidence || "--"}</td>
+          <td class="sub-note">${(it.analysis || it.trend_info || "").replace(/\n/g, " · ")}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+}
+
+function renderReviewAndStats() {
+  const rev = SNAPSHOT_DATA.review;
+  if (rev) {
+    document.getElementById("reviewTitle").textContent = `🎯 收盘复盘验证 ${rev.date || ""}`;
+    document.getElementById("reviewMeta").textContent =
+      `预测日 ${rev.pred_date || "--"} · 可成交命中 ${rev.correct ?? 0}/${rev.total ?? 0}（胜率 ${rev.winrate ?? 0}%）`;
+    const rBody = document.getElementById("reviewTbody");
+    const list = rev.items || [];
+    if (!list.length) {
+      rBody.innerHTML = `<tr><td colspan="6" class="sub-note">暂无复盘明细</td></tr>`;
+    } else {
+      rBody.innerHTML = list.map(r => {
+        const p = Number(r.change_pct || 0);
+        const cls = p >= 0 ? "pos" : "neg";
         return `
           <tr>
-            <td><button class="code-btn" onclick="openKlineModal('${r.code}', '${r.name}')">${r.code}</button></td>
-            <td><strong>${r.name}</strong></td>
+            <td>${r.code}</td>
+            <td>${r.name}</td>
             <td>${Number(r.ref_price || 0).toFixed(2)}</td>
             <td>${Number(r.close_price || 0).toFixed(2)}</td>
-            <td class="${cls}"><strong>${fmtSigned(pct, "%")}</strong></td>
-            <td>${badge}</td>
+            <td class="${cls}">${p >= 0 ? "+" : ""}${p}%</td>
+            <td>${r.actual || (r.hit ? "上涨" : "未涨")}</td>
           </tr>
         `;
       }).join("");
     }
-
-    async function initDashboard() {
-      const [weightsRes, returnsRes, predRes, revRes] = await Promise.allSettled([
-        fetchJsonNoCache("./stock/learning/weights.json"),
-        fetchJsonNoCache("./stock/stats/daily_returns.json"),
-        fetchJsonNoCache("./stock/predictions/latest/today.json"),
-        fetchJsonNoCache("./stock/verifications/latest.json")
-      ]);
-
-      const weightsData = weightsRes.status === "fulfilled" ? weightsRes.value : null;
-      const returnsData = returnsRes.status === "fulfilled" ? returnsRes.value : null;
-      const predData = predRes.status === "fulfilled" ? predRes.value : null;
-      const revData = revRes.status === "fulfilled" ? revRes.value : null;
-
-      renderRegimeBanner(predData);
-      renderWeights(weightsData);
-      renderNavChart(returnsData);
-      renderPredictions(predData);
-      renderReview(revData);
-
-      if (returnsData) {
-        const cumEl = document.getElementById("kpi-cum-ret");
-        const cumVal = Number(returnsData.cum_ret_pct) || 0;
-        cumEl.textContent = fmtSigned(cumVal);
-        cumEl.className = `kpi-val ${cumVal >= 0 ? "text-up" : "text-down"}`;
-
-        document.getElementById("kpi-winrate").textContent = `${Number(returnsData.overall_winrate || 0).toFixed(1)}%`;
-        document.getElementById("kpi-days").textContent = `统计周期: ${(returnsData.records || []).length} 个交易日`;
-        document.getElementById("kpi-payoff").textContent = Number(returnsData.payoff_ratio || 0).toFixed(2);
-
-        const ddEl = document.getElementById("kpi-max-dd");
-        ddEl.textContent = `${Number(returnsData.max_drawdown_pct || 0).toFixed(2)}%`;
-        ddEl.className = "kpi-val text-down";
-      }
+    if (rev.evolve_summary) {
+      document.getElementById("evolveSummaryText").textContent = `最新盘后归因：${rev.evolve_summary}`;
     }
+  }
 
-    document.addEventListener("DOMContentLoaded", initDashboard);
-  </script>
+  const st = SNAPSHOT_DATA.stats;
+  if (st) {
+    const cum = Number(st.cum_ret_pct ?? 0);
+    document.getElementById("kpiCumRet").textContent = `${cum >= 0 ? "+" : ""}${cum.toFixed(2)}%`;
+    document.getElementById("kpiCumRet").className = `kpi-val ${cum >= 0 ? "pos" : "neg"}`;
+    document.getElementById("kpiNav").textContent = `最新净值: ${(1 + cum / 100).toFixed(4)}`;
+    document.getElementById("kpiWinrate").textContent = `${Number(st.overall_winrate ?? 0).toFixed(1)}%`;
+    const recCount = (st.records || []).length;
+    document.getElementById("kpiDays").textContent = `统计周期: ${recCount} 个交易日`;
+    document.getElementById("kpiPayoff").textContent = Number(st.payoff_ratio ?? 0).toFixed(2);
+    document.getElementById("kpiMaxDD").textContent = `${Number(st.max_drawdown_pct ?? 0).toFixed(2)}%`;
+  }
+}
+
+// 前端外载实时全市场涨跌（JSONP 绕过常见跨域限制）
+function fetchLiveMarketBreadth() {
+  const liveTitleEl = document.getElementById("liveRegimeTitle");
+  const liveDetailEl = document.getElementById("liveRegimeDetail");
+  const liveBadge = document.getElementById("liveTimeBadge");
+  liveTitleEl.textContent = "🌐 当前实时盘面：正在外载...";
+
+  const cbName = "cb_em_breadth_" + Date.now();
+  const script = document.createElement("script");
+  const url =
+    `https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=1&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281` +
+    `&fltt=2&invt=2&fid=f3&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23&fields=f3&cb=${cbName}`;
+
+  const timer = setTimeout(() => {
+    cleanup();
+    if (!window.__HAS_LIVE_BREADTH__) {
+      liveTitleEl.textContent = "🌐 当前实时盘面：外载超时（沿用快照口径）";
+      liveDetailEl.textContent = "公开行情接口响应超时，涨跌分布与情绪温度计暂显示后端快照数据。";
+      liveBadge.textContent = "实时外载：超时回退快照";
+    }
+  }, 7000);
+
+  function cleanup() {
+    clearTimeout(timer);
+    if (script.parentNode) script.parentNode.removeChild(script);
+    try { delete window[cbName]; } catch (_) {}
+  }
+
+  // 东财单次请求仅返回 total；为统计涨/平/跌家数，改用分片轻量统计或同域/可访问接口
+  fetch("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=1&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f3&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23&fields=f3")
+    .then(r => r.json())
+    .then(async j => {
+      const total = Number(j?.data?.total || 0);
+      if (total < 1000) throw new Error("total too small");
+      // 拉取全市场涨跌幅字段 f3（每页 5000 条，2 页覆盖全 A）
+      const pages = [1, 2];
+      const chgs = [];
+      for (const p of pages) {
+        const res = await fetch(
+          `https://push2.eastmoney.com/api/qt/clist/get?pn=${p}&pz=5000&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f3&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23&fields=f3`
+        );
+        const d = await res.json();
+        const diff = d?.data?.diff || [];
+        for (const row of diff) {
+          const v = Number(row.f3);
+          if (!Number.isNaN(v)) chgs.push(v);
+        }
+      }
+      if (chgs.length < 1000) throw new Error("empty chgs");
+
+      let up = 0, down = 0, flat = 0, limitUp = 0, limitDown = 0;
+      for (const v of chgs) {
+        if (v > 0) up++;
+        else if (v < 0) down++;
+        else flat++;
+        if (v >= 9.8) limitUp++;
+        if (v <= -9.8) limitDown++;
+      }
+      const sorted = [...chgs].sort((a, b) => a - b);
+      const mid = sorted[Math.floor(sorted.length / 2)];
+      const info = classifySentiment(up, down, flat, limitUp, limitDown);
+      const nowStr = fmtTimeBJ(new Date());
+
+      window.__HAS_LIVE_BREADTH__ = true;
+      liveTitleEl.textContent = `🌐 当前实时盘面：${info.label}（涨 ${up} / 跌 ${down}）`;
+      liveDetailEl.textContent =
+        `上涨占比 ${info.upRatio}% · 平盘 ${flat} · 涨停 ${limitUp} / 跌停 ${limitDown} · 中位数 ${mid >= 0 ? "+" : ""}${mid.toFixed(2)}%（刷新 ${nowStr}）`;
+      liveBadge.textContent = `实时外载：${nowStr.slice(11)}`;
+
+      renderBreadth(
+        {
+          up_count: up,
+          down_count: down,
+          flat_count: flat,
+          limit_up: limitUp,
+          limit_down: limitDown,
+          median_chg: mid
+        },
+        "🌐 前端实时外载",
+        nowStr,
+        true
+      );
+      cleanup();
+    })
+    .catch(() => {
+      // 保留 script 占位清理，兜底走快照
+      window[cbName] = () => cleanup();
+      script.src = url;
+      document.body.appendChild(script);
+    });
+}
+
+// 简易 K 线弹窗绘制（腾讯行情接口）
+let curKlineCode = "600031", curKlineName = "三一重工", curScale = "240";
+function openKline(code, name) {
+  curKlineCode = code;
+  curKlineName = name;
+  document.getElementById("klineTitle").textContent = `${name}（${code}）实时走势`;
+  document.getElementById("klineModal").classList.add("open");
+  loadKlineData();
+}
+function loadKlineData() {
+  const prefix = curKlineCode.startsWith("6") ? "sh" : "sz";
+  const sym = prefix + curKlineCode;
+  const isMin = curScale === "5";
+  const url = isMin
+    ? `https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=${sym},m5,,80`
+    : `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${sym},${curScale === "240" ? "day" : curScale === "1200" ? "week" : "month"},,80,qfq`;
+
+  fetch(url).then(r => r.json()).then(j => {
+    const node = j?.data?.[sym] || {};
+    const rows = node.m5 || node.qfqday || node.day || node.qfqweek || node.week || node.qfqmonth || node.month || [];
+    drawCandles(rows);
+  }).catch(() => drawCandles([]));
+}
+function drawCandles(rows) {
+  const c = document.getElementById("klineCanvas");
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, c.width, c.height);
+  if (!rows.length) {
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "14px sans-serif";
+    ctx.fillText("暂无 K 线数据（请检查网络或稍后重试）", 24, 40);
+    return;
+  }
+  const highs = rows.map(r => Number(r[3]));
+  const lows = rows.map(r => Number(r[4]));
+  const maxP = Math.max(...highs);
+  const minP = Math.min(...lows);
+  const span = Math.max(0.01, maxP - minP);
+  const pad = 24;
+  const w = (c.width - pad * 2) / rows.length;
+
+  rows.forEach((r, i) => {
+    const o = Number(r[1]), cl = Number(r[2]), h = Number(r[3]), l = Number(r[4]);
+    const isUp = cl >= o;
+    ctx.strokeStyle = isUp ? "#ef4444" : "#22c55e";
+    ctx.fillStyle = isUp ? "#ef4444" : "#22c55e";
+
+    const x = pad + i * w + w * 0.5;
+    const yHigh = pad + (1 - (h - minP) / span) * (c.height - pad * 2);
+    const yLow = pad + (1 - (l - minP) / span) * (c.height - pad * 2);
+    const yOpen = pad + (1 - (o - minP) / span) * (c.height - pad * 2);
+    const yClose = pad + (1 - (cl - minP) / span) * (c.height - pad * 2);
+
+    ctx.beginPath();
+    ctx.moveTo(x, yHigh);
+    ctx.lineTo(x, yLow);
+    ctx.stroke();
+
+    const top = Math.min(yOpen, yClose);
+    const bh = Math.max(2, Math.abs(yClose - yOpen));
+    ctx.fillRect(x - Math.max(2, w * 0.3), top, Math.max(4, w * 0.6), bh);
+  });
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    curScale = btn.dataset.scale;
+    loadKlineData();
+  });
+});
+document.getElementById("btnCloseModal").addEventListener("click", () => {
+  document.getElementById("klineModal").classList.remove("open");
+});
+document.getElementById("btnRefreshLive").addEventListener("click", fetchLiveMarketBreadth);
+
+async function init() {
+  try {
+    const [tRes, rRes, sRes] = await Promise.all([
+      fetch("./stock/predictions/latest/today.json?_=" + Date.now()).then(r => r.ok ? r.json() : null),
+      fetch("./stock/verifications/latest.json?_=" + Date.now()).then(r => r.ok ? r.json() : null),
+      fetch("./stock/stats/daily_returns.json?_=" + Date.now()).then(r => r.ok ? r.json() : null),
+    ]);
+    SNAPSHOT_DATA.today = tRes;
+    SNAPSHOT_DATA.review = rRes;
+    SNAPSHOT_DATA.stats = sRes;
+    renderSnapshotUI();
+    renderReviewAndStats();
+  } catch (e) {
+    console.error("加载快照失败:", e);
+  }
+  fetchLiveMarketBreadth();
+}
+
+init();
+</script>
 </body>
 </html>
