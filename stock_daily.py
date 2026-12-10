@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-盘前预测今日 + 当日复盘（支持每日盘后落盘行情，任务流优先直读本地文件）
+盘前预测今日 + 当日复盘 + 策略因子自适应进化（支持每日盘后落盘行情，任务流优先直读本地文件）
 """
 
 import json
@@ -36,9 +36,11 @@ VERI_ARCHIVE = VERI_DIR / "archive"
 LEARN_DIR = STOCK_DIR / "learning"
 LEARN_LATEST = LEARN_DIR / "latest.md"
 LEARN_ARCHIVE = LEARN_DIR / "archive"
+WEIGHTS_FILE = LEARN_DIR / "weights.json"
 
 STATS_DIR = STOCK_DIR / "stats"
 WINRATE_FILE = STATS_DIR / "winrate.md"
+DAILY_RETURNS_FILE = STATS_DIR / "daily_returns.json"
 SPOT_CACHE = STOCK_DIR / "spot_cache.parquet"
 HIST_CACHE_DIR = STOCK_DIR / "hist_cache"
 
@@ -58,6 +60,15 @@ MIN_AMOUNT = float(os.getenv("MIN_AMOUNT", "8e7"))
 USE_ALPHASIFT = os.getenv("USE_ALPHASIFT", "1").strip() not in ("0", "false", "False")
 ALPHASIFT_STRATEGY = os.getenv("ALPHASIFT_STRATEGY", "balanced_alpha").strip()
 BJ = ZoneInfo("Asia/Shanghai")
+
+DEFAULT_WEIGHTS = {
+    "chg_zone": 1.0,       # 前日涨跌幅区间承接权重
+    "amount": 1.0,         # 成交额流动性权重
+    "valuation": 1.0,      # PE/PB 估值安全垫权重
+    "ma_trend": 1.0,       # 均线多头与5日动量权重
+    "overnight_gap": 1.0,  # 隔夜跳空因子权重（今开 vs 昨收）
+    "intraday_hold": 1.0,  # 日内承接强度权重（收盘在日内振幅位置）
+}
 
 DISCLAIMER = """
 【重要免责声明】
@@ -116,6 +127,114 @@ def load_json_safe(path: Path) -> dict | None:
         log(f"读取 JSON 失败 ({path}): {e}")
         return None
 
+
+def _safe_float(val, default: float = 0.0) -> float:
+    try:
+        if val is None or val == "":
+            return default
+        f = float(val)
+        return f if f == f else default
+    except Exception:
+        return default
+
+
+# ================= 动态权重读写与策略进化 =================
+
+def load_strategy_weights() -> dict:
+    data = load_json_safe(WEIGHTS_FILE)
+    weights = DEFAULT_WEIGHTS.copy()
+    if data and isinstance(data.get("weights"), dict):
+        for k, v in data["weights"].items():
+            if k in weights:
+                weights[k] = max(0.2, min(2.0, _safe_float(v, 1.0)))
+    return weights
+
+
+def evolve_strategy_weights(
+    today: str,
+    rows_out: list[dict],
+    pred_items: list[dict],
+) -> tuple[dict, str]:
+    """
+    盘后根据当日上涨组 vs 未涨组的因子表现差，自动微调次日因子权重
+    """
+    current_data = load_json_safe(WEIGHTS_FILE) or {}
+    weights = load_strategy_weights()
+    history = current_data.get("history") or []
+
+    # 避免同一天重复运行盘后脚本导致权重被多次叠加修改
+    if current_data.get("last_evolved_date") == today:
+        return weights, current_data.get("last_summary", "今日已完成策略进化，跳过重复调整。")
+
+    factor_map = {
+        str(it.get("code", "")).zfill(6): it.get("factor_scores")
+        for it in pred_items
+        if isinstance(it.get("factor_scores"), dict)
+    }
+
+    win_factors = {k: [] for k in DEFAULT_WEIGHTS}
+    lose_factors = {k: [] for k in DEFAULT_WEIGHTS}
+
+    for r in rows_out:
+        if _safe_float(r.get("close_price")) <= 0:
+            continue
+        f_scores = factor_map.get(r["code"])
+        if not f_scores:
+            continue
+        target = win_factors if r["hit"] else lose_factors
+        for k in DEFAULT_WEIGHTS:
+            if k in f_scores:
+                target[k].append(_safe_float(f_scores[k]))
+
+    if not any(win_factors.values()) or not any(lose_factors.values()):
+        summary = "今日缺少有效正负对照样本，因子权重维持不变。"
+        return weights, summary
+
+    changes = []
+    for k in DEFAULT_WEIGHTS:
+        w_list = win_factors[k]
+        l_list = lose_factors[k]
+        if not w_list or not l_list:
+            continue
+        avg_win = sum(w_list) / len(w_list)
+        avg_lose = sum(l_list) / len(l_list)
+        diff = avg_win - avg_lose
+
+        old_w = weights[k]
+        if diff > 1.5:
+            weights[k] = round(min(2.0, old_w * 1.06), 3)
+            changes.append(f"{k}↑({old_w}→{weights[k]})")
+        elif diff < -1.5:
+            weights[k] = round(max(0.2, old_w * 0.92), 3)
+            changes.append(f"{k}↓({old_w}→{weights[k]})")
+
+    summary = (
+        f"自适应进化完成：{', '.join(changes)}"
+        if changes
+        else "各因子正负样本区分度平稳，权重微调幅度为 0。"
+    )
+
+    history.append(
+        {
+            "date": today,
+            "summary": summary,
+            "weights": weights.copy(),
+        }
+    )
+    write_json(
+        WEIGHTS_FILE,
+        {
+            "last_evolved_date": today,
+            "updated_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"),
+            "last_summary": summary,
+            "weights": weights,
+            "history": history[-60:],
+        },
+    )
+    return weights, summary
+
+
+# ================= 数据落盘与读取 =================
 
 def save_prediction_bundle(today: str, today_md: str, today_meta: dict, full_md: str, full_meta: dict):
     arch = archive_dir(PRED_ARCHIVE, today)
@@ -287,16 +406,6 @@ def get_spot_df(prefer_local: bool = False, save_after_fetch: bool = False) -> p
     return None
 
 
-def _safe_float(val, default: float = 0.0) -> float:
-    try:
-        if val is None or val == "":
-            return default
-        f = float(val)
-        return f if f == f else default
-    except Exception:
-        return default
-
-
 def extract_row(df: pd.DataFrame | None, code: str) -> dict | None:
     if df is None or len(df) == 0 or "代码" not in df.columns:
         return None
@@ -371,6 +480,7 @@ def try_alphasift_candidates(limit: int) -> list[dict]:
                     "source": f"AlphaSift·{ALPHASIFT_STRATEGY}",
                     "q_score": q_score,
                     "trend_info": str(entry.get("reason") or f"策略 {ALPHASIFT_STRATEGY} 入选"),
+                    "factor_scores": {},
                 }
             )
         log(f"[AlphaSift] 成功获取 {len(out)} 只候选")
@@ -383,51 +493,106 @@ def try_alphasift_candidates(limit: int) -> list[dict]:
         return []
 
 
-def score_bullish_candidate(code: str, name: str, row: dict, today_str: str) -> tuple[float, str]:
+# ================= 6 维动态因子打分 =================
+
+def score_bullish_candidate(
+    code: str,
+    name: str,
+    row: dict,
+    today_str: str,
+    weights: dict | None = None,
+) -> tuple[float, str, dict]:
+    w = weights or load_strategy_weights()
+
     chg = _safe_float(row.get("涨跌幅"))
     amount = _safe_float(row.get("成交额"))
     pe = _safe_float(row.get("市盈率-动态"), 999.0)
     pb = _safe_float(row.get("市净率"), 999.0)
 
-    score = 30.0
+    open_p = _safe_float(row.get("今开"))
+    prev_c = _safe_float(row.get("昨收"))
+    high_p = _safe_float(row.get("最高"))
+    low_p = _safe_float(row.get("最低"))
+    last_p = _safe_float(row.get("最新价"))
+
+    raw_factors = {
+        "chg_zone": 0.0,
+        "amount": 0.0,
+        "valuation": 0.0,
+        "ma_trend": 0.0,
+        "overnight_gap": 0.0,
+        "intraday_hold": 0.0,
+    }
     reasons = []
 
+    # 1. 前日涨跌幅区间
     if 1.5 <= chg <= 6.0:
-        score += 24.0 - abs(chg - 3.5) * 2.0
+        raw_factors["chg_zone"] = 24.0 - abs(chg - 3.5) * 2.0
         reasons.append(f"前日承接+{chg:.1f}%")
     elif 0.5 <= chg < 1.5:
-        score += 15.0 + chg * 4.0
+        raw_factors["chg_zone"] = 15.0 + chg * 4.0
         reasons.append(f"前日微涨+{chg:.1f}%")
     elif 6.0 < chg <= 8.5:
-        score += 10.0 - (chg - 6.0) * 3.0
+        raw_factors["chg_zone"] = 10.0 - (chg - 6.0) * 3.0
         reasons.append(f"前日偏强+{chg:.1f}%")
     elif chg > 9.2:
-        score -= 18.0
+        raw_factors["chg_zone"] = -18.0
         reasons.append("前日涨停追高风险")
     elif -2.0 <= chg < 0.5:
-        score += 8.0 + chg * 2.0
+        raw_factors["chg_zone"] = 8.0 + chg * 2.0
         reasons.append(f"前日震荡{chg:+.1f}%")
     else:
-        score -= 20.0
+        raw_factors["chg_zone"] = -20.0
         reasons.append(f"前日走弱{chg:+.1f}%")
 
+    # 2. 隔夜跳空因子（今开 vs 昨收）
+    if prev_c > 0 and open_p > 0:
+        gap_pct = (open_p - prev_c) / prev_c * 100.0
+        intraday_pct = (last_p - open_p) / open_p * 100.0 if last_p > 0 else 0.0
+        if 0.3 <= gap_pct <= 2.5 and intraday_pct >= -0.5:
+            raw_factors["overnight_gap"] = 8.0
+            reasons.append(f"温和跳空+{gap_pct:.1f}%")
+        elif gap_pct > 4.0 and intraday_pct < -1.5:
+            raw_factors["overnight_gap"] = -10.0
+            reasons.append("高开低走诱多")
+        elif -2.0 <= gap_pct < 0.0 and intraday_pct > 1.5:
+            raw_factors["overnight_gap"] = 9.0
+            reasons.append("低开高走弱转强")
+
+    # 3. 日内承接强度（收盘价在当日振幅中的相对位置）
+    if high_p > low_p and last_p > 0:
+        close_pos = (last_p - low_p) / (high_p - low_p)
+        if close_pos >= 0.80:
+            raw_factors["intraday_hold"] = 9.0
+            reasons.append("尾盘强承接")
+        elif close_pos >= 0.60:
+            raw_factors["intraday_hold"] = 4.0
+        elif close_pos <= 0.25 and chg > 0:
+            raw_factors["intraday_hold"] = -8.0
+            reasons.append("长上影抛压")
+
+    # 4. 流动性成交额
     amt_yi = amount / 1e8
     if amt_yi >= 2.0:
-        score += min(18.0, 10.0 + (amt_yi ** 0.3) * 2.5)
+        raw_factors["amount"] = min(18.0, 10.0 + (amt_yi ** 0.3) * 2.5)
         reasons.append(f"成交{amt_yi:.1f}亿")
     elif amt_yi >= 0.8:
-        score += 6.0 + (amt_yi - 0.8) * 3.0
+        raw_factors["amount"] = 6.0 + (amt_yi - 0.8) * 3.0
         reasons.append(f"成交{amt_yi:.1f}亿")
     else:
-        score -= 15.0
+        raw_factors["amount"] = -15.0
 
+    # 5. 估值安全垫
+    val_s = 0.0
     if 0 < pe <= 35:
-        score += 5.0
+        val_s += 5.0
     elif pe < 0 or pe > 180:
-        score -= 8.0
+        val_s -= 8.0
     if 0 < pb <= 5.0:
-        score += 3.0
+        val_s += 3.0
+    raw_factors["valuation"] = val_s
 
+    # 6. 均线多头与5日动量
     closes: list[float] = []
     cache_file = HIST_CACHE_DIR / f"{code}_{today_str}.json"
     cached = load_json_safe(cache_file)
@@ -472,6 +637,7 @@ def score_bullish_candidate(code: str, name: str, row: dict, today_str: str) -> 
             except Exception:
                 pass
 
+    ma_s = 0.0
     if len(closes) >= 20:
         last_c = closes[-1]
         ma5 = sum(closes[-5:]) / 5.0
@@ -483,28 +649,33 @@ def score_bullish_candidate(code: str, name: str, row: dict, today_str: str) -> 
         chg_5d = ((last_c - base_5d) / base_5d * 100.0) if base_5d > 0 else 0.0
 
         if last_c >= ma5 > ma10 > ma20:
-            score += 14.0
+            ma_s += 14.0
             reasons.append("均线多头")
         elif last_c >= ma10 and ma5 >= ma20:
-            score += 8.0
+            ma_s += 8.0
             reasons.append("趋势向上")
         elif last_c < ma20 * 0.94:
-            score -= 10.0
+            ma_s -= 10.0
             reasons.append("跌破20日线")
 
         if 1.5 <= chg_5d <= 12.0:
-            score += 7.0
+            ma_s += 7.0
             reasons.append(f"5日+{chg_5d:.1f}%")
         elif chg_5d > 22.0:
-            score -= 10.0
+            ma_s -= 10.0
             reasons.append("5日涨幅偏大")
 
         if -7.0 <= dd_20d <= 0.0:
-            score += 6.0
+            ma_s += 6.0
         elif dd_20d < -15.0:
-            score -= 6.0
+            ma_s -= 6.0
 
-    return round(score, 2), " / ".join(reasons)
+    raw_factors["ma_trend"] = round(ma_s, 2)
+
+    weighted_total = 30.0 + sum(
+        raw_factors[k] * _safe_float(w.get(k), 1.0) for k in raw_factors
+    )
+    return round(weighted_total, 2), " / ".join(reasons), raw_factors
 
 
 def build_local_candidates(df: pd.DataFrame | None, top_n: int = QUANT_TOP_N, today_str: str = "") -> list[dict]:
@@ -525,16 +696,18 @@ def build_local_candidates(df: pd.DataFrame | None, top_n: int = QUANT_TOP_N, to
     sub["_pre"] = sub.apply(quick_pre_rank, axis=1)
     sub = sub.sort_values("_pre", ascending=False).head(max(top_n, HIST_SCORE_TOP_N))
 
+    weights = load_strategy_weights()
     scored = []
     for idx, (_, r) in enumerate(sub.iterrows()):
         code = str(r["代码"]).zfill(6)
         name = str(r.get("名称", ""))
         if idx < HIST_SCORE_TOP_N:
-            s, info = score_bullish_candidate(code, name, r.to_dict(), today_str)
+            s, info, f_scores = score_bullish_candidate(code, name, r.to_dict(), today_str, weights)
             time.sleep(0.05)
         else:
             s = round(_safe_float(r.get("_pre")) + 35.0, 2)
             info = "流动性与承接初筛"
+            f_scores = {}
         scored.append(
             {
                 "code": code,
@@ -542,12 +715,15 @@ def build_local_candidates(df: pd.DataFrame | None, top_n: int = QUANT_TOP_N, to
                 "source": "顺势承接精选",
                 "q_score": s,
                 "trend_info": info,
+                "factor_scores": f_scores,
             }
         )
 
     scored.sort(key=lambda x: x["q_score"], reverse=True)
     return scored[:top_n]
 
+
+# ================= LLM 盘前二次过滤 =================
 
 def pick_model(client: OpenAI) -> str:
     global ACTIVE_MODEL
@@ -600,11 +776,12 @@ def call_llm(prompt: str, temperature: float = 0.25, max_tokens: int = 400) -> s
         return f"【分析失败】{e}"
 
 
-def analyze_one(data: dict, q_score: float = 0, trend_info: str = "") -> str:
+def analyze_one(data: dict, q_score: float = 0, trend_info: str = "", evolve_hint: str = "") -> str:
     prompt = f"""盘前研究：判断该股「今日」相对更容易上涨的概率与风险。
 股票：{data['名称']}（{data['代码']}）
 参考价：{data['最新价']}  前日涨跌幅：{data['涨跌幅']}%  成交额：{data.get('成交额', 0):.0f}
 综合得分：{q_score}  特征：{trend_info}
+近期策略进化提示：{evolve_hint or '正常运行'}
 
 严格格式：
 【今日判断】看涨 / 中性 / 看跌
@@ -655,6 +832,8 @@ def conf_score(c: str) -> int:
     return {"高": 3, "中": 2, "低": 1}.get(c, 1)
 
 
+# ================= 盘前预测主流程 =================
+
 def run_premarket():
     global LLM_OK, LLM_FAIL, LLM_FIRST_ERROR
     LLM_OK = LLM_FAIL = 0
@@ -664,6 +843,8 @@ def run_premarket():
     watch = load_watch_pool()
     df = get_spot_df(prefer_local=True, save_after_fetch=False)
     today = today_bj_str()
+    weights = load_strategy_weights()
+    evolve_hint = (load_json_safe(WEIGHTS_FILE) or {}).get("last_summary", "")
 
     candidates = try_alphasift_candidates(QUANT_TOP_N)
     if not candidates:
@@ -674,7 +855,7 @@ def run_premarket():
         code = str(item.get("code", "")).zfill(6)
         if code and code not in seen:
             row = extract_row(df, code)
-            s, info = score_bullish_candidate(code, item.get("name", code), row or {}, today)
+            s, info, f_scores = score_bullish_candidate(code, item.get("name", code), row or {}, today, weights)
             candidates.append(
                 {
                     "code": code,
@@ -682,6 +863,7 @@ def run_premarket():
                     "source": "跟踪池",
                     "q_score": s,
                     "trend_info": info,
+                    "factor_scores": f_scores,
                 }
             )
             seen.add(code)
@@ -716,7 +898,7 @@ def run_premarket():
             )
             llm_used = False
         elif LLM_API_KEY and i <= llm_limit:
-            analysis = analyze_one(data, q_score, trend_info)
+            analysis = analyze_one(data, q_score, trend_info, evolve_hint)
             llm_used = "【分析失败】" not in analysis
             if not llm_used:
                 analysis = (
@@ -747,6 +929,7 @@ def run_premarket():
             "source": source,
             "q_score": q_score,
             "trend_info": trend_info,
+            "factor_scores": item.get("factor_scores") or {},
             "price": data["最新价"],
             "change_pct": data["涨跌幅"],
             "judgment": fields["judgment"],
@@ -808,6 +991,7 @@ def run_premarket():
         "model": ACTIVE_MODEL or "顺势承接量化",
         "count": len(bullish_pool),
         "llm_ok": llm_selected,
+        "weights": weights,
         "items": bullish_pool,
     }
     full_meta = {
@@ -815,11 +999,14 @@ def run_premarket():
         "updated_at": updated_str,
         "model": ACTIVE_MODEL or "顺势承接量化",
         "count": len(all_items),
+        "weights": weights,
         "items": all_items,
     }
     save_prediction_bundle(today, "\n".join(today_lines), today_meta, "\n".join(full_lines), full_meta)
     log(f"[盘前完成] {today} 推荐 {len(bullish_pool)} 只")
 
+
+# ================= 盘后复盘与累计绩效统计 =================
 
 def _load_target_prediction(today: str) -> tuple[str, dict | None]:
     today_file = PRED_LATEST / "today.json"
@@ -836,6 +1023,86 @@ def _load_target_prediction(today: str) -> tuple[str, dict | None]:
     if pred_data and pred_data.get("items"):
         return str(pred_data.get("date") or today), pred_data
     return today, None
+
+
+def update_cumulative_stats(today: str, rows_out: list[dict], correct: int, total: int, winrate: float) -> str:
+    """
+    追加记录每日等权组合收益率，计算累计净值、盈亏比（Payoff Ratio）与最大回撤
+    """
+    valid_rows = [r for r in rows_out if _safe_float(r.get("close_price")) > 0]
+    daily_ret = (
+        round(sum(_safe_float(r["change_pct"]) for r in valid_rows) / len(valid_rows), 3)
+        if valid_rows
+        else 0.0
+    )
+
+    store = load_json_safe(DAILY_RETURNS_FILE) or {"records": []}
+    records = [rec for rec in (store.get("records") or []) if rec.get("date") != today]
+    records.append(
+        {
+            "date": today,
+            "daily_ret_pct": daily_ret,
+            "winrate": winrate,
+            "correct": correct,
+            "total": total,
+        }
+    )
+    records.sort(key=lambda x: x["date"])
+
+    nav = 1.0
+    peak = 1.0
+    max_dd = 0.0
+    pos_rets = []
+    neg_rets = []
+    total_hits = 0
+    total_picks = 0
+
+    for rec in records:
+        r = _safe_float(rec.get("daily_ret_pct"))
+        nav *= (1.0 + r / 100.0)
+        if nav > peak:
+            peak = nav
+        dd = (nav - peak) / peak * 100.0
+        if dd < max_dd:
+            max_dd = dd
+
+        if r > 0:
+            pos_rets.append(r)
+        elif r < 0:
+            neg_rets.append(abs(r))
+
+        total_hits += int(rec.get("correct", 0))
+        total_picks += int(rec.get("total", 0))
+
+    avg_win = (sum(pos_rets) / len(pos_rets)) if pos_rets else 0.0
+    avg_loss = (sum(neg_rets) / len(neg_rets)) if neg_rets else 0.0
+    payoff_ratio = round(avg_win / avg_loss, 2) if avg_loss > 0 else (99.0 if avg_win > 0 else 0.0)
+    cum_ret_pct = round((nav - 1.0) * 100.0, 2)
+    overall_winrate = round((total_hits / total_picks) * 100.0, 1) if total_picks > 0 else 0.0
+
+    write_json(
+        DAILY_RETURNS_FILE,
+        {
+            "updated_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"),
+            "cum_ret_pct": cum_ret_pct,
+            "max_drawdown_pct": round(max_dd, 2),
+            "payoff_ratio": payoff_ratio,
+            "overall_winrate": overall_winrate,
+            "records": records[-250:],
+        },
+    )
+
+    stats_md = (
+        f"# 累计策略绩效统计\n\n"
+        f"- **统计周期**：共 {len(records)} 个交易日（截至 {today}）\n"
+        f"- **当日等权收益**：{daily_ret:+.2f}%（命中 {correct}/{total}，胜率 {winrate}%）\n"
+        f"- **累计净值收益**：{cum_ret_pct:+.2f}%（净值 `{nav:.4f}`）\n"
+        f"- **历史总胜率**：{overall_winrate}%（{total_hits}/{total_picks}）\n"
+        f"- **日均盈亏比**：{payoff_ratio}（盈利日均 +{avg_win:.2f}% / 亏损日均 -{avg_loss:.2f}%）\n"
+        f"- **最大回撤**：{max_dd:.2f}%\n"
+    )
+    write_text(WINRATE_FILE, stats_md)
+    return stats_md
 
 
 def run_review():
@@ -910,6 +1177,17 @@ def run_review():
         )
     md_text = "\n".join(md_lines) + "\n"
 
+    # 自动进化因子权重
+    new_weights, evolve_summary = evolve_strategy_weights(today, rows_out, items)
+    weight_lines = "\n".join(f"- `{k}`: **{v}**" for k, v in new_weights.items())
+    learn_md = (
+        f"{md_text}\n"
+        f"## 策略自动进化日志\n\n"
+        f"- **结论**：{evolve_summary}\n\n"
+        f"### 次日生效因子权重\n"
+        f"{weight_lines}\n"
+    )
+
     review_payload = {
         "date": today,
         "pred_date": pred_date,
@@ -917,6 +1195,8 @@ def run_review():
         "total": total,
         "correct": correct,
         "winrate": winrate,
+        "evolve_summary": evolve_summary,
+        "weights": new_weights,
         "items": rows_out,
     }
 
@@ -926,12 +1206,12 @@ def run_review():
     write_text(rev_arch / "review.md", md_text)
     write_json(rev_arch / "review.json", review_payload)
 
-    write_text(LEARN_LATEST, md_text)
+    write_text(LEARN_LATEST, learn_md)
     learn_arch = archive_dir(LEARN_ARCHIVE, today)
-    write_text(learn_arch / "learning.md", md_text)
+    write_text(learn_arch / "learning.md", learn_md)
 
-    write_text(WINRATE_FILE, f"# 累计胜率统计\n\n最近复盘（{today}）：{correct}/{total}（{winrate}%）\n")
-    log(f"[盘后完成] {today} 复盘 {correct}/{total}（{winrate}%）")
+    update_cumulative_stats(today, rows_out, correct, total, winrate)
+    log(f"[盘后完成] {today} 复盘 {correct}/{total}（{winrate}%） | {evolve_summary}")
 
 
 def main():
