@@ -1,19 +1,19 @@
 {
   "date": "2026-12-10",
   "pred_date": "2026-12-10",
-  "updated_at": "2026-12-10 12:54:54",
+  "updated_at": "2026-12-10 13:54:20",
   "total": 5,
   "untradable_count": 0,
-  "correct": 5,
-  "winrate": 100.0,
-  "evolve_summary": "今日可成交正负对照样本不足，因子权重维持不变。",
+  "correct": 1,
+  "winrate": 20.0,
+  "evolve_summary": "自适应进化完成：amount↓(1.0→0.92), intraday_hold↑(1.0→1.06)",
   "weights": {
     "chg_zone": 1.0,
-    "amount": 1.0,
+    "amount": 0.92,
     "valuation": 1.0,
     "ma_trend": 1.0,
     "overnight_gap": 1.0,
-    "intraday_hold": 1.0,
+    "intraday_hold": 1.06,
     "vol_price": 1.0
   },
   "items": [
@@ -25,8 +25,8 @@
       "ref_price": 18.5,
       "pre_close": 18.43,
       "prev_close": 18.43,
-      "close_price": 18.58,
-      "change_pct": 0.432,
+      "close_price": 18.55,
+      "change_pct": 0.27,
       "hit": true,
       "untradable": false,
       "actual": "上涨"
@@ -39,11 +39,11 @@
       "ref_price": 316.0,
       "pre_close": 309.75,
       "prev_close": 309.75,
-      "close_price": 320.53,
-      "change_pct": 1.434,
-      "hit": true,
+      "close_price": 304.29,
+      "change_pct": -3.706,
+      "hit": false,
       "untradable": false,
-      "actual": "上涨"
+      "actual": "未涨"
     },
     {
       "pred_date": "2026-12-10",
@@ -53,11 +53,11 @@
       "ref_price": 131.2,
       "pre_close": 130.5,
       "prev_close": 130.5,
-      "close_price": 132.8,
-      "change_pct": 1.22,
-      "hit": true,
+      "close_price": 128.93,
+      "change_pct": -1.73,
+      "hit": false,
       "untradable": false,
-      "actual": "上涨"
+      "actual": "未涨"
     },
     {
       "pred_date": "2026-12-10",
@@ -67,11 +67,11 @@
       "ref_price": 33.7,
       "pre_close": 33.59,
       "prev_close": 33.59,
-      "close_price": 33.86,
-      "change_pct": 0.475,
-      "hit": true,
+      "close_price": 33.51,
+      "change_pct": -0.564,
+      "hit": false,
       "untradable": false,
-      "actual": "上涨"
+      "actual": "未涨"
     },
     {
       "pred_date": "2026-12-10",
@@ -81,11 +81,11 @@
       "ref_price": 276.59,
       "pre_close": 271.6,
       "prev_close": 271.6,
-      "close_price": 286.16,
-      "change_pct": 3.46,
-      "hit": true,
+      "close_price": 270.31,
+      "change_pct": -2.271,
+      "hit": false,
       "untradable": false,
-      "actual": "上涨"
+      "actual": "未涨"
     }
   ]
 }
