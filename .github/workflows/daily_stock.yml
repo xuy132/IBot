@@ -2,10 +2,21 @@ name: A股盘前预测与盘后复盘与策略进化
 
 on:
   schedule:
-    # 北京时间 08:30 (UTC 00:30) 盘前预测；北京时间 15:15 (UTC 07:15) 盘后复盘与策略进化
+    # 北京时间 08:30 (UTC 00:30) 盘前预测
     - cron: "30 0 * * 1-5"
-    - cron: "15 7 * * 1-5"
+    # 北京时间 15:35 (UTC 07:35) 盘后复盘与策略进化（避开15:00-15:30收盘清算延迟）
+    - cron: "35 7 * * 1-5"
   workflow_dispatch:
+    inputs:
+      run_mode:
+        description: "运行模式 (auto / pre / post)"
+        required: true
+        default: "post"
+        type: choice
+        options:
+          - auto
+          - pre
+          - post
 
 permissions:
   contents: write
@@ -29,10 +40,21 @@ jobs:
           python -m pip install --upgrade pip
           pip install openai requests akshare pandas
 
+      - name: 判定本次运行模式
+        id: mode_step
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "mode=${{ github.event.inputs.run_mode }}" >> $GITHUB_OUTPUT
+          elif [ "${{ github.event.schedule }}" = "30 0 * * 1-5" ]; then
+            echo "mode=pre" >> $GITHUB_OUTPUT
+          else
+            echo "mode=post" >> $GITHUB_OUTPUT
+          fi
+
       - name: 执行盘前预测 / 盘后复盘与策略进化
         env:
           TZ: Asia/Shanghai
-          RUN_MODE: "auto"
+          RUN_MODE: ${{ steps.mode_step.outputs.mode }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://api.groq.com/openai/v1' }}
@@ -43,6 +65,7 @@ jobs:
           MIN_AMOUNT: ${{ vars.MIN_AMOUNT || '8e7' }}
           USE_ALPHASIFT: ${{ vars.USE_ALPHASIFT || '1' }}
         run: |
+          echo "当前执行模式 RUN_MODE=$RUN_MODE"
           python stock_daily.py
 
       - name: 提交更新后的盘前预测与复盘进化数据
