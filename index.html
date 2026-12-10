@@ -188,7 +188,6 @@
   .w-track { height: 5px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
   .w-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0ea5e9, #38bdf8); }
 
-  /* 复盘摘要条（借鉴 AlphaSift 指标卡思路） */
   .rev-summary-grid {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px;
   }
@@ -208,16 +207,32 @@
     color: var(--text-3); border-bottom: 1px solid var(--line); white-space: nowrap;
   }
   td {
-    padding: 10px 10px; border-bottom: 1px solid var(--line); vertical-align: middle;
+    padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle;
   }
   tr:last-child td { border-bottom: 0; }
   tbody tr:hover td { background: rgba(56, 189, 248, 0.04); }
   .nowrap { white-space: nowrap; }
-  .code-link {
-    font-family: var(--mono); font-weight: 700; color: #7dd3fc;
-    cursor: pointer; text-decoration: none; white-space: nowrap;
+
+  /* 合并后“股票名称 + 代码”单列样式 */
+  .stock-cell {
+    display: inline-flex; flex-direction: column; gap: 1px;
+    cursor: pointer; white-space: nowrap; line-height: 1.28;
   }
-  .code-link:hover { color: #fff; text-decoration: underline; }
+  .stock-name {
+    font-weight: 700; font-size: 13px; color: #e0f2fe;
+    transition: color 0.15s ease;
+  }
+  .stock-code {
+    font-family: var(--mono); font-size: 11px; color: var(--text-3);
+    letter-spacing: 0.02em;
+  }
+  .stock-cell:hover .stock-name {
+    color: #fff; text-decoration: underline;
+  }
+  .stock-cell:hover .stock-code {
+    color: #7dd3fc;
+  }
+
   .tag {
     display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px;
     font-family: var(--mono); background: var(--surface-2); color: var(--text-2);
@@ -229,7 +244,7 @@
   .tag-miss {
     color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.12);
   }
-  .logic-cell { color: var(--text-2); font-size: 12px; max-width: 540px; }
+  .logic-cell { color: var(--text-2); font-size: 12px; max-width: 580px; }
 
   .pos { color: var(--up); font-family: var(--mono); font-weight: 700; }
   .neg { color: var(--down); font-family: var(--mono); font-weight: 700; }
@@ -382,15 +397,14 @@
   <div class="card">
     <div class="card-hd">
       <span class="card-title" id="predTitle">🚀 今日早盘上涨推荐池</span>
-      <span class="muted">点击代码或名称查看分时（蓝线+金线）与日/周/月 K 线</span>
+      <span class="muted">点击股票查看分时（蓝线+金线）与日/周/月 K 线</span>
     </div>
     <div class="tbl-wrap">
       <table>
         <thead>
           <tr>
             <th>#</th>
-            <th>代码</th>
-            <th>名称</th>
+            <th>股票</th>
             <th>来源</th>
             <th>参考价</th>
             <th>得分</th>
@@ -400,13 +414,12 @@
           </tr>
         </thead>
         <tbody id="predTbody">
-          <tr><td colspan="9" class="muted">正在加载推荐池...</td></tr>
+          <tr><td colspan="8" class="muted">正在加载推荐池...</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
-  <!-- 升级版：收盘复盘验证（摘要统计卡 + 外载当日宽基/篮子参考 + 实盘明细） -->
   <div class="card">
     <div class="card-hd">
       <span class="card-title" id="reviewTitle">🎯 收盘复盘验证</span>
@@ -438,8 +451,7 @@
       <table>
         <thead>
           <tr>
-            <th>代码</th>
-            <th>名称</th>
+            <th>股票</th>
             <th>开盘买入价</th>
             <th>收盘价</th>
             <th>实盘涨跌</th>
@@ -448,7 +460,7 @@
           </tr>
         </thead>
         <tbody id="reviewTbody">
-          <tr><td colspan="7" class="muted">暂无复盘明细</td></tr>
+          <tr><td colspan="6" class="muted">暂无复盘明细</td></tr>
         </tbody>
       </table>
     </div>
@@ -515,6 +527,31 @@ let SNAPSHOT_DATA = { today: null, review: null, stats: null };
 let LIVE_BREADTH = null;
 let LIVE_INDICES_TEXT = "";
 let VIEW_MODE = "live";
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderStockCell(code, name) {
+  const cleanCode = String(code || "").replace(/\D/g, "").padStart(6, "0");
+  const cleanName = escapeHtml(name || cleanCode);
+  return `
+    <div class="stock-cell" data-code="${cleanCode}" data-name="${cleanName}" onclick="openKlineFromEl(this)">
+      <span class="stock-name">${cleanName}</span>
+      <span class="stock-code">${cleanCode}</span>
+    </div>
+  `;
+}
+
+function openKlineFromEl(el) {
+  if (!el) return;
+  openKline(el.dataset.code || "", el.dataset.name || "");
+}
 
 function fmtTimeBJ(d = new Date()) {
   return d.toLocaleString("zh-CN", {
@@ -775,7 +812,9 @@ async function tryTencentBasketBreadth() {
 
 async function fetchLiveMarketJsonp() {
   const liveBadge = document.getElementById("liveTimeBadge");
-  liveBadge.textContent = "实时外载：同步中...";
+  if (!LIVE_INDICES_TEXT && !LIVE_BREADTH) {
+    liveBadge.textContent = "实时外载：同步中...";
+  }
 
   loadTencentQtScript(["sh000001", "sz399001", "sh000852"], 6000)
     .then(qMap => {
@@ -792,6 +831,9 @@ async function fetchLiveMarketJsonp() {
       }
       if (list.length) {
         LIVE_INDICES_TEXT = list.join(" · ");
+        if (!LIVE_BREADTH) {
+          liveBadge.textContent = `指数已同步 · ${fmtTimeBJ().slice(11)}`;
+        }
         updateMarketPanels();
       }
     }).catch(() => {});
@@ -871,22 +913,20 @@ function renderSnapshotTables() {
   const items = todayJson.items || [];
   const tbody = document.getElementById("predTbody");
   tbody.innerHTML = items.length ? items.map((it, idx) => {
-    const safeName = String(it.name || "").replace(/'/g, "\\'");
-    const rawLogic = String(it.analysis || it.trend_info || "").replace(/\n/g, " · ");
+    const rawLogic = escapeHtml(String(it.analysis || it.trend_info || "").replace(/\n/g, " · "));
     return `
       <tr>
         <td class="mono">${idx + 1}</td>
-        <td class="nowrap"><span class="code-link" onclick="openKline('${it.code}','${safeName}')">${it.code}</span></td>
-        <td class="nowrap"><span class="code-link" onclick="openKline('${it.code}','${safeName}')">${it.name}</span></td>
-        <td class="nowrap">${it.source || "量化"}</td>
+        <td>${renderStockCell(it.code, it.name)}</td>
+        <td class="nowrap">${escapeHtml(it.source || "量化")}</td>
         <td class="mono nowrap">${Number(it.price || 0).toFixed(2)}</td>
-        <td class="mono nowrap"><strong>${it.q_score ?? "--"}</strong></td>
-        <td class="nowrap"><span class="tag">${it.position || "--"}</span></td>
-        <td class="nowrap"><span class="tag">${it.confidence || "--"}</span></td>
+        <td class="mono nowrap"><strong>${escapeHtml(it.q_score ?? "--")}</strong></td>
+        <td class="nowrap"><span class="tag">${escapeHtml(it.position || "--")}</span></td>
+        <td class="nowrap"><span class="tag">${escapeHtml(it.confidence || "--")}</span></td>
         <td class="logic-cell">${rawLogic}</td>
       </tr>
     `;
-  }).join("") : `<tr><td colspan="9" class="muted">当前风控模式下暂无符合条件的标的</td></tr>`;
+  }).join("") : `<tr><td colspan="8" class="muted">当前风控模式下暂无符合条件的标的</td></tr>`;
 }
 
 function renderReviewAndStats() {
@@ -936,16 +976,14 @@ function renderReviewAndStats() {
         const cls = p >= 0 ? "pos" : "neg";
         const relCls = rel >= 0 ? "pos" : "neg";
         const isHit = Boolean(r.hit || p > 0);
-        const safeName = String(r.name || "").replace(/'/g, "\\'");
         return `
           <tr>
-            <td class="nowrap"><span class="code-link" onclick="openKline('${r.code}','${safeName}')">${r.code}</span></td>
-            <td class="nowrap">${r.name}</td>
+            <td>${renderStockCell(r.code, r.name)}</td>
             <td class="mono nowrap">${Number(r.ref_price || 0).toFixed(2)}</td>
             <td class="mono nowrap">${Number(r.close_price || 0).toFixed(2)}</td>
             <td class="${cls} nowrap">${p >= 0 ? "+" : ""}${p.toFixed(2)}%</td>
             <td class="${relCls} nowrap">${rel >= 0 ? "+" : ""}${rel.toFixed(2)}%</td>
-            <td class="nowrap"><span class="tag ${isHit ? "tag-hit" : "tag-miss"}">${r.actual || (isHit ? "命中上涨" : "未涨")}</span></td>
+            <td class="nowrap"><span class="tag ${isHit ? "tag-hit" : "tag-miss"}">${escapeHtml(r.actual || (isHit ? "命中上涨" : "未涨"))}</span></td>
           </tr>
         `;
       }).join("");
@@ -953,7 +991,7 @@ function renderReviewAndStats() {
       document.getElementById("revAvgVal").textContent = "--%";
       document.getElementById("revBestVal").textContent = "--";
       document.getElementById("revWorstSub").textContent = "最差 --";
-      rBody.innerHTML = `<tr><td colspan="7" class="muted">暂无复盘明细</td></tr>`;
+      rBody.innerHTML = `<tr><td colspan="6" class="muted">暂无复盘明细</td></tr>`;
     }
 
     if (rev.evolve_summary) {
@@ -985,7 +1023,7 @@ let curStockCode = "600031", curStockName = "三一重工", curChartMode = "intr
 
 function showChartStatusMessage(msg) {
   const svg = document.getElementById("chartSvg");
-  svg.innerHTML = `<text x="24" y="48" fill="#94a3b8" font-size="13.5" font-family="sans-serif">${msg}</text>`;
+  svg.innerHTML = `<text x="24" y="48" fill="#94a3b8" font-size="13.5" font-family="sans-serif">${escapeHtml(msg)}</text>`;
   document.getElementById("crosshairHud").textContent = msg;
 }
 
@@ -1138,9 +1176,9 @@ function renderSvgCandles(candles) {
 
   svg.innerHTML = `
     ${gridHtml}
-    <text x="${padL}" y="${H - 7}" fill="#64748b" font-size="11" font-family="monospace">${candles[0].date}</text>
-    <text x="${toX(midIdx).toFixed(1)}" y="${H - 7}" fill="#64748b" font-size="11" font-family="monospace" text-anchor="middle">${candles[midIdx].date}</text>
-    <text x="${padL + plotW}" y="${H - 7}" fill="#64748b" font-size="11" font-family="monospace" text-anchor="end">${candles[candles.length - 1].date}</text>
+    <text x="${padL}" y="${H - 7}" fill="#64748b" font-size="11" font-family="monospace">${escapeHtml(candles[0].date)}</text>
+    <text x="${toX(midIdx).toFixed(1)}" y="${H - 7}" fill="#64748b" font-size="11" font-family="monospace" text-anchor="middle">${escapeHtml(candles[midIdx].date)}</text>
+    <text x="${padL + plotW}" y="${H - 7}" fill="#64748b" font-size="11" font-family="monospace" text-anchor="end">${escapeHtml(candles[candles.length - 1].date)}</text>
     ${barsHtml}
     <g id="kCross" style="display:none">
       <line id="kV" x1="0" y1="${padT}" x2="0" y2="${volTop + volH}" stroke="rgba(226,232,240,0.38)" stroke-width="1" stroke-dasharray="3 3"/>
@@ -1151,7 +1189,7 @@ function renderSvgCandles(candles) {
   const lastBar = candles[candles.length - 1];
   const updateKHud = (b) => {
     const col = b.close >= b.open ? "#f43f5e" : "#10b981";
-    hud.innerHTML = `${b.date} · 开 ${b.open.toFixed(2)} · 高 ${b.high.toFixed(2)} · 低 ${b.low.toFixed(2)} · 收 <strong style="color:${col}">${b.close.toFixed(2)}</strong>`;
+    hud.innerHTML = `${escapeHtml(b.date)} · 开 ${b.open.toFixed(2)} · 高 ${b.high.toFixed(2)} · 低 ${b.low.toFixed(2)} · 收 <strong style="color:${col}">${b.close.toFixed(2)}</strong>`;
   };
   updateKHud(lastBar);
 
