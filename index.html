@@ -83,7 +83,6 @@
     }
     .history-select:hover, .history-select:focus { border-color: var(--accent); }
 
-    /* 顶部两栏：左侧实时市场温度与风控纪律 + 右侧完整A股微观盘面与情绪分布 */
     .row-2 { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 14px; margin-bottom: 14px; align-items: stretch; }
     @media (max-width: 960px) { .row-2 { grid-template-columns: 1fr; } }
     .regime-banner { border-left: 3px solid var(--accent); padding-left: 10px; }
@@ -96,7 +95,6 @@
       border: 1px solid var(--line); color: var(--text-2); font-family: var(--mono);
     }
 
-    /* 左侧风控纪律 + 权重 vs 小盘节奏对比条 */
     .left-subbox {
       margin-top: 12px; padding: 10px 12px; border-radius: 10px;
       background: rgba(7, 11, 20, 0.52); border: 1px solid var(--line);
@@ -397,7 +395,6 @@
     <div class="idx-item"><span class="idx-name">中证1000</span><span class="idx-val mono" id="idx_sh000852">--</span></div>
   </div>
 
-  <!-- 顶部双栏：左侧实时市场温度与风控纪律 + 右侧完整A股微观盘面与情绪分布 -->
   <div class="row-2">
     <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between">
       <div>
@@ -411,7 +408,6 @@
           <div class="muted" id="regimeDesc">正在自动拉取实时盘面涨跌生态...</div>
         </div>
 
-        <!-- 宽基强弱对比：上证指数（权重侧） vs 中证1000（中小盘/题材侧） -->
         <div class="left-subbox">
           <div class="rhythm-top">
             <span style="font-weight:600;color:var(--text-2)">宽基强弱 · 上证 vs 中证1000</span>
@@ -428,7 +424,6 @@
           </div>
         </div>
 
-        <!-- 风控执行纪律 -->
         <div class="left-subbox">
           <div style="font-weight:600;font-size:11.5px;color:var(--text-2)">风控执行纪律</div>
           <ul class="disc-list" id="disciplineList">
@@ -799,7 +794,7 @@
   let LIVE_INDICES_TEXT = "";
   let LIVE_INDICES_MAP = {};
   let LIVE_TOTAL_AMT_YI = 0;
-  let SELECTED_SENTIMENT_DATE = null; // null 表示默认今日实时；点击其他日期后切到该日归档
+  let SELECTED_SENTIMENT_DATE = null;
   let ACTIVE_STRATEGY = "ALL";
   let REVIEW_SCOPE = "DAY";
 
@@ -1006,10 +1001,10 @@
     if (t === "冰点") {
       return {
         mode: "defensive",
-        title: `❄️ ${dateStr} 冰点防守 · 涨停 ${lu} / 跌停 ${ld}`,
+        title: `❄️ ${dateStr} 冰点防守`,
         shortTag: "冰点",
         maxPos: "1.0%",
-        desc: `${dateStr} 历史情绪归档 · 冰点防守阶段`,
+        desc: `${dateStr} 历史盘面归档 · 冰点防守阶段`,
         rules: [
           "冰点防守阶段：单票仓位上限控制在 1.0% 以内，避免逆势重仓。",
           "跌破失效止损价严格执行，严禁亏损补仓或摊平。",
@@ -1020,10 +1015,10 @@
     if (t === "主升" || t === "启动") {
       return {
         mode: "offensive",
-        title: `🟢 ${dateStr} ${t}阶段 · 涨停 ${lu} / 跌停 ${ld}`,
+        title: `🟢 ${dateStr} ${t}阶段`,
         shortTag: t,
         maxPos: "2.0%",
-        desc: `${dateStr} 历史情绪归档 · ${t}活跃阶段`,
+        desc: `${dateStr} 历史盘面归档 · ${t}活跃阶段`,
         rules: [
           `${t}活跃阶段：单票仓位上限可按信号升至 2.0%，顺势留强去弱。`,
           "严格执行失效止损线，不因情绪转暖放松风控底线。",
@@ -1033,10 +1028,10 @@
     }
     return {
       mode: "neutral",
-      title: `🟡 ${dateStr} 分歧震荡 · 涨停 ${lu} / 跌停 ${ld}`,
+      title: `🟡 ${dateStr} 分歧震荡`,
       shortTag: "分歧",
       maxPos: "1.5%",
-      desc: `${dateStr} 历史情绪归档 · 分歧震荡阶段`,
+      desc: `${dateStr} 历史盘面归档 · 分歧震荡阶段`,
       rules: [
         "分歧震荡阶段：单票仓位上限控制在 1.5%，优先低吸承接稳健标的。",
         "跌破失效止损价果断执行，严禁亏损逆势补仓。",
@@ -1078,7 +1073,6 @@
     else if (shPct < 0 && zzPct < 0) rhythmLabel = "宽基承压";
     badgeEl.textContent = rhythmLabel;
 
-    // 根据上证 vs 中证1000相对强弱调整双色条比例（基准 50%/50%，偏移幅度受差值驱动）
     const shift = Math.max(-28, Math.min(28, diff * 18));
     const zzShare = Math.max(18, Math.min(82, Math.round(50 + shift)));
     const shShare = 100 - zzShare;
@@ -1157,7 +1151,6 @@
     const showLd = (isTradingHoursBJ() && LIVE_BREADTH && d.limit_down > 0) ? d.limit_down : nonStLd;
     const curTag = liveCls ? liveCls.shortTag : (micro.regime_tag || "同步中");
 
-    // 判断当前是否处于某一个历史日期的点击查看态
     const selectedHistObj = SELECTED_SENTIMENT_DATE
       ? past5.find(item => String(item.date) === SELECTED_SENTIMENT_DATE)
       : null;
@@ -1174,7 +1167,6 @@
       const hRatio = hSum > 0 ? ((hUp / hSum) * 100).toFixed(1) : "--";
       const info = tagToRegimeInfo(hTag, hDate, hLu, hLd);
 
-      banner.className = `regime-banner ${info.mode}`;
       const hMode = hSum > 0
         ? (hUp / hSum < 0.28 ? "defensive" : (hUp / hSum >= 0.6 ? "offensive" : "neutral"))
         : info.mode;
@@ -1186,12 +1178,12 @@
         : `${hIcon} ${hDate} ${info.shortTag}阶段`;
       tagsEl.innerHTML = `
         <span class="mini-pill">温度 ${escapeHtml(info.shortTag)}</span>
-        <span class="mini-pill">${hSum > 0 ? `涨${hUp} / 跌${hDown}` : `涨停 ${hLu} / 跌停 ${hLd}`}</span>
+        <span class="mini-pill">${hSum > 0 ? `涨${hUp} / 跌${hDown}` : `归档日 ${hDate}`}</span>
         <span class="mini-pill">单票上限 ${info.maxPos}</span>
       `;
       descEl.textContent = hSum > 0
-        ? `${hDate} 历史盘面归档 · 涨 ${hUp} / 平 ${hFlat} / 跌 ${hDown} · 涨停 ${hLu} / 跌停 ${hLd}`
-        : `${hDate} 历史情绪归档 · ${info.shortTag}阶段`;
+        ? `${hDate} 历史盘面归档 · 涨 ${hUp} / 平 ${hFlat} / 跌 ${hDown}`
+        : `${hDate} 历史盘面归档 · ${info.shortTag}阶段`;
       discEl.innerHTML = info.rules.map(r => `<li>${escapeHtml(r)}</li>`).join("");
       leftStatusEl.textContent = `当前：查看 ${escapeHtml(hDate)} 温度与风控`;
       backBtnEl.style.display = "inline-block";
@@ -1216,7 +1208,7 @@
       document.getElementById("mLuLdVal").innerHTML = `<span class="pos">${hLu}</span> / <span class="neg">${hLd}</span>`;
       document.getElementById("mOneWordSub").textContent = `归档日 ${hDate} 涨停/跌停`;
       document.getElementById("mSealAmtVal").textContent = `情绪 · ${hTag}`;
-      document.getElementById("mZbMaxSub").textContent = hSum > 0 ? `涨 ${hUp} · 跌 ${hDown}` : `涨停 ${hLu} · 跌停 ${hLd}`;
+      document.getElementById("mZbMaxSub").textContent = hSum > 0 ? `涨 ${hUp} · 跌 ${hDown}` : `归档情绪 ${hTag}`;
       document.getElementById("mZrAvgVal").textContent = "--%";
       document.getElementById("mZrSub").textContent = "历史归档简档";
       document.getElementById("mZrOpenVal").textContent = "--%";
@@ -1348,7 +1340,6 @@
       ladderEl.innerHTML = `<div class="muted" style="font-size:11px">暂无连板梯队明细（盘后自动同步）</div>`;
     }
 
-    // 底部 6 日情绪胶囊（前 5 日可点击切换；再次点击或点今日可回到今日）
     const pills = past5.map(h => {
       const hDate = String(h.date || "");
       const mmdd = escapeHtml(h.mmdd || hDate.slice(5));
@@ -2004,7 +1995,7 @@
 
       list.sort((a, b) => LEDGER_SORT_BY === "PNL"
         ? (b.pnlYuan - a.pnlYuan)
-        : String(b.exit_date || b.entry_date || "").localeCompare(String(a.exit_date || c.entry_date || "")));
+        : String(b.exit_date || b.entry_date || "").localeCompare(String(a.exit_date || a.entry_date || "")));
 
       const hasMore = list.length > PREVIEW_LIMIT;
       expandBtn.style.display = hasMore ? "inline-block" : "none";
