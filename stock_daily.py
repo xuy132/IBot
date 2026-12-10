@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-盘前预测今日（含大盘20日均线 + A股微观情绪双风控 + 7维量价交叉因子） + 当日复盘（可成交性过滤 + 真实开盘收益口径） + 策略因子自适应进化
+盘前预测今日（大盘20日均线 + 微观情绪联合风控 + 7维量价交叉因子）
++ 当日复盘（可成交性过滤 + 真实开盘收益口径）
++ 策略因子自适应进化
 """
 
 import json
@@ -62,13 +64,13 @@ ALPHASIFT_STRATEGY = os.getenv("ALPHASIFT_STRATEGY", "balanced_alpha").strip()
 BJ = ZoneInfo("Asia/Shanghai")
 
 DEFAULT_WEIGHTS = {
-    "chg_zone": 1.0,       # 前日涨跌幅区间承接权重
-    "amount": 1.0,         # 成交额流动性权重
-    "valuation": 1.0,      # PE/PB 估值安全垫权重
-    "ma_trend": 1.0,       # 均线多头与5日动量权重
-    "overnight_gap": 1.0,  # 隔夜跳空因子权重（今开 vs 昨收）
-    "intraday_hold": 1.0,  # 日内承接强度权重（收盘在日内振幅位置）
-    "vol_price": 1.0,      # 量比与量价配合度权重（温和放量突破 vs 高位放量滞涨）
+    "chg_zone": 1.0,
+    "amount": 1.0,
+    "valuation": 1.0,
+    "ma_trend": 1.0,
+    "overnight_gap": 1.0,
+    "intraday_hold": 1.0,
+    "vol_price": 1.0,
 }
 
 DISCLAIMER = """
@@ -139,14 +141,13 @@ def _safe_float(val, default: float = 0.0) -> float:
         return default
 
 
-# ================= 1. A股微观盘面情绪 + 大盘20日均线联合风控 =================
+# ================= 1. 微观盘面情绪 + 大盘20日均线风控 =================
 
-def analyze_market_sentiment(df: pd.DataFrame | None) -> dict:
-    """
-    零额外接口，直接基于全市场快照计算微观盘面与情绪分布
-    """
+def analyze_market_sentiment(df: pd.DataFrame | None, sampled_at: str = "") -> dict:
+    ts = sampled_at or now_bj().strftime("%Y-%m-%d %H:%M:%S")
     if df is None or len(df) == 0 or "涨跌幅" not in df.columns:
         return {
+            "sampled_at": ts,
             "total": 0,
             "up_count": 0,
             "down_count": 0,
@@ -158,12 +159,14 @@ def analyze_market_sentiment(df: pd.DataFrame | None) -> dict:
             "is_freezing": False,
             "is_overheated": False,
             "temp_label": "未知",
-            "summary": "缺少全市场快照，无法计算微观情绪。",
+            "summary": f"快照({ts})缺少全市场涨跌分布数据。",
         }
 
     valid = df[df["最新价"].apply(lambda v: _safe_float(v) > 0)].copy()
-    if len(valid) == 0:
-        valid = df.copy()
+    if "成交额" in valid.columns:
+        active = valid[valid["成交额"].apply(lambda v: _safe_float(v) > 0)]
+        if len(active) >= 1000:
+            valid = active
 
     chgs = valid["涨跌幅"].apply(_safe_float)
     total = len(chgs)
@@ -176,8 +179,8 @@ def analyze_market_sentiment(df: pd.DataFrame | None) -> dict:
     limit_down = int((chgs <= -9.8).sum())
     median_chg = round(float(chgs.median()), 2) if total > 0 else 0.0
 
-    is_freezing = (limit_down >= 25) or (up_ratio_pct < 22.0)
-    is_overheated = (limit_up >= 110) and (up_ratio_pct > 80.0)
+    is_freezing = (total >= 1000) and ((limit_down >= 25) or (up_ratio_pct < 22.0))
+    is_overheated = (total >= 1000) and ((limit_up >= 110) and (up_ratio_pct > 80.0))
 
     if is_freezing:
         temp_label = "❄️ 情绪冰点"
@@ -195,6 +198,7 @@ def analyze_market_sentiment(df: pd.DataFrame | None) -> dict:
         f"中位数{median_chg:+.2f}%，涨停{limit_up}家/跌停{limit_down}家）"
     )
     return {
+        "sampled_at": ts,
         "total": total,
         "up_count": up_count,
         "down_count": down_count,
@@ -246,14 +250,15 @@ def _fetch_index_closes(symbol: str, today_str: str) -> list[float]:
 
     if len(closes) >= 20:
         try:
-            write_json(cache_file, {"closes": closes})
+            write_json(cache_file, {"closes": closes, "updated_at": now_bj().strftime("%Y-%m-%d %H:%M:%S")})
         except Exception:
             pass
     return closes
 
 
-def assess_market_regime(today_str: str, df: pd.DataFrame | None = None) -> dict:
-    sentiment = analyze_market_sentiment(df)
+def assess_market_regime(today_str: str, df: pd.DataFrame | None = None, sampled_at: str = "") -> dict:
+    snap_ts = sampled_at or now_bj().strftime("%Y-%m-%d %H:%M:%S")
+    sentiment = analyze_market_sentiment(df, sampled_at=snap_ts)
     indices = [
         ("sh000001", "上证指数"),
         ("sh000852", "中证1000"),
@@ -280,24 +285,26 @@ def assess_market_regime(today_str: str, df: pd.DataFrame | None = None) -> dict
             status_str = "站上20日线" if is_above_20 else "跌破20日线"
             details.append(f"{label} {last_c:.1f}({status_str}{diff_20_pct:+.2f}%)")
 
-    idx_text = "；".join(details) if details else "指数均线暂缺"
+    idx_text = "；".join(details) if details else "指数均线暂缺(仅按快照情绪判定)"
 
     if (valid_count > 0 and above_ma20_count == 0) or sentiment["is_freezing"]:
         defensive_count = max(3, round(TARGET_BULLISH * 0.4))
         trigger_reason = (
             "双指数跌破20日均线"
             if (valid_count > 0 and above_ma20_count == 0)
-            else "全市场微观情绪触发冰点警报"
+            else "快照微观情绪触发冰点警报"
         )
         return {
             "mode": "defensive",
             "label": f"🔴 防御风控模式（{trigger_reason}）",
+            "snapshot_at": snap_ts,
+            "is_live": False,
             "target_count": defensive_count,
             "max_position": "2%",
             "default_position": "1%",
             "min_score": 68.0,
             "sentiment": sentiment,
-            "summary": f"{idx_text} | {sentiment['summary']}。已自动切换防御模式：选股压减至 {defensive_count} 只，单票上限 2%。",
+            "summary": f"[快照 {snap_ts}] {idx_text} | {sentiment['summary']}。压减至 {defensive_count} 只，单票上限 2%。",
         }
 
     if sentiment["is_overheated"]:
@@ -305,36 +312,42 @@ def assess_market_regime(today_str: str, df: pd.DataFrame | None = None) -> dict
         return {
             "mode": "neutral",
             "label": "🟠 过热防分歧模式（谨防高开低走）",
+            "snapshot_at": snap_ts,
+            "is_live": False,
             "target_count": cautious_count,
             "max_position": "3%",
             "default_position": "2%",
             "min_score": 63.0,
             "sentiment": sentiment,
-            "summary": f"{idx_text} | {sentiment['summary']}。情绪高潮防次日分化，选股收缩至 {cautious_count} 只。",
+            "summary": f"[快照 {snap_ts}] {idx_text} | {sentiment['summary']}。收缩至 {cautious_count} 只，单票上限 3%。",
         }
 
     if valid_count > 0 and above_ma20_count == valid_count and above_ma5_count >= 1:
         return {
             "mode": "offensive",
             "label": "🟢 进攻模式（指数多头顺风）",
+            "snapshot_at": snap_ts,
+            "is_live": False,
             "target_count": TARGET_BULLISH,
             "max_position": "5%",
             "default_position": "3%",
             "min_score": 55.0,
             "sentiment": sentiment,
-            "summary": f"{idx_text} | {sentiment['summary']}。大盘与小盘均处多头区间，正常进攻节奏。",
+            "summary": f"[快照 {snap_ts}] {idx_text} | {sentiment['summary']}。正常进攻节奏。",
         }
 
     neutral_count = max(5, round(TARGET_BULLISH * 0.65))
     return {
         "mode": "neutral",
         "label": "🟡 震荡分化模式（结构性行情）",
+        "snapshot_at": snap_ts,
+        "is_live": False,
         "target_count": neutral_count,
         "max_position": "3%",
         "default_position": "2%",
         "min_score": 62.0,
         "sentiment": sentiment,
-        "summary": f"{idx_text} | {sentiment['summary']}。大小盘出现结构性分化，选股收缩至 {neutral_count} 只。",
+        "summary": f"[快照 {snap_ts}] {idx_text} | {sentiment['summary']}。收缩至 {neutral_count} 只，单票上限 3%。",
     }
 
 
@@ -519,6 +532,7 @@ def save_spot_snapshot(df: pd.DataFrame, date_str: str | None = None):
         return
     clean_df = _normalize_df(df)
     snap_date = date_str or today_bj_str()
+    ts_str = now_bj().strftime("%Y-%m-%d %H:%M:%S")
     try:
         clean_df.to_parquet(SPOT_LATEST_PARQUET, index=False)
         clean_df.to_parquet(SPOT_CACHE, index=False)
@@ -528,7 +542,7 @@ def save_spot_snapshot(df: pd.DataFrame, date_str: str | None = None):
     try:
         payload = {
             "date": snap_date,
-            "saved_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"),
+            "saved_at": ts_str,
             "count": len(clean_df),
             "rows": clean_df.to_dict(orient="records"),
         }
@@ -537,39 +551,44 @@ def save_spot_snapshot(df: pd.DataFrame, date_str: str | None = None):
         log(f"落盘行情 JSON 失败（忽略）: {je}")
 
 
-def load_local_spot_snapshot() -> pd.DataFrame | None:
+def load_local_spot_snapshot() -> tuple[pd.DataFrame | None, str]:
+    json_data = load_json_safe(SPOT_LATEST_JSON)
+    saved_at = str((json_data or {}).get("saved_at") or "")
     if SPOT_LATEST_PARQUET.exists():
         try:
             df = pd.read_parquet(SPOT_LATEST_PARQUET)
             if df is not None and len(df) > 2000:
-                log(f"直接读取本地行情快照: {SPOT_LATEST_PARQUET}（{len(df)} 条）")
-                return _normalize_df(df)
+                if not saved_at:
+                    saved_at = datetime.fromtimestamp(SPOT_LATEST_PARQUET.stat().st_mtime, BJ).strftime("%Y-%m-%d %H:%M:%S")
+                log(f"读取本地行情快照: {SPOT_LATEST_PARQUET}（{len(df)} 条，时间 {saved_at}）")
+                return _normalize_df(df), saved_at
         except Exception as e:
             log(f"读取本地 parquet 快照失败: {e}")
 
-    data = load_json_safe(SPOT_LATEST_JSON)
-    if data:
-        rows = data.get("rows") or []
+    if json_data:
+        rows = json_data.get("rows") or []
         if len(rows) > 2000:
-            log(f"直接读取本地行情 JSON 快照: {SPOT_LATEST_JSON}（{len(rows)} 条）")
-            return _normalize_df(pd.DataFrame(rows))
+            log(f"读取本地行情 JSON 快照: {SPOT_LATEST_JSON}（{len(rows)} 条，时间 {saved_at}）")
+            return _normalize_df(pd.DataFrame(rows)), saved_at
 
     if SPOT_CACHE.exists():
         try:
             df = pd.read_parquet(SPOT_CACHE)
             if df is not None and len(df) > 2000:
-                log(f"读取缓存行情: {SPOT_CACHE}（{len(df)} 条）")
-                return _normalize_df(df)
+                if not saved_at:
+                    saved_at = datetime.fromtimestamp(SPOT_CACHE.stat().st_mtime, BJ).strftime("%Y-%m-%d %H:%M:%S")
+                log(f"读取缓存行情: {SPOT_CACHE}（{len(df)} 条，时间 {saved_at}）")
+                return _normalize_df(df), saved_at
         except Exception:
             pass
-    return None
+    return None, ""
 
 
-def get_spot_df(prefer_local: bool = False, save_after_fetch: bool = False) -> pd.DataFrame | None:
+def get_spot_df(prefer_local: bool = False, save_after_fetch: bool = False) -> tuple[pd.DataFrame | None, str]:
     if prefer_local:
-        local_df = load_local_spot_snapshot()
+        local_df, snap_ts = load_local_spot_snapshot()
         if local_df is not None:
-            return local_df
+            return local_df, snap_ts
         log("本地尚无可用行情快照，回退在线拉取...")
 
     sources = []
@@ -587,11 +606,11 @@ def get_spot_df(prefer_local: bool = False, save_after_fetch: bool = False) -> p
                 log(f"{name}行情 第{attempt + 1}次...")
                 raw_df = func()
                 if raw_df is not None and len(raw_df) > 2000:
-                    log(f"{name}原始列名: {list(raw_df.columns)}")
                     df = _normalize_df(raw_df)
                     non_zero = int((df["最新价"].apply(_safe_float) > 0).sum()) if "最新价" in df.columns else 0
                     log(f"{name}成功 {len(df)} 条（有效最新价 > 0 共 {non_zero} 条）")
                     if non_zero > 0:
+                        fetch_ts = now_bj().strftime("%Y-%m-%d %H:%M:%S")
                         if save_after_fetch:
                             save_spot_snapshot(df)
                         else:
@@ -599,7 +618,7 @@ def get_spot_df(prefer_local: bool = False, save_after_fetch: bool = False) -> p
                                 df.to_parquet(SPOT_CACHE)
                             except Exception:
                                 pass
-                        return df
+                        return df, fetch_ts
                     log(f"{name}返回数据但有效最新价为 0，尝试下一接口/重试")
             except Exception as e:
                 err = str(e)
@@ -607,12 +626,12 @@ def get_spot_df(prefer_local: bool = False, save_after_fetch: bool = False) -> p
                 log(f"{name}失败: {err}")
                 time.sleep(20 if ("限流" in err or "断开" in err) else 3 + attempt * 2)
 
-    local_df = load_local_spot_snapshot()
+    local_df, snap_ts = load_local_spot_snapshot()
     if local_df is not None:
-        return local_df
+        return local_df, snap_ts
 
     log("行情全部失败: " + " | ".join(errors))
-    return None
+    return None, ""
 
 
 def extract_row(df: pd.DataFrame | None, code: str) -> dict | None:
@@ -702,7 +721,7 @@ def try_alphasift_candidates(limit: int) -> list[dict]:
         return []
 
 
-# ================= 4. 7维动态因子打分（含真假放量与高位滞涨交叉验证） =================
+# ================= 4. 7维动态因子打分 =================
 
 def score_bullish_candidate(
     code: str,
@@ -738,9 +757,8 @@ def score_bullish_candidate(
         "vol_price": 0.0,
     }
     reasons = []
-    hard_risk_cap = None  # 风险硬封顶（触发高位派发/诱多红线时强行压出推荐池）
+    hard_risk_cap = None
 
-    # 1. 前日涨跌幅区间
     if 1.5 <= chg <= 6.0:
         penalty = 4.0 if (is_defensive and chg > 4.5) else 0.0
         raw_factors["chg_zone"] = 24.0 - abs(chg - 3.5) * 2.0 - penalty
@@ -763,7 +781,6 @@ def score_bullish_candidate(
         raw_factors["chg_zone"] = -20.0
         reasons.append(f"前日走弱{chg:+.1f}%")
 
-    # 2. 隔夜跳空因子
     if prev_c > 0 and open_p > 0:
         gap_pct = (open_p - prev_c) / prev_c * 100.0
         intraday_pct = (last_p - open_p) / open_p * 100.0 if last_p > 0 else 0.0
@@ -778,7 +795,6 @@ def score_bullish_candidate(
             raw_factors["overnight_gap"] = 9.0
             reasons.append("低开高走弱转强")
 
-    # 3. 日内承接强度（收盘价在当日振幅中的相对位置 0~1）
     close_pos = 0.5
     if high_p > low_p and last_p > 0:
         close_pos = (last_p - low_p) / (high_p - low_p)
@@ -791,12 +807,10 @@ def score_bullish_candidate(
             raw_factors["intraday_hold"] = -8.0
             reasons.append("长上影抛压")
 
-    # 极端高换手派发红线
     if turnover > 38.0:
         reasons.append(f"高换手{turnover:.0f}%分歧")
         hard_risk_cap = min(hard_risk_cap or 999.0, 42.0)
 
-    # 4. 流动性成交额
     amt_yi = amount / 1e8
     if amt_yi >= 2.0:
         raw_factors["amount"] = min(18.0, 10.0 + (amt_yi ** 0.3) * 2.5)
@@ -807,7 +821,6 @@ def score_bullish_candidate(
     else:
         raw_factors["amount"] = -15.0
 
-    # 5. 估值安全垫
     val_s = 0.0
     if 0 < pe <= 35:
         val_s += 7.0 if is_defensive else 5.0
@@ -817,7 +830,6 @@ def score_bullish_candidate(
         val_s += 3.0
     raw_factors["valuation"] = val_s
 
-    # 6. 均线多头与5日动量（提前计算 chg_5d 供量价位置交叉验证使用）
     closes: list[float] = []
     cache_file = HIST_CACHE_DIR / f"{code}_{today_str}.json"
     cached = load_json_safe(cache_file)
@@ -898,34 +910,28 @@ def score_bullish_candidate(
 
     raw_factors["ma_trend"] = round(ma_s, 2)
 
-    # 7. 量比与“放量滞涨/派发”交叉验证（奖励温和放量光头阳线，过滤高位巨量滞涨）
     vp_s = 0.0
     if vol_ratio > 0:
-        # 情况 A：温和放量（1.3 ~ 3.2）+ 有效涨幅（1.5% ~ 7.0%）+ 收盘在日内振幅上沿（光头阳线承接）
         if 1.3 <= vol_ratio <= 3.2 and 1.5 <= chg <= 7.0 and close_pos >= 0.75:
             vp_s += 10.0
             if chg_5d <= 12.0:
-                vp_s += 4.0  # 底部/启动初期首次温和放量突破，额外奖励
+                vp_s += 4.0
                 reasons.append(f"量比{vol_ratio:.1f}温和放量突破")
             else:
                 reasons.append(f"量比{vol_ratio:.1f}量价齐升")
-        # 情况 B：放量滞涨/派发陷阱（量比 >= 3.2 放出巨量，但涨幅微弱或收盘跌入下半区）
         elif vol_ratio >= 3.2 and (chg < 1.5 or close_pos <= 0.45):
             vp_s -= 12.0
             reasons.append(f"量比{vol_ratio:.1f}放量滞涨派发")
             if chg_5d > 15.0 or vol_ratio >= 4.5:
                 hard_risk_cap = min(hard_risk_cap or 999.0, 40.0)
-        # 情况 C：高位巨量接盘风险（5日已大涨 > 18% 且量比 >= 3.5）
         elif chg_5d > 18.0 and vol_ratio >= 3.5:
             vp_s -= 14.0
             reasons.append(f"高位巨量(量比{vol_ratio:.1f})分歧")
             hard_risk_cap = min(hard_risk_cap or 999.0, 40.0)
-        # 情况 D：缩量虚涨（涨幅 > 3% 但量比 < 0.75，缺少增量资金承接）
         elif chg > 3.0 and vol_ratio < 0.75:
             vp_s -= 4.0
             reasons.append(f"量比{vol_ratio:.2f}缩量虚涨")
     else:
-        # 兼容新浪接口未提供量比字段时，使用“成交额 + 换手率 + 日内振幅位置”等效交叉验证
         if amt_yi >= 1.5 and 1.5 <= chg <= 7.0 and close_pos >= 0.78 and (turnover == 0 or 3.0 <= turnover <= 18.0):
             vp_s += 8.0
             if chg_5d <= 12.0:
@@ -967,7 +973,6 @@ def build_local_candidates(
         amt = _safe_float(r.get("成交额"))
         vr = _safe_float(r.get("量比"))
         zone_bonus = 20.0 if 1.5 <= chg <= 6.0 else (10.0 if -1.0 <= chg < 1.5 else -15.0)
-        # 初筛同步优先温和放量（量比 1.3~3.2）
         vr_bonus = 6.0 if (1.3 <= vr <= 3.2 and chg > 0) else (-6.0 if vr >= 4.0 and chg < 1.5 else 0.0)
         return zone_bonus + vr_bonus + min(25.0, ((max(amt, 0.0) / 1e8) ** 0.4) * 5.0)
 
@@ -1177,12 +1182,12 @@ def run_premarket():
     ensure_dirs()
 
     watch = load_watch_pool()
-    df = get_spot_df(prefer_local=True, save_after_fetch=False)
+    df, snap_ts = get_spot_df(prefer_local=True, save_after_fetch=False)
     today = today_bj_str()
     weights = load_strategy_weights()
     evolve_hint = (load_json_safe(WEIGHTS_FILE) or {}).get("last_summary", "")
 
-    regime = assess_market_regime(today, df)
+    regime = assess_market_regime(today, df, sampled_at=snap_ts)
     effective_target = regime["target_count"]
     min_score_threshold = regime["min_score"]
     log(f"[大盘与情绪风控] {regime['label']} -> {regime['summary']}")
@@ -1214,8 +1219,8 @@ def run_premarket():
     full_lines = [
         f"# 今日完整分析 {today}",
         "",
-        f"生成：{now_bj().strftime('%Y-%m-%d %H:%M:%S')} 北京时间",
-        f"大盘与情绪：{regime['label']}（{regime['summary']}）",
+        f"生成：{now_bj().strftime('%Y-%m-%d %H:%M:%S')} 北京时间（快照时间：{snap_ts or '未知'}）",
+        f"快照风控：{regime['label']}（{regime['summary']}）",
         "",
         DISCLAIMER,
         "",
@@ -1317,9 +1322,9 @@ def run_premarket():
     today_lines = [
         f"# 今日上涨推荐股 {today}",
         "",
-        f"共 {len(bullish_pool)} 只（当前风控目标 {effective_target} / 基础目标 {TARGET_BULLISH}）",
-        f"风控状态：{regime['label']} · 单票仓位上限：{regime['max_position']}",
-        f"盘面评估：{regime['summary']}",
+        f"共 {len(bullish_pool)} 只（快照风控目标 {effective_target} / 基础目标 {TARGET_BULLISH}）",
+        f"快照风控：{regime['label']} · 单票仓位上限：{regime['max_position']}（快照时间：{snap_ts or '未知'}）",
+        f"快照说明：{regime['summary']}",
         f"生成：{now_bj().strftime('%Y-%m-%d %H:%M:%S')} 北京时间 · 盘前",
         f"模型：{ACTIVE_MODEL or '顺势承接量化'}",
         "",
@@ -1341,6 +1346,7 @@ def run_premarket():
     today_meta = {
         "date": today,
         "updated_at": updated_str,
+        "snapshot_at": snap_ts or updated_str,
         "model": ACTIVE_MODEL or "顺势承接量化",
         "market_regime": regime,
         "count": len(bullish_pool),
@@ -1351,6 +1357,7 @@ def run_premarket():
     full_meta = {
         "date": today,
         "updated_at": updated_str,
+        "snapshot_at": snap_ts or updated_str,
         "model": ACTIVE_MODEL or "顺势承接量化",
         "market_regime": regime,
         "count": len(all_items),
@@ -1358,10 +1365,10 @@ def run_premarket():
         "items": all_items,
     }
     save_prediction_bundle(today, "\n".join(today_lines), today_meta, "\n".join(full_lines), full_meta)
-    log(f"[盘前完成] {today} 推荐 {len(bullish_pool)} 只（模式：{regime['mode']}）")
+    log(f"[盘前完成] {today} 推荐 {len(bullish_pool)} 只（快照模式：{regime['mode']}，快照时间：{snap_ts}）")
 
 
-# ================= 7. 盘后复盘（AlphaSift 实盘可成交口径 + 累计绩效） =================
+# ================= 7. 盘后复盘 =================
 
 def _load_target_prediction(today: str) -> tuple[str, dict | None]:
     today_file = PRED_LATEST / "today.json"
@@ -1463,7 +1470,7 @@ def update_cumulative_stats(today: str, rows_out: list[dict], correct: int, tota
 def run_review():
     ensure_dirs()
     today = today_bj_str()
-    df = get_spot_df(prefer_local=False, save_after_fetch=True)
+    df, _ = get_spot_df(prefer_local=False, save_after_fetch=True)
 
     pred_date, pred_data = _load_target_prediction(today)
     items = (pred_data or {}).get("items") or []
@@ -1496,11 +1503,6 @@ def run_review():
         )
 
         entry_price = open_price if open_price > 0 else pre_ref_price
-
-        log(
-            f"[复盘抽样] {code} {name} -> open={open_price}, close={close_price}, "
-            f"untradable={is_one_word_limit_up}"
-        )
 
         if is_one_word_limit_up:
             untradable_count += 1
