@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AlphaPulse · A股智能盘前多策略选股、盘后印证(持有/卖出/失效价)与 T+5 / T+10 追踪进化引擎
+AlphaPulse · A股智能盘前多策略选股、盘后印证(止盈/止损/持有)与 T+5 / T+10 追踪进化引擎
 """
 
 import os
 import json
-import time
 import math
-import random
 from datetime import datetime, timezone, timedelta
 import requests
 
@@ -23,6 +21,9 @@ STATS_FILE = os.path.join(DATA_DIR, "stats.json")
 TRACKER_FILE = os.path.join(DATA_DIR, "tracker.json")
 STRAT_STATS_FILE = os.path.join(DATA_DIR, "strategy_stats.json")
 WEIGHTS_FILE = os.path.join(DATA_DIR, "weights.json")
+
+SIM_START_DATE = "2026-12-11"
+SIM_INITIAL_CAPITAL = 100000.0
 
 DEFAULT_WEIGHTS = {
     "chg_zone": 1.00,
@@ -43,7 +44,6 @@ STRATEGIES = [
     "稳健价值",
 ]
 
-# 默认核心股票池（可扩展或由全市场接口动态补充）
 CORE_UNIVERSE = [
     ("600031", "三一重工"), ("688630", "芯碁微装"), ("688981", "中芯国际"),
     ("002050", "三花智控"), ("688200", "华峰测控"), ("600519", "贵州茅台"),
@@ -102,7 +102,6 @@ def save_json(path: str, data):
 
 
 def archive_review_history(rev_date: str, review_payload: dict):
-    """按日期归档收盘复盘快照 stock/history/review_YYYY-MM-DD.json 并更新索引"""
     ensure_dir(HISTORY_DIR)
     hist_path = os.path.join(HISTORY_DIR, f"review_{rev_date}.json")
     save_json(hist_path, review_payload)
@@ -115,7 +114,6 @@ def archive_review_history(rev_date: str, review_payload: dict):
     dates.add(rev_date)
     sorted_dates = sorted(dates, reverse=True)[:90]
     save_json(HISTORY_INDEX_FILE, {"updated_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"), "dates": sorted_dates})
-    log(f"已归档历史复盘至 {hist_path}")
 
 
 def to_prefixed(code: str) -> str:
@@ -128,7 +126,6 @@ def to_prefixed(code: str) -> str:
 
 
 def fetch_tencent_quotes(codes: list) -> dict:
-    """批量拉取腾讯实时/收盘行情"""
     res = {}
     if not codes:
         return res
@@ -143,7 +140,7 @@ def fetch_tencent_quotes(codes: list) -> dict:
                 if "~" not in line or "=" not in line:
                     continue
                 lhs, rhs = line.split("=", 1)
-                sym = lhs.replace("v_", "").strip()
+                _ = lhs
                 parts = rhs.strip().strip('";').split("~")
                 if len(parts) < 40:
                     continue
@@ -180,7 +177,6 @@ def fetch_tencent_quotes(codes: list) -> dict:
 
 
 def fetch_daily_klines(code: str, count: int = 25) -> list:
-    """获取最近 N 根日 K 线用于均线/波幅/箱体位置计算"""
     sym = to_prefixed(code)
     url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,{count},qfq"
     try:
@@ -204,8 +200,7 @@ def fetch_daily_klines(code: str, count: int = 25) -> list:
         return []
 
 
-def compute_market_regime(quotes: dict, strat_stats: dict) -> dict:
-    """结合大盘涨跌分布 + 近期策略收益动态给出风控参数"""
+def compute_market_regime(quotes: dict) -> dict:
     valid = [q for q in quotes.values() if q["price"] > 0]
     up = sum(1 for q in valid if q["chg_pct"] > 0)
     down = sum(1 for q in valid if q["chg_pct"] < 0)
@@ -230,21 +225,21 @@ def compute_market_regime(quotes: dict, strat_stats: dict) -> dict:
     if up_ratio >= 60.0 and ld <= 2:
         mode = "offensive"
         label = f"🟢 多头活跃模式 · 样本上涨 {up_ratio}%"
-        target_count = 6
-        max_pos = "2%"
-        summary = "市场承接活跃，可按多策略共振优先精选 5~6 只观察标的，严格执行单票 2% 与失效价风控。"
+        target_count = 5
+        max_pos = "1.5%"
+        summary = "市场承接活跃，精选不超过 5 只观察标的，单票严格控制在 1.5% 仓位以内，绝不亏损补仓。"
     elif up_ratio <= 35.0 or ld >= 4:
         mode = "defensive"
         label = f"🔴 防守控仓模式 · 样本上涨 {up_ratio}%"
         target_count = 3
         max_pos = "1%"
-        summary = "盘面分歧较大，收缩观察池至 3 只以内，优先侧重稳健价值与缩量回踩低吸品种。"
+        summary = "盘面分歧较大，收缩观察池至 3 只以内，优先侧重稳健价值与缩量回踩承接，严格守失效止损价。"
     else:
         mode = "neutral"
         label = f"🟡 常态均衡模式 · 样本上涨 {up_ratio}%"
         target_count = 5
         max_pos = "1.5%"
-        summary = "市场结构性轮动，聚焦多策略共振与尾盘承接稳健标的，跌破失效价果断止损。"
+        summary = "市场结构性轮动，聚焦多策略共振与承接稳健标的，动作仅执行 止盈 / 止损 / 持有。"
 
     return {
         "mode": mode,
@@ -257,10 +252,49 @@ def compute_market_regime(quotes: dict, strat_stats: dict) -> dict:
     }
 
 
+def evaluate_action_opinion(entry_price: float, cur_price: float, high_price: float, stop_price: float) -> tuple[str, float]:
+    """
+    动作意见严格三选一：'止盈' | '止损' | '持有'
+    返回 (action, ret_pct)
+    """
+    if entry_price <= 0 or cur_price <= 0:
+        return "持有", 0.0
+    ret_pct = round((cur_price - entry_price) / entry_price * 100.0, 2)
+    if cur_price < stop_price or ret_pct <= -3.5:
+        return "止损", ret_pct
+    if ret_pct >= 8.0 or (ret_pct >= 5.5 and high_price > 0 and cur_price < high_price * 0.975):
+        return "止盈", ret_pct
+    return "持有", ret_pct
+
+
+def build_window_tag(window_name: str, day_index: int, ret_pct: float, action: str) -> dict | None:
+    """
+    window_name: 'T+5'（最近5个交易日含今天）或 'T+10'（最近10个交易日含今天）
+    颜色规则：持有且正收益红、持有且负收益绿、已触发止盈/止损卖出灰；超过10个交易日返回 None
+    """
+    max_days = 5 if window_name == "T+5" else 10
+    if day_index < 1 or day_index > max_days:
+        return None
+    if action in ("止盈", "止损"):
+        return {
+            "window": window_name,
+            "days": day_index,
+            "ret_pct": round(ret_pct, 2),
+            "action": action,
+            "color": "gray",
+            "label": f"{window_name}(第{day_index}日) {ret_pct:+.2f}% · {action}",
+        }
+    return {
+        "window": window_name,
+        "days": day_index,
+        "ret_pct": round(ret_pct, 2),
+        "action": "持有",
+        "color": "red" if ret_pct >= 0 else "green",
+        "label": f"{window_name}(第{day_index}日) {ret_pct:+.2f}% · 持有",
+    }
+
+
 def score_stock_multi_strategy(q: dict, klines: list, weights: dict, strat_bias: dict) -> dict | None:
-    """
-    计算 7 维基础量化因子得分 + 6 大子策略打分 + 失效价（止损底线）
-    """
     price = q["price"]
     if price <= 0 or q["chg_pct"] >= 9.6 or q["chg_pct"] <= -9.5:
         return None
@@ -281,14 +315,13 @@ def score_stock_multi_strategy(q: dict, klines: list, weights: dict, strat_bias:
 
     closes = [k["close"] for k in klines] if klines else [price]
     vols = [k["vol"] for k in klines] if klines else [1.0]
-    ma5 = sum(closes[-5:]) / min(5, len(closes))
     ma10 = sum(closes[-10:]) / min(10, len(closes))
     ma20 = sum(closes[-20:]) / min(20, len(closes))
     high20 = max([k["high"] for k in klines[-20:]]) if len(klines) >= 5 else high_p
     low20 = min([k["low"] for k in klines[-20:]]) if len(klines) >= 5 else low_p
 
-    trend_bull = (price >= ma5 >= ma10) or (price >= ma20 and ma5 >= ma20)
-    f_ma_trend = 8.6 if trend_bull else (6.5 if price >= ma20 else 4.5)
+    trend_bull = (price >= ma10) or (price >= ma20)
+    f_ma_trend = 8.6 if trend_bull else 4.8
 
     gap_pct = ((open_p - prev_c) / prev_c * 100) if prev_c > 0 else 0.0
     f_overnight_gap = 8.4 if -1.2 <= gap_pct <= 1.8 else (6.3 if gap_pct < -1.2 else 5.0)
@@ -326,29 +359,21 @@ def score_stock_multi_strategy(q: dict, klines: list, weights: dict, strat_bias:
 
     matched_strategies = [k for k, v in sorted(s_scores.items(), key=lambda x: x[1], reverse=True) if v >= 69.5]
     if not matched_strategies:
-        top_s = max(s_scores.items(), key=lambda x: x[1])[0]
-        matched_strategies = [top_s]
+        matched_strategies = [max(s_scores.items(), key=lambda x: x[1])[0]]
 
     primary_strategy = matched_strategies[0]
     best_score = max(base_score, s_scores[primary_strategy])
 
     support_ref = min(low_p, ma10) if ma10 > 0 else low_p
-    hard_stop = round(price * 0.962, 2)
-    stop_price = round(max(hard_stop, min(price * 0.982, support_ref * 0.992)), 2)
+    hard_stop = round(price * 0.965, 2)
+    stop_price = round(max(hard_stop, min(price * 0.985, support_ref * 0.992)), 2)
 
-    features = []
-    if chg >= 0:
-        features.append(f"前日+{chg:.1f}%")
-    else:
-        features.append(f"前日回踩{chg:.1f}%")
-    if close_pos >= 0.72:
-        features.append("尾盘强承接")
-    if rel_vol >= 1.25:
-        features.append(f"量比{rel_vol:.1f}倍")
-    elif rel_vol <= 0.85:
-        features.append("缩量蓄势")
-    features.append(f"成交{amt:.1f}亿")
-    features.append(f"失效止损位{stop_price:.2f}")
+    features = [
+        f"前日{chg:+.1f}%",
+        "尾盘强承接" if close_pos >= 0.72 else ("缩量蓄势" if rel_vol <= 0.85 else f"量比{rel_vol:.1f}倍"),
+        f"成交{amt:.1f}亿",
+        f"失效止损{stop_price:.2f}",
+    ]
 
     return {
         "code": q["code"],
@@ -390,22 +415,13 @@ def optional_ai_rerank(candidates: list, regime: dict) -> tuple[list, str]:
         f"候选列表：{json.dumps(brief_rows, ensure_ascii=False)}\n"
         '严格返回 JSON 对象：{"picks":[{"code":"600031","bonus":2.5,"note":"一句话点评"}],"summary":"一句话总评"}'
     )
-
-    headers = {
-        "Authorization": f"Bearer {LLM_API_KEY}",
-        "Content-Type": "application/json",
-    }
+    headers = {"Authorization": f"Bearer {LLM_API_KEY}", "Content-Type": "application/json"}
     for model in MODEL_CANDIDATES:
         try:
             resp = requests.post(
                 f"{LLM_BASE_URL}/chat/completions",
                 headers=headers,
-                json={
-                    "model": model,
-                    "messages": [{"role": "user", "content": prompt}],
-                    "temperature": 0.2,
-                    "max_tokens": 650,
-                },
+                json={"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.2, "max_tokens": 650},
                 timeout=14,
             )
             if resp.status_code != 200:
@@ -424,11 +440,9 @@ def optional_ai_rerank(candidates: list, regime: dict) -> tuple[list, str]:
                         c["ai_note"] = str(p.get("note", "AI协同共振"))
                         c["q_score"] = round(c["q_score"] + float(p.get("bonus", 1.5)), 2)
                 candidates.sort(key=lambda x: x["q_score"], reverse=True)
-                log(f"模型可用并完成AI协同重排: {model}")
                 return candidates, f"AI协同已启用 ({model}) · {parsed.get('summary', '')}"
         except Exception as e:
             log(f"[跳过不可用模型] {model}: {e}")
-
     return candidates, "AI接口暂不可用，已平滑降级为纯6策略量化输出"
 
 
@@ -442,52 +456,113 @@ def compute_strategy_bias(strat_stats: dict) -> dict:
     return bias
 
 
-def build_t_window_tag(pos: dict) -> dict | None:
+def build_window_rows(positions: list, ref_quotes: dict, today_str: str) -> tuple[list, list, list]:
     """
-    生成 T+5 / T+10 标签（正收益红、亏损绿、卖出灰、超过10个交易日返回 None 不显示）
+    返回：
+    - active_positions: 仍处于 '持有' 状态且在最近 10 个交易日内的持仓（不重复加仓）
+    - closed_positions: 已触发 '止盈' 或 '止损' 的清仓记录（仅保留 2026-12-11 起算）
+    - t10_window_rows: 最近 10 个交易日（含今天）内标的（附带 t5_tag 与 t10_tag）
     """
-    td = int(pos.get("trading_days", 0))
-    if td <= 0 or td > 10:
-        return None
-    window = "T+5" if td <= 5 else "T+10"
-    ret_pct = round(float(pos.get("cum_ret_pct", 0.0)), 2)
-    status = pos.get("status", "hold")
+    active_positions = []
+    closed_positions = []
+    t10_window_rows = []
 
-    if status in ("sold", "expired") or td == 10:
-        reason = pos.get("exit_reason") or ("满10日到期结清" if td == 10 else "触发卖出")
-        return {
-            "window": window,
-            "days": td,
-            "ret_pct": ret_pct,
-            "color": "gray",
-            "action": "已卖出",
-            "label": f"{window}(第{td}日) {ret_pct:+.2f}% · {reason}",
+    # 收集最近 10 个交易日日期序列（降序，最新在最前）
+    all_dates = sorted({
+        str(p.get("entry_date") or "")[:10]
+        for p in positions
+        if p.get("entry_date")
+    } | {today_str}, reverse=True)[:10]
+    date_rank = {dt: idx + 1 for idx, dt in enumerate(all_dates)}  # 今天为第 1 天，往前推 1..10
+
+    for p in positions:
+        code = str(p.get("code", "")).zfill(6)
+        entry_date = str(p.get("entry_date") or today_str)[:10]
+        if entry_date not in date_rank:
+            continue  # 超过最近 10 个交易日不再显示
+
+        day_idx = date_rank[entry_date]
+        entry_p = float(p.get("entry_price") or p.get("price") or 0.0)
+        q = ref_quotes.get(code)
+        cur_p = float(q["price"]) if (q and q["price"] > 0) else float(p.get("last_price") or p.get("close_price") or entry_p)
+        high_p = float(q["high"]) if (q and q["high"] > 0) else max(cur_p, float(p.get("high_price") or cur_p))
+        stop_p = float(p.get("stop_price") or round(entry_p * 0.965, 2))
+
+        prev_action = p.get("action")
+        if prev_action in ("止盈", "止损"):
+            action = prev_action
+            ret_pct = float(p.get("realized_ret_pct", p.get("cum_ret_pct", 0.0)))
+        else:
+            action, ret_pct = evaluate_action_opinion(entry_p, cur_p, high_p, stop_p)
+            if action == "持有" and ret_pct >= 4.0:
+                stop_p = round(max(stop_p, entry_p * 1.002), 2)
+
+        p["last_price"] = round(cur_p, 2)
+        p["high_price"] = round(high_p, 2)
+        p["stop_price"] = round(stop_p, 2)
+        p["cum_ret_pct"] = round(ret_pct, 2)
+        p["action"] = action
+        p["status"] = "hold" if action == "持有" else "closed"
+        if action in ("止盈", "止损") and not p.get("exit_date"):
+            p["exit_date"] = today_str
+            p["exit_price"] = round(cur_p, 2)
+            p["realized_ret_pct"] = round(ret_pct, 2)
+
+        t5_tag = build_window_tag("T+5", day_idx, ret_pct, action) if day_idx <= 5 else None
+        t10_tag = build_window_tag("T+10", day_idx, ret_pct, action)
+
+        row_obj = {
+            **p,
+            "code": code,
+            "entry_date": entry_date,
+            "entry_price": round(entry_p, 2),
+            "close_price": round(cur_p, 2),
+            "stop_price": round(stop_p, 2),
+            "change_pct": round(ret_pct, 2),
+            "action": action,
+            "t5_tag": t5_tag,
+            "t10_tag": t10_tag,
+            "t_tag": t5_tag or t10_tag,
         }
+        t10_window_rows.append(row_obj)
 
-    color = "red" if ret_pct >= 0 else "green"
-    return {
-        "window": window,
-        "days": td,
-        "ret_pct": ret_pct,
-        "color": color,
-        "action": "继续持有",
-        "label": f"{window}(第{td}日) {ret_pct:+.2f}% · 继续持有",
-    }
+        if entry_date >= SIM_START_DATE:
+            if action == "持有":
+                active_positions.append(row_obj)
+            else:
+                closed_positions.append(row_obj)
+
+    return active_positions, closed_positions, t10_window_rows
 
 
 def run_premarket():
-    log("开始执行盘前多策略选股与 T+5 / T+10 状态同步...")
+    log("开始执行盘前多策略选股（不重复加仓已持有标的，严禁亏损补仓）...")
     weights = load_json(WEIGHTS_FILE, DEFAULT_WEIGHTS.copy())
     strat_stats = load_json(STRAT_STATS_FILE, {"strategies": {}, "history": []})
     tracker = load_json(TRACKER_FILE, {"positions": []})
 
     codes = [c for c, _ in CORE_UNIVERSE]
     quotes = fetch_tencent_quotes(codes)
-    regime = compute_market_regime(quotes, strat_stats)
+    regime = compute_market_regime(quotes)
     strat_bias = compute_strategy_bias(strat_stats)
+
+    today_str = now_bj().strftime("%Y-%m-%d")
+    active_pos, closed_pos, t10_rows = build_window_rows(tracker.get("positions", []), quotes, today_str)
+    tracker["positions"] = t10_rows
+    save_json(TRACKER_FILE, tracker)
+
+    # 已经在“持有”状态的股票早盘不再重复建仓/加仓；近期刚“止损/止盈”的也不重复推新买盘
+    held_codes = {p["code"] for p in active_pos}
+    recently_exited_codes = {p["code"] for p in closed_pos}
+
+    t_tag_map = {}
+    for r in t10_rows:
+        t_tag_map[r["code"]] = r.get("t5_tag") or r.get("t10_tag")
 
     candidates = []
     for code, name in CORE_UNIVERSE:
+        if code in held_codes or code in recently_exited_codes:
+            continue
         q = quotes.get(code)
         if not q:
             continue
@@ -499,16 +574,7 @@ def run_premarket():
     candidates.sort(key=lambda x: x["q_score"], reverse=True)
     candidates, ai_status = optional_ai_rerank(candidates, regime)
 
-    target_cnt = regime["target_count"]
-    selected = candidates[:target_cnt]
-
-    active_tags_map = {}
-    for pos in tracker.get("positions", []):
-        td = int(pos.get("trading_days", 0))
-        if td > 10:
-            continue
-        active_tags_map[pos["code"]] = build_t_window_tag(pos)
-
+    selected = candidates[:regime["target_count"]]
     items = []
     for idx, it in enumerate(selected):
         conf = "高" if it["q_score"] >= 75.5 or len(it["strategies"]) >= 3 else ("中" if it["q_score"] >= 70.0 else "观察")
@@ -516,7 +582,7 @@ def run_premarket():
         ai_part = f" · 【AI协同】{it['ai_note']}" if it["ai_tag"] and it["ai_note"] else ""
         logic = (
             f"【策略共振】{' + '.join(it['strategies'])}（主：{it['strategy']}） · "
-            f"【止损失效价】{it['stop_price']:.2f}（跌破不再持有） · "
+            f"【失效止损价】{it['stop_price']:.2f} · "
             f"【量化特征】{it['features_text']}{ai_part}"
         )
         items.append({
@@ -534,11 +600,10 @@ def run_premarket():
             "position": pos_str,
             "confidence": conf,
             "factor_scores": it["factor_scores"],
-            "t_tag": active_tags_map.get(it["code"]),
+            "t_tag": t_tag_map.get(it["code"]),
             "analysis": logic,
         })
 
-    today_str = now_bj().strftime("%Y-%m-%d")
     today_payload = {
         "date": today_str,
         "snapshot_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"),
@@ -551,11 +616,11 @@ def run_premarket():
         },
     }
     save_json(TODAY_FILE, today_payload)
-    log(f"盘前选股完成：共 {len(items)} 只入选，写入 {TODAY_FILE}")
+    log(f"盘前选股完成：共 {len(items)} 只新候选入选，写入 {TODAY_FILE}")
 
 
 def run_review():
-    log("开始执行收盘复盘验证、持有/卖出判决、T+5/T+10 跟踪更新与分策略收益结算...")
+    log("开始执行收盘复盘验证、动作意见(止盈/止损/持有)、T+5/T+10 双窗口更新与 10万模拟账本结算...")
     today_data = load_json(TODAY_FILE, {})
     weights = load_json(WEIGHTS_FILE, DEFAULT_WEIGHTS.copy())
     stats = load_json(STATS_FILE, {"cum_ret_pct": 0.0, "overall_winrate": 0.0, "payoff_ratio": 0.0, "max_drawdown_pct": 0.0, "records": []})
@@ -566,8 +631,17 @@ def run_review():
     pred_date = today_data.get("date", rev_date)
     pred_items = today_data.get("items", [])
 
-    track_codes = {p["code"] for p in tracker.get("positions", []) if int(p.get("trading_days", 0)) < 10 and p.get("status") == "hold"}
-    all_codes = list({it["code"] for it in pred_items} | track_codes)
+    existing_positions = tracker.get("positions", [])
+    held_map = {
+        str(p.get("code")).zfill(6): p
+        for p in existing_positions
+        if p.get("status") == "hold" and p.get("action") == "持有"
+    }
+
+    all_codes = list(
+        {str(it["code"]).zfill(6) for it in pred_items}
+        | {str(p["code"]).zfill(6) for p in existing_positions}
+    )
     quotes = fetch_tencent_quotes(all_codes)
 
     review_items = []
@@ -575,109 +649,86 @@ def run_review():
     hit_cnt = 0
 
     for it in pred_items:
-        code = it["code"]
+        code = str(it["code"]).zfill(6)
         q = quotes.get(code)
         if not q or q["price"] <= 0:
             continue
-        buy_p = float(q["open"] if q["open"] > 0 else it["price"])
+
+        # 建仓价优先取当日开盘价 open；已持有标的默认不重复加仓
+        already_held = code in held_map
+        buy_p = float(held_map[code]["entry_price"]) if already_held else float(q["open"] if q["open"] > 0 else it["price"])
         close_p = float(q["price"])
-        stop_p = float(it.get("stop_price") or round(buy_p * 0.962, 2))
-        chg_pct = round((close_p - buy_p) / buy_p * 100, 2) if buy_p > 0 else 0.0
-        day_rets.append(chg_pct)
-        is_hit = chg_pct > 0
+        high_p = float(q["high"] if q["high"] > 0 else close_p)
+        stop_p = float(held_map[code]["stop_price"]) if already_held else float(it.get("stop_price") or round(buy_p * 0.965, 2))
+
+        action, ret_pct = evaluate_action_opinion(buy_p, close_p, high_p, stop_p)
+        if action == "持有" and ret_pct >= 4.0:
+            stop_p = round(max(stop_p, buy_p * 1.002), 2)
+
+        intraday_chg = round((close_p - (q["open"] if q["open"] > 0 else buy_p)) / (q["open"] if q["open"] > 0 else buy_p) * 100, 2)
+        day_rets.append(intraday_chg)
+        is_hit = intraday_chg > 0
         if is_hit:
             hit_cnt += 1
 
-        if close_p < stop_p or chg_pct <= -3.5:
-            action = "触发卖出"
-            advice = f"收盘 {close_p:.2f} 跌破失效价 {stop_p:.2f}，次日果断止损卖出"
-            status_code = "sold"
-        elif chg_pct >= 5.5 and close_p < (q["high"] * 0.975):
-            action = "逢高卖出"
-            advice = f"冲高回落锁利，落袋为安（失效底线 {stop_p:.2f}）"
-            status_code = "sold"
-        else:
-            action = "继续持有"
-            new_stop = round(max(stop_p, buy_p * 1.002), 2) if chg_pct >= 4.0 else stop_p
-            advice = f"收于失效价 {new_stop:.2f} 上方，继续持有观察（跌破 {new_stop:.2f} 卖出）"
-            status_code = "hold"
-            stop_p = new_stop
+        advice_map = {
+            "止盈": f"达到止盈/冲高回落条件（当前 {ret_pct:+.2f}%），建议止盈锁利",
+            "止损": f"触及失效止损价 {stop_p:.2f} 或回撤超线（当前 {ret_pct:+.2f}%），建议止损离场",
+            "持有": f"未破失效止损价 {stop_p:.2f}（当前 {ret_pct:+.2f}%），继续持有观察",
+        }
 
         review_items.append({
             "code": code,
             "name": it["name"],
+            "entry_date": held_map[code]["entry_date"] if already_held else pred_date,
             "strategy": it.get("strategy", "顺势承接"),
             "strategies": it.get("strategies", [it.get("strategy", "顺势承接")]),
             "ai_tag": bool(it.get("ai_tag")),
             "ref_price": round(buy_p, 2),
             "close_price": round(close_p, 2),
-            "stop_price": stop_p,
-            "change_pct": chg_pct,
+            "stop_price": round(stop_p, 2),
+            "change_pct": intraday_chg,
+            "cum_ret_pct": round(ret_pct, 2),
             "hit": is_hit,
             "action": action,
-            "advice": advice,
-            "actual": f"{action} · {'命中上涨' if is_hit else '未涨'}",
+            "advice": advice_map[action],
+            "actual": f"{action} · {'上涨' if is_hit else '回调'}",
         })
 
-        existing = next((p for p in tracker["positions"] if p["code"] == code and p.get("entry_date") == pred_date), None)
-        if not existing:
-            tracker["positions"].append({
+        if not already_held:
+            existing_positions.append({
                 "code": code,
                 "name": it["name"],
                 "entry_date": pred_date,
                 "entry_price": round(buy_p, 2),
                 "last_price": round(close_p, 2),
-                "stop_price": stop_p,
-                "cum_ret_pct": chg_pct,
-                "trading_days": 1,
-                "status": status_code,
-                "exit_reason": advice if status_code == "sold" else "",
+                "high_price": round(high_p, 2),
+                "stop_price": round(stop_p, 2),
+                "cum_ret_pct": round(ret_pct, 2),
+                "action": action,
+                "status": "hold" if action == "持有" else "closed",
+                "exit_date": "" if action == "持有" else rev_date,
+                "exit_price": 0.0 if action == "持有" else round(close_p, 2),
+                "realized_ret_pct": 0.0 if action == "持有" else round(ret_pct, 2),
                 "strategy": it.get("strategy", "顺势承接"),
                 "strategies": it.get("strategies", [it.get("strategy", "顺势承接")]),
                 "ai_tag": bool(it.get("ai_tag")),
             })
 
-    active_t_rows = []
-    for pos in tracker.get("positions", []):
-        if pos.get("entry_date") == pred_date:
-            tag = build_t_window_tag(pos)
-            if tag:
-                active_t_rows.append({**pos, "t_tag": tag})
-            continue
-
-        td = int(pos.get("trading_days", 1))
-        if td >= 10:
-            continue
-
-        if pos.get("status") == "hold":
-            q = quotes.get(pos["code"])
-            cur_p = float(q["price"]) if (q and q["price"] > 0) else float(pos.get("last_price", pos["entry_price"]))
-            entry_p = float(pos["entry_price"])
-            stop_p = float(pos["stop_price"])
-            cum_pct = round((cur_p - entry_p) / entry_p * 100, 2) if entry_p > 0 else 0.0
-            td += 1
-            pos["trading_days"] = td
-            pos["last_price"] = round(cur_p, 2)
-            pos["cum_ret_pct"] = cum_pct
-
-            if cum_pct >= 5.0:
-                stop_p = round(max(stop_p, entry_p * 1.003), 2)
-                pos["stop_price"] = stop_p
-
-            if cur_p < stop_p:
-                pos["status"] = "sold"
-                pos["exit_reason"] = f"跌破失效价{stop_p:.2f}卖出"
-            elif td >= 10:
-                pos["status"] = "expired"
-                pos["exit_reason"] = "满10日到期结清"
-
-        tag = build_t_window_tag(pos)
-        if tag:
-            active_t_rows.append({**pos, "t_tag": tag})
-
-    tracker["positions"] = [p for p in tracker["positions"] if int(p.get("trading_days", 0)) <= 15]
+    active_positions, closed_positions, t10_rows = build_window_rows(existing_positions, quotes, rev_date)
+    tracker["positions"] = t10_rows
     save_json(TRACKER_FILE, tracker)
 
+    t5_rows = [r for r in t10_rows if r.get("t5_tag") is not None]
+    for r in review_items:
+        match = next((x for x in t10_rows if x["code"] == r["code"]), None)
+        if match:
+            r["t5_tag"] = match.get("t5_tag")
+            r["t10_tag"] = match.get("t10_tag")
+            r["t_tag"] = match.get("t5_tag") or match.get("t10_tag")
+            r["action"] = match.get("action", r["action"])
+
+    # 更新分策略累计收益统计
     strat_map = strat_stats.setdefault("strategies", {})
     for s in STRATEGIES:
         strat_map.setdefault(s, {"trades": 0, "wins": 0, "cum_ret_pct": 0.0, "series": []})
@@ -705,9 +756,9 @@ def run_review():
         else:
             series.append({"date": rev_date, "cum_ret_pct": rec["cum_ret_pct"]})
         rec["series"] = series[-30:]
-
     save_json(STRAT_STATS_FILE, strat_stats)
 
+    # 更新组合绩效净值
     avg_day_ret = round(sum(day_rets) / len(day_rets), 2) if day_rets else 0.0
     winrate = round(hit_cnt / len(review_items) * 100, 1) if review_items else 0.0
 
@@ -764,11 +815,14 @@ def run_review():
         "avg_ret_pct": avg_day_ret,
         "evolve_summary": f"自适应进化完成：{', '.join(evolve_notes) if evolve_notes else '参数稳健保持'}",
         "items": review_items,
-        "t_window_tracker": active_t_rows,
+        "t5_window": t5_rows,
+        "t10_window": t10_rows,
+        "active_positions": active_positions,
+        "closed_positions": closed_positions,
     }
     save_json(REVIEW_FILE, review_payload)
     archive_review_history(rev_date, review_payload)
-    log(f"收盘复盘完成：均幅 {avg_day_ret:+.2f}%，胜率 {winrate:.1f}%，活跃 T+5/T+10 跟踪 {len(active_t_rows)} 条")
+    log(f"收盘复盘完成：均幅 {avg_day_ret:+.2f}%，胜率 {winrate:.1f}%，T+5 {len(t5_rows)} 只 / T+10 {len(t10_rows)} 只")
 
 
 if __name__ == "__main__":
