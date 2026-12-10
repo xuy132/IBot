@@ -42,7 +42,7 @@
       gap: 12px;
       padding-bottom: 16px;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     .topbar h1 {
       margin: 0;
@@ -66,6 +66,116 @@
       padding: 3px 10px;
       border-radius: 999px;
       font-size: 0.78rem;
+    }
+
+    /* ================= 新增：大盘风控与微观情绪可视化横幅 ================= */
+    .regime-banner {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 860px) {
+      .regime-banner { grid-template-columns: 1fr; }
+    }
+
+    .regime-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .regime-card.mode-offensive {
+      border-left-color: #10b981;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), var(--panel) 60%);
+    }
+    .regime-card.mode-neutral {
+      border-left-color: #f59e0b;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), var(--panel) 60%);
+    }
+    .regime-card.mode-defensive {
+      border-left-color: #ef4444;
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.11), var(--panel) 60%);
+    }
+
+    .regime-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .regime-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .regime-quota {
+      font-size: 0.78rem;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+    .regime-desc {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    /* 涨跌分布进度条与温度计 */
+    .sentiment-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dist-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .dist-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .dist-bar {
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: var(--card);
+    }
+    .dist-up { background: var(--up); transition: width 0.4s ease; }
+    .dist-flat { background: #64748b; transition: width 0.4s ease; }
+    .dist-down { background: var(--down); transition: width 0.4s ease; }
+
+    .thermo-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+    .thermo-chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 6px;
+      color: #cbd5e1;
     }
 
     /* 通用区块 */
@@ -256,7 +366,6 @@
     .text-up { color: var(--up); }
     .text-down { color: var(--down); }
 
-    /* 分析理由折叠展开 */
     .reason-cell {
       max-width: 340px;
       white-space: normal;
@@ -346,12 +455,53 @@
       </div>
     </header>
 
+    <!-- 顶部可视化横幅：大盘20日均线风控 + 全市场微观情绪温度计 -->
+    <section class="regime-banner">
+      <!-- 左侧：大盘风控模式 -->
+      <div id="regime-card" class="regime-card mode-neutral">
+        <div class="regime-top">
+          <div id="regime-label" class="regime-title">🟡 正在评估大盘与情绪风控状态...</div>
+          <span id="regime-quota" class="regime-quota">仓位上限：--</span>
+        </div>
+        <div id="regime-summary" class="regime-desc">
+          正在读取上证指数、中证1000 20日均线及全市场微观情绪指标...
+        </div>
+      </div>
+
+      <!-- 右侧：全市场涨跌分布与冰点温度计 -->
+      <div class="sentiment-card">
+        <div class="regime-top">
+          <div class="regime-title">🌡️ 全市场涨跌分布与情绪温度计</div>
+          <span id="sent-temp-badge" class="pill">--</span>
+        </div>
+
+        <div class="dist-bar-wrap">
+          <div class="dist-labels">
+            <span id="sent-up-txt" class="text-up">上涨 -- (--%)</span>
+            <span id="sent-flat-txt" style="color:#94a3b8;">平盘 --</span>
+            <span id="sent-down-txt" class="text-down">下跌 -- (--%)</span>
+          </div>
+          <div class="dist-bar">
+            <div id="bar-up" class="dist-up" style="width: 48%;"></div>
+            <div id="bar-flat" class="dist-flat" style="width: 4%;"></div>
+            <div id="bar-down" class="dist-down" style="width: 48%;"></div>
+          </div>
+        </div>
+
+        <div class="thermo-metrics">
+          <span id="chip-limit-up" class="thermo-chip">涨停：-- 家</span>
+          <span id="chip-limit-down" class="thermo-chip">跌停：-- 家</span>
+          <span id="chip-median" class="thermo-chip">全市场中位数：--</span>
+        </div>
+      </div>
+    </section>
+
     <!-- 板块一：策略自适应进化与净值曲线 -->
     <section class="section-box">
       <div class="section-head">
         <div>
           <h2 class="section-title">🧬 策略自适应进化与绩效追踪</h2>
-          <div class="section-sub">盘后自动对比胜负因子表现，动态调整次日早盘选股权重</div>
+          <div class="section-sub">盘后剔除一字板不可成交股，按开盘实盘买入口径归因胜负因子并进化次日权重</div>
         </div>
         <span id="evo-badge" class="pill">基准权重模式</span>
       </div>
@@ -363,14 +513,14 @@
           <div id="kpi-nav" class="kpi-foot">最新净值: 1.0000</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">历史总胜率</div>
+          <div class="kpi-label">历史可成交胜率</div>
           <div id="kpi-winrate" class="kpi-val">--</div>
           <div id="kpi-days" class="kpi-foot">统计周期: 0 个交易日</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">日均盈亏比</div>
           <div id="kpi-payoff" class="kpi-val">--</div>
-          <div class="kpi-foot">盈利日均 / 亏损日均</div>
+          <div id="kpi-foot" class="kpi-foot">盈利日均 / 亏损日均</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">最大回撤</div>
@@ -445,9 +595,9 @@
             <tr>
               <th>代码</th>
               <th>名称</th>
-              <th>早盘参考价</th>
+              <th>开盘买入价</th>
               <th>收盘价</th>
-              <th>实际涨跌幅</th>
+              <th>实盘涨跌幅</th>
               <th>验证结果</th>
             </tr>
           </thead>
@@ -531,6 +681,48 @@
       const symbol = getPrefixedCode(currentModalCode);
       const url = `https://image.sinajs.cn/newchart/${type}/n/${symbol}.gif?_t=${Date.now()}`;
       document.getElementById("kline-img").src = url;
+    }
+
+    function renderRegimeBanner(predData) {
+      const regime = predData && predData.market_regime;
+      if (!regime) return;
+
+      const card = document.getElementById("regime-card");
+      card.className = `regime-card mode-${regime.mode || "neutral"}`;
+      document.getElementById("regime-label").textContent = regime.label || "🟡 震荡分化模式";
+      document.getElementById("regime-quota").textContent =
+        `精选上限 ${regime.target_count || "--"} 只 · 单票上限 ${regime.max_position || "3%"}`;
+      document.getElementById("regime-summary").textContent = regime.summary || "";
+
+      const sent = regime.sentiment;
+      if (!sent || !sent.total) return;
+
+      document.getElementById("sent-temp-badge").textContent = sent.temp_label || "常态震荡";
+      const total = Number(sent.total) || 1;
+      const up = Number(sent.up_count) || 0;
+      const flat = Number(sent.flat_count) || 0;
+      const down = Number(sent.down_count) || 0;
+
+      const upPct = ((up / total) * 100).toFixed(1);
+      const flatPct = ((flat / total) * 100).toFixed(1);
+      const downPct = ((down / total) * 100).toFixed(1);
+
+      document.getElementById("sent-up-txt").textContent = `上涨 ${up} (${upPct}%)`;
+      document.getElementById("sent-flat-txt").textContent = `平盘 ${flat}`;
+      document.getElementById("sent-down-txt").textContent = `下跌 ${down} (${downPct}%)`;
+
+      document.getElementById("bar-up").style.width = `${upPct}%`;
+      document.getElementById("bar-flat").style.width = `${flatPct}%`;
+      document.getElementById("bar-down").style.width = `${downPct}%`;
+
+      document.getElementById("chip-limit-up").innerHTML =
+        `涨停：<strong class="text-up">${sent.limit_up ?? 0}</strong> 家`;
+      document.getElementById("chip-limit-down").innerHTML =
+        `跌停：<strong class="text-down">${sent.limit_down ?? 0}</strong> 家`;
+      const med = Number(sent.median_chg) || 0;
+      const medCls = med >= 0 ? "text-up" : "text-down";
+      document.getElementById("chip-median").innerHTML =
+        `全市场中位数：<strong class="${medCls}">${fmtSigned(med)}</strong>`;
     }
 
     function renderWeights(weightsData) {
@@ -656,6 +848,9 @@
 
       tbody.innerHTML = predData.items.map((it, idx) => {
         const confClass = it.confidence === "高" ? "tag-up" : (it.confidence === "低" ? "tag-down" : "tag-neutral");
+        const aiTag = it.llm
+          ? `<span class="tag tag-up" style="margin-left:4px;">AI复核</span>`
+          : `<span class="tag tag-neutral" style="margin-left:4px;">规则初筛</span>`;
         const cleanSummary = (it.analysis || "")
           .replace(/【今日判断】.*?\n/g, "")
           .replace(/【是否可买】.*?\n/g, "")
@@ -667,7 +862,7 @@
             <td>${idx + 1}</td>
             <td><button class="code-btn" onclick="openKlineModal('${it.code}', '${it.name}')">${it.code}</button></td>
             <td><strong>${it.name}</strong></td>
-            <td><span class="tag tag-neutral">${it.source || "量化精选"}</span></td>
+            <td><span class="tag tag-neutral">${it.source || "量化精选"}</span>${aiTag}</td>
             <td>${Number(it.price || 0).toFixed(2)}</td>
             <td><strong>${Number(it.q_score || 0).toFixed(1)}</strong></td>
             <td>${it.position || "3%"}</td>
@@ -686,15 +881,21 @@
       }
 
       document.getElementById("rev-date-tag").textContent = revData.date || "--";
+      const untradableNote = revData.untradable_count ? ` · 剔除一字板不可买 ${revData.untradable_count} 只` : "";
       document.getElementById("rev-summary").textContent =
-        `预测日：${revData.pred_date || "--"} · 命中统计：${revData.correct}/${revData.total}（胜率 ${revData.winrate}%）`;
+        `预测日：${revData.pred_date || "--"} · 可成交命中：${revData.correct}/${revData.total}（真实胜率 ${revData.winrate}%${untradableNote}）`;
 
       tbody.innerHTML = revData.items.map(r => {
         const pct = Number(r.change_pct) || 0;
         const cls = pct > 0 ? "text-up" : (pct < 0 ? "text-down" : "");
-        const badge = r.hit
-          ? `<span class="tag tag-up">✓ 上涨命中</span>`
-          : `<span class="tag tag-down">✗ 未涨</span>`;
+        let badge = "";
+        if (r.untradable) {
+          badge = `<span class="tag tag-neutral">🚫 一字板不可买</span>`;
+        } else {
+          badge = r.hit
+            ? `<span class="tag tag-up">✓ 上涨命中</span>`
+            : `<span class="tag tag-down">✗ 未涨</span>`;
+        }
         return `
           <tr>
             <td><button class="code-btn" onclick="openKlineModal('${r.code}', '${r.name}')">${r.code}</button></td>
@@ -721,6 +922,7 @@
       const predData = predRes.status === "fulfilled" ? predRes.value : null;
       const revData = revRes.status === "fulfilled" ? revRes.value : null;
 
+      renderRegimeBanner(predData);
       renderWeights(weightsData);
       renderNavChart(returnsData);
       renderPredictions(predData);
