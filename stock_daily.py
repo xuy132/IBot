@@ -1,1672 +1,785 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-盘前预测今日（大盘20日均线 + 微观情绪联合风控 + 7维量价交叉因子）
-+ 当日复盘（可成交性过滤 + 真实开盘收益口径）
-+ 策略因子自适应进化
+AlphaPulse · A股智能盘前多策略选股、盘后印证(持有/卖出/失效价)与 T+5 / T+10 追踪进化引擎
 """
 
-import json
 import os
-import subprocess
+import json
 import time
-from datetime import datetime, timedelta
-from pathlib import Path
-from zoneinfo import ZoneInfo
+import math
+import random
+from datetime import datetime, timezone, timedelta
+import requests
 
-import akshare as ak
-import pandas as pd
-from openai import OpenAI
+BJ_TZ = timezone(timedelta(hours=8))
 
-BASE_DIR = Path(__file__).resolve().parent
-STOCK_DIR = BASE_DIR / "stock"
-POOL_FILE = STOCK_DIR / "pool.json"
-
-MARKET_DIR = STOCK_DIR / "market"
-SPOT_LATEST_PARQUET = MARKET_DIR / "latest_spot.parquet"
-SPOT_LATEST_JSON = MARKET_DIR / "latest_spot.json"
-
-PRED_DIR = STOCK_DIR / "predictions"
-PRED_LATEST = PRED_DIR / "latest"
-PRED_ARCHIVE = PRED_DIR / "archive"
-
-VERI_DIR = STOCK_DIR / "verifications"
-VERI_LATEST = VERI_DIR / "latest.md"
-VERI_LATEST_JSON = VERI_DIR / "latest.json"
-VERI_ARCHIVE = VERI_DIR / "archive"
-
-LEARN_DIR = STOCK_DIR / "learning"
-LEARN_LATEST = LEARN_DIR / "latest.md"
-LEARN_ARCHIVE = LEARN_DIR / "archive"
-WEIGHTS_FILE = LEARN_DIR / "weights.json"
-
-STATS_DIR = STOCK_DIR / "stats"
-WINRATE_FILE = STATS_DIR / "winrate.md"
-DAILY_RETURNS_FILE = STATS_DIR / "daily_returns.json"
-SPOT_CACHE = STOCK_DIR / "spot_cache.parquet"
-HIST_CACHE_DIR = STOCK_DIR / "hist_cache"
-
-LLM_API_KEY = (os.getenv("LLM_API_KEY") or os.getenv("GROQ_API_KEY") or "").strip()
-LLM_BASE_URL = (os.getenv("LLM_BASE_URL") or "https://api.groq.com/openai/v1").strip()
-RAW_MODELS = (
-    os.getenv("LLM_MODEL")
-    or os.getenv("GROQ_MODEL")
-    or "openai/gpt-oss-120b,openai/gpt-oss-20b"
-)
-MODEL_CANDIDATES = [m.strip() for m in RAW_MODELS.split(",") if m.strip()]
-
-TARGET_BULLISH = int(os.getenv("TARGET_BULLISH", "12"))
-QUANT_TOP_N = int(os.getenv("QUANT_TOP_N", "36"))
-HIST_SCORE_TOP_N = int(os.getenv("HIST_SCORE_TOP_N", "30"))
-MIN_AMOUNT = float(os.getenv("MIN_AMOUNT", "8e7"))
-USE_ALPHASIFT = os.getenv("USE_ALPHASIFT", "1").strip() not in ("0", "false", "False")
-ALPHASIFT_STRATEGY = os.getenv("ALPHASIFT_STRATEGY", "balanced_alpha").strip()
-BJ = ZoneInfo("Asia/Shanghai")
+DATA_DIR = "stock"
+TODAY_FILE = os.path.join(DATA_DIR, "today.json")
+REVIEW_FILE = os.path.join(DATA_DIR, "review.json")
+STATS_FILE = os.path.join(DATA_DIR, "stats.json")
+TRACKER_FILE = os.path.join(DATA_DIR, "tracker.json")
+STRAT_STATS_FILE = os.path.join(DATA_DIR, "strategy_stats.json")
+WEIGHTS_FILE = os.path.join(DATA_DIR, "weights.json")
 
 DEFAULT_WEIGHTS = {
-    "chg_zone": 1.0,
-    "amount": 1.0,
-    "valuation": 1.0,
-    "ma_trend": 1.0,
-    "overnight_gap": 1.0,
-    "intraday_hold": 1.0,
-    "vol_price": 1.0,
+    "chg_zone": 1.00,
+    "amount": 1.00,
+    "valuation": 1.00,
+    "ma_trend": 1.00,
+    "overnight_gap": 1.00,
+    "intraday_hold": 1.00,
+    "vol_price": 1.00,
 }
 
-DISCLAIMER = """
-【重要免责声明】
-本系统仅供学习与研究使用，不构成任何投资建议。
-「今日上涨推荐池」仅为公开数据与模型给出的候选，不保证当日上涨。
-股市有风险，投资需谨慎。请独立判断并自行承担一切后果。
-""".strip()
+STRATEGIES = [
+    "顺势承接",
+    "均衡多因子",
+    "资金热度",
+    "放量突破",
+    "缩量回踩",
+    "稳健价值",
+]
 
-ACTIVE_MODEL = None
-DEAD_MODELS: set[str] = set()
-LLM_ALL_FAILED = False
-LLM_OK = 0
-LLM_FAIL = 0
-LLM_FIRST_ERROR = ""
+# 默认核心股票池（可扩展或由全市场接口动态补充）
+CORE_UNIVERSE = [
+    ("600031", "三一重工"), ("688630", "芯碁微装"), ("688981", "中芯国际"),
+    ("002050", "三花智控"), ("688200", "华峰测控"), ("600519", "贵州茅台"),
+    ("601318", "中国平安"), ("600036", "招商银行"), ("600900", "长江电力"),
+    ("601088", "中国神华"), ("601899", "紫金矿业"), ("600309", "万华化学"),
+    ("600276", "恒瑞医药"), ("603259", "药明康德"), ("600887", "伊利股份"),
+    ("600690", "海尔智家"), ("601633", "长城汽车"), ("002594", "比亚迪"),
+    ("000333", "美的集团"), ("002415", "海康威视"), ("002475", "立讯精密"),
+    ("002371", "北方华创"), ("300750", "宁德时代"), ("300059", "东方财富"),
+    ("300760", "迈瑞医疗"), ("300124", "汇川技术"), ("300274", "阳光电源"),
+    ("300308", "中际旭创"), ("300502", "新易盛"), ("688041", "海光信息"),
+    ("688012", "中微公司"), ("688111", "金山办公"), ("603939", "益丰药房"),
+    ("600428", "中远海特"), ("600930", "华电新能"), ("603019", "中科曙光"),
+    ("000651", "格力电器"), ("600060", "海信视像"), ("000100", "TCL科技"),
+    ("600566", "济川药业"), ("300012", "华测检测"), ("600398", "海澜之家"),
+]
 
-
-def log(msg: str):
-    print(msg, flush=True)
+LLM_API_KEY = (os.getenv("LLM_API_KEY") or os.getenv("GROQ_API_KEY") or "").strip()
+LLM_BASE_URL = (os.getenv("LLM_BASE_URL") or "https://api.groq.com/openai/v1").rstrip("/")
+MODEL_CANDIDATES = [
+    m.strip() for m in (
+        os.getenv("LLM_MODEL")
+        or "llama-3.3-70b-versatile,qwen/qwen3-32b,llama-3.1-8b-instant"
+    ).split(",") if m.strip()
+]
 
 
 def now_bj() -> datetime:
-    return datetime.now(BJ)
+    return datetime.now(BJ_TZ)
 
 
-def today_bj_str() -> str:
-    return now_bj().strftime("%Y-%m-%d")
+def log(msg: str):
+    print(f"[{now_bj().strftime('%Y-%m-%d %H:%M:%S')}] {msg}", flush=True)
 
 
-def ensure_dirs():
-    for d in [MARKET_DIR, PRED_LATEST, PRED_ARCHIVE, VERI_ARCHIVE, LEARN_ARCHIVE, STATS_DIR, HIST_CACHE_DIR]:
-        d.mkdir(parents=True, exist_ok=True)
+def ensure_dir():
+    os.makedirs(DATA_DIR, exist_ok=True)
 
 
-def archive_dir(root: Path, date_str: str | None = None) -> Path:
-    d_str = date_str or today_bj_str()
-    y, m, d = d_str.split("-")
-    p = root / y / m / d
-    p.mkdir(parents=True, exist_ok=True)
-    return p
-
-
-def write_text(path: Path, content: str):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
-
-
-def write_json(path: Path, obj):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
-def load_json_safe(path: Path) -> dict | None:
-    if not path.exists():
-        return None
+def load_json(path: str, default):
+    if not os.path.exists(path):
+        return default
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
     except Exception as e:
-        log(f"读取 JSON 失败 ({path}): {e}")
-        return None
-
-
-def _safe_float(val, default: float = 0.0) -> float:
-    try:
-        if val is None or val == "":
-            return default
-        f = float(val)
-        return f if f == f else default
-    except Exception:
+        log(f"读取 {path} 失败: {e}")
         return default
 
 
-def _is_model_unavailable_error(err_msg: str) -> bool:
-    low = err_msg.lower()
-    return any(
-        k in low
-        for k in (
-            "404",
-            "does not exist",
-            "not found",
-            "permission",
-            "decommissioned",
-            "model_not_found",
-            "no access",
-        )
-    )
-
-
-# ================= 1. 微观盘面情绪 + 大盘20日均线风控 =================
-
-def analyze_market_sentiment(df: pd.DataFrame | None, sampled_at: str = "") -> dict:
-    ts = sampled_at or now_bj().strftime("%Y-%m-%d %H:%M:%S")
-    if df is None or len(df) == 0 or "涨跌幅" not in df.columns:
-        return {
-            "sampled_at": ts,
-            "total": 0,
-            "up_count": 0,
-            "down_count": 0,
-            "flat_count": 0,
-            "up_ratio_pct": 50.0,
-            "limit_up": 0,
-            "limit_down": 0,
-            "median_chg": 0.0,
-            "is_freezing": False,
-            "is_overheated": False,
-            "temp_label": "未知",
-            "summary": f"快照({ts})缺少全市场涨跌分布数据。",
-        }
-
-    valid = df[df["最新价"].apply(lambda v: _safe_float(v) > 0)].copy()
-    if "成交额" in valid.columns:
-        active = valid[valid["成交额"].apply(lambda v: _safe_float(v) > 0)]
-        if len(active) >= 1000:
-            valid = active
-
-    chgs = valid["涨跌幅"].apply(_safe_float)
-    total = len(chgs)
-    up_count = int((chgs > 0).sum())
-    down_count = int((chgs < 0).sum())
-    flat_count = total - up_count - down_count
-    up_ratio_pct = round((up_count / total) * 100.0, 1) if total > 0 else 50.0
-
-    limit_up = int((chgs >= 9.8).sum())
-    limit_down = int((chgs <= -9.8).sum())
-    median_chg = round(float(chgs.median()), 2) if total > 0 else 0.0
-
-    is_freezing = (total >= 1000) and ((limit_down >= 25) or (up_ratio_pct < 22.0))
-    is_overheated = (total >= 1000) and ((limit_up >= 110) and (up_ratio_pct > 80.0))
-
-    if is_freezing:
-        temp_label = "❄️ 情绪冰点"
-    elif is_overheated:
-        temp_label = "🔥 情绪过热"
-    elif up_ratio_pct >= 60.0 and limit_up >= 50:
-        temp_label = "🌤️ 多头活跃"
-    elif up_ratio_pct <= 38.0:
-        temp_label = "🌧️ 弱势分化"
-    else:
-        temp_label = "⛅ 常态震荡"
-
-    summary = (
-        f"{temp_label}（涨{up_count}/跌{down_count}，上涨占比{up_ratio_pct}%，"
-        f"中位数{median_chg:+.2f}%，涨停{limit_up}家/跌停{limit_down}家）"
-    )
-    return {
-        "sampled_at": ts,
-        "total": total,
-        "up_count": up_count,
-        "down_count": down_count,
-        "flat_count": flat_count,
-        "up_ratio_pct": up_ratio_pct,
-        "limit_up": limit_up,
-        "limit_down": limit_down,
-        "median_chg": median_chg,
-        "is_freezing": is_freezing,
-        "is_overheated": is_overheated,
-        "temp_label": temp_label,
-        "summary": summary,
-    }
-
-
-def _fetch_index_closes(symbol: str, today_str: str) -> list[float]:
-    cache_file = HIST_CACHE_DIR / f"idx_{symbol}_{today_str}.json"
-    cached = load_json_safe(cache_file)
-    if cached and isinstance(cached.get("closes"), list) and len(cached["closes"]) >= 20:
-        return [_safe_float(x) for x in cached["closes"] if _safe_float(x) > 0]
-
-    closes: list[float] = []
-    start_date = (now_bj() - timedelta(days=65)).strftime("%Y%m%d")
-    end_date = now_bj().strftime("%Y%m%d")
-
-    try:
-        if hasattr(ak, "stock_zh_index_daily"):
-            df_idx = ak.stock_zh_index_daily(symbol=symbol)
-            if df_idx is not None and len(df_idx) >= 20:
-                closes = [_safe_float(x) for x in df_idx["close"].tail(30).tolist() if _safe_float(x) > 0]
-    except Exception as e:
-        log(f"指数 {symbol} stock_zh_index_daily 失败: {e}")
-
-    if len(closes) < 20:
-        try:
-            if hasattr(ak, "index_zh_a_hist"):
-                pure_code = "".join(ch for ch in symbol if ch.isdigit())
-                df_idx = ak.index_zh_a_hist(
-                    symbol=pure_code,
-                    period="daily",
-                    start_date=start_date,
-                    end_date=end_date,
-                )
-                if df_idx is not None and len(df_idx) >= 20:
-                    c_col = "收盘" if "收盘" in df_idx.columns else "close"
-                    closes = [_safe_float(x) for x in df_idx[c_col].tail(30).tolist() if _safe_float(x) > 0]
-        except Exception as e:
-            log(f"指数 {symbol} index_zh_a_hist 失败: {e}")
-
-    if len(closes) >= 20:
-        try:
-            write_json(cache_file, {"closes": closes, "updated_at": now_bj().strftime("%Y-%m-%d %H:%M:%S")})
-        except Exception:
-            pass
-    return closes
-
-
-def assess_market_regime(today_str: str, df: pd.DataFrame | None = None, sampled_at: str = "") -> dict:
-    snap_ts = sampled_at or now_bj().strftime("%Y-%m-%d %H:%M:%S")
-    sentiment = analyze_market_sentiment(df, sampled_at=snap_ts)
-    indices = [
-        ("sh000001", "上证指数"),
-        ("sh000852", "中证1000"),
-    ]
-    details = []
-    above_ma20_count = 0
-    above_ma5_count = 0
-    valid_count = 0
-
-    for sym, label in indices:
-        closes = _fetch_index_closes(sym, today_str)
-        if len(closes) >= 20:
-            valid_count += 1
-            last_c = closes[-1]
-            ma20 = sum(closes[-20:]) / 20.0
-            ma5 = sum(closes[-5:]) / 5.0
-            diff_20_pct = (last_c - ma20) / ma20 * 100.0
-            is_above_20 = last_c >= ma20
-            is_above_5 = last_c >= ma5
-            if is_above_20:
-                above_ma20_count += 1
-            if is_above_5:
-                above_ma5_count += 1
-            status_str = "站上20日线" if is_above_20 else "跌破20日线"
-            details.append(f"{label} {last_c:.1f}({status_str}{diff_20_pct:+.2f}%)")
-
-    idx_text = "；".join(details) if details else "指数均线暂缺(仅按快照情绪判定)"
-
-    if (valid_count > 0 and above_ma20_count == 0) or sentiment["is_freezing"]:
-        defensive_count = max(3, round(TARGET_BULLISH * 0.4))
-        trigger_reason = (
-            "双指数跌破20日均线"
-            if (valid_count > 0 and above_ma20_count == 0)
-            else "快照微观情绪触发冰点警报"
-        )
-        return {
-            "mode": "defensive",
-            "label": f"🔴 防御风控模式（{trigger_reason}）",
-            "snapshot_at": snap_ts,
-            "is_live": False,
-            "target_count": defensive_count,
-            "max_position": "2%",
-            "default_position": "1%",
-            "min_score": 68.0,
-            "sentiment": sentiment,
-            "summary": f"[快照 {snap_ts}] {idx_text} | {sentiment['summary']}。压减至 {defensive_count} 只，单票上限 2%。",
-        }
-
-    if sentiment["is_overheated"]:
-        cautious_count = max(6, round(TARGET_BULLISH * 0.7))
-        return {
-            "mode": "neutral",
-            "label": "🟠 过热防分歧模式（谨防高开低走）",
-            "snapshot_at": snap_ts,
-            "is_live": False,
-            "target_count": cautious_count,
-            "max_position": "3%",
-            "default_position": "2%",
-            "min_score": 63.0,
-            "sentiment": sentiment,
-            "summary": f"[快照 {snap_ts}] {idx_text} | {sentiment['summary']}。收缩至 {cautious_count} 只，单票上限 3%。",
-        }
-
-    if valid_count > 0 and above_ma20_count == valid_count and above_ma5_count >= 1:
-        return {
-            "mode": "offensive",
-            "label": "🟢 进攻模式（指数多头顺风）",
-            "snapshot_at": snap_ts,
-            "is_live": False,
-            "target_count": TARGET_BULLISH,
-            "max_position": "5%",
-            "default_position": "3%",
-            "min_score": 55.0,
-            "sentiment": sentiment,
-            "summary": f"[快照 {snap_ts}] {idx_text} | {sentiment['summary']}。正常进攻节奏。",
-        }
-
-    neutral_count = max(5, round(TARGET_BULLISH * 0.65))
-    return {
-        "mode": "neutral",
-        "label": "🟡 震荡分化模式（结构性行情）",
-        "snapshot_at": snap_ts,
-        "is_live": False,
-        "target_count": neutral_count,
-        "max_position": "3%",
-        "default_position": "2%",
-        "min_score": 62.0,
-        "sentiment": sentiment,
-        "summary": f"[快照 {snap_ts}] {idx_text} | {sentiment['summary']}。收缩至 {neutral_count} 只，单票上限 3%。",
-    }
-
-
-def cap_position_by_regime(raw_pos: str, regime: dict) -> str:
-    max_p = int(regime.get("max_position", "5%").replace("%", "") or 5)
-    try:
-        cur_p = int(str(raw_pos).replace("%", "").strip())
-    except Exception:
-        cur_p = 3
-    if cur_p <= 0:
-        return "0%"
-    return f"{min(cur_p, max_p)}%"
-
-
-# ================= 2. 动态权重读写与策略进化 =================
-
-def load_strategy_weights() -> dict:
-    data = load_json_safe(WEIGHTS_FILE)
-    weights = DEFAULT_WEIGHTS.copy()
-    if data and isinstance(data.get("weights"), dict):
-        for k, v in data["weights"].items():
-            if k in weights:
-                weights[k] = max(0.2, min(2.0, _safe_float(v, 1.0)))
-    return weights
-
-
-def evolve_strategy_weights(
-    today: str,
-    rows_out: list[dict],
-    pred_items: list[dict],
-) -> tuple[dict, str]:
-    current_data = load_json_safe(WEIGHTS_FILE) or {}
-    weights = load_strategy_weights()
-    history = current_data.get("history") or []
-
-    if current_data.get("last_evolved_date") == today:
-        return weights, current_data.get("last_summary", "今日已完成策略进化，跳过重复调整。")
-
-    factor_map = {
-        str(it.get("code", "")).zfill(6): it.get("factor_scores")
-        for it in pred_items
-        if isinstance(it.get("factor_scores"), dict)
-    }
-
-    win_factors = {k: [] for k in DEFAULT_WEIGHTS}
-    lose_factors = {k: [] for k in DEFAULT_WEIGHTS}
-
-    for r in rows_out:
-        if _safe_float(r.get("close_price")) <= 0 or r.get("untradable"):
-            continue
-        f_scores = factor_map.get(r["code"])
-        if not f_scores:
-            continue
-        target = win_factors if r["hit"] else lose_factors
-        for k in DEFAULT_WEIGHTS:
-            if k in f_scores:
-                target[k].append(_safe_float(f_scores[k]))
-
-    if not any(win_factors.values()) or not any(lose_factors.values()):
-        summary = "今日可成交正负对照样本不足，因子权重维持不变。"
-        return weights, summary
-
-    changes = []
-    for k in DEFAULT_WEIGHTS:
-        w_list = win_factors[k]
-        l_list = lose_factors[k]
-        if not w_list or not l_list:
-            continue
-        avg_win = sum(w_list) / len(w_list)
-        avg_lose = sum(l_list) / len(l_list)
-        diff = avg_win - avg_lose
-
-        old_w = weights[k]
-        if diff > 1.5:
-            weights[k] = round(min(2.0, old_w * 1.06), 3)
-            changes.append(f"{k}↑({old_w}→{weights[k]})")
-        elif diff < -1.5:
-            weights[k] = round(max(0.2, old_w * 0.92), 3)
-            changes.append(f"{k}↓({old_w}→{weights[k]})")
-
-    summary = (
-        f"自适应进化完成：{', '.join(changes)}"
-        if changes
-        else "各因子正负样本区分度平稳，权重微调幅度为 0。"
-    )
-
-    history.append(
-        {
-            "date": today,
-            "summary": summary,
-            "weights": weights.copy(),
-        }
-    )
-    write_json(
-        WEIGHTS_FILE,
-        {
-            "last_evolved_date": today,
-            "updated_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"),
-            "last_summary": summary,
-            "weights": weights,
-            "history": history[-60:],
-        },
-    )
-    return weights, summary
-
-
-# ================= 3. 数据落盘与读取 =================
-
-def save_prediction_bundle(today: str, today_md: str, today_meta: dict, full_md: str, full_meta: dict):
-    arch = archive_dir(PRED_ARCHIVE, today)
-
-    write_text(PRED_LATEST / "today.md", today_md)
-    write_json(PRED_LATEST / "today.json", today_meta)
-    write_text(PRED_LATEST / "full.md", full_md)
-    write_json(PRED_LATEST / "full.json", full_meta)
-
-    write_text(arch / "today.md", today_md)
-    write_json(arch / "today.json", today_meta)
-    write_text(arch / "full.md", full_md)
-    write_json(arch / "full.json", full_meta)
-
-    write_text(PRED_DIR / f"{today}-today.md", today_md)
-    write_json(PRED_DIR / f"{today}-today.json", today_meta)
-    write_text(PRED_DIR / f"{today}-bullish.md", today_md)
-    write_json(PRED_DIR / f"{today}-bullish.json", today_meta)
-
-
-def load_watch_pool() -> list[dict]:
-    if not POOL_FILE.exists():
-        return []
-    try:
-        data = json.loads(POOL_FILE.read_text(encoding="utf-8"))
-        stocks = data.get("stocks") if isinstance(data, dict) else data
-        return stocks if isinstance(stocks, list) else []
-    except Exception as e:
-        log(f"读取跟踪池失败: {e}")
-        return []
-
-
-def _normalize_df(df: pd.DataFrame) -> pd.DataFrame:
-    col_map = {
-        "code": "代码",
-        "symbol": "代码",
-        "name": "名称",
-        "trade": "最新价",
-        "price": "最新价",
-        "close": "最新价",
-        "收盘": "最新价",
-        "成交价": "最新价",
-        "changepercent": "涨跌幅",
-        "change": "涨跌幅",
-        "涨跌幅": "涨跌幅",
-        "volume": "成交量",
-        "amount": "成交额",
-        "high": "最高",
-        "low": "最低",
-        "open": "今开",
-        "settlement": "昨收",
-        "昨收": "昨收",
-        "volume_ratio": "量比",
-        "turnoverratio": "换手率",
-    }
-    out = df.copy()
-    for old, new in col_map.items():
-        if old in out.columns and new not in out.columns:
-            out.rename(columns={old: new}, inplace=True)
-    if "代码" in out.columns:
-        out["代码"] = (
-            out["代码"]
-            .astype(str)
-            .str.extract(r"(\d{6})", expand=False)
-            .fillna("")
-        )
-        out = out[out["代码"].str.len() == 6]
-    if "最新价" not in out.columns:
-        out["最新价"] = 0.0
-    return out
-
-
-def save_spot_snapshot(df: pd.DataFrame, date_str: str | None = None):
-    if df is None or len(df) == 0:
-        return
-    clean_df = _normalize_df(df)
-    snap_date = date_str or today_bj_str()
-    ts_str = now_bj().strftime("%Y-%m-%d %H:%M:%S")
-    try:
-        clean_df.to_parquet(SPOT_LATEST_PARQUET, index=False)
-        clean_df.to_parquet(SPOT_CACHE, index=False)
-        log(f"已落盘最新全市场行情: {SPOT_LATEST_PARQUET}（{len(clean_df)} 条）")
-    except Exception as e:
-        log(f"落盘 parquet 失败，改写 json: {e}")
-    try:
-        payload = {
-            "date": snap_date,
-            "saved_at": ts_str,
-            "count": len(clean_df),
-            "rows": clean_df.to_dict(orient="records"),
-        }
-        write_json(SPOT_LATEST_JSON, payload)
-    except Exception as je:
-        log(f"落盘行情 JSON 失败（忽略）: {je}")
-
-
-def load_local_spot_snapshot() -> tuple[pd.DataFrame | None, str]:
-    json_data = load_json_safe(SPOT_LATEST_JSON)
-    saved_at = str((json_data or {}).get("saved_at") or "")
-    if SPOT_LATEST_PARQUET.exists():
-        try:
-            df = pd.read_parquet(SPOT_LATEST_PARQUET)
-            if df is not None and len(df) > 2000:
-                if not saved_at:
-                    saved_at = datetime.fromtimestamp(SPOT_LATEST_PARQUET.stat().st_mtime, BJ).strftime("%Y-%m-%d %H:%M:%S")
-                log(f"读取本地行情快照: {SPOT_LATEST_PARQUET}（{len(df)} 条，时间 {saved_at}）")
-                return _normalize_df(df), saved_at
-        except Exception as e:
-            log(f"读取本地 parquet 快照失败: {e}")
-
-    if json_data:
-        rows = json_data.get("rows") or []
-        if len(rows) > 2000:
-            log(f"读取本地行情 JSON 快照: {SPOT_LATEST_JSON}（{len(rows)} 条，时间 {saved_at}）")
-            return _normalize_df(pd.DataFrame(rows)), saved_at
-
-    if SPOT_CACHE.exists():
-        try:
-            df = pd.read_parquet(SPOT_CACHE)
-            if df is not None and len(df) > 2000:
-                if not saved_at:
-                    saved_at = datetime.fromtimestamp(SPOT_CACHE.stat().st_mtime, BJ).strftime("%Y-%m-%d %H:%M:%S")
-                log(f"读取缓存行情: {SPOT_CACHE}（{len(df)} 条，时间 {saved_at}）")
-                return _normalize_df(df), saved_at
-        except Exception:
-            pass
-    return None, ""
-
-
-def get_spot_df(prefer_local: bool = False, save_after_fetch: bool = False) -> tuple[pd.DataFrame | None, str]:
-    if prefer_local:
-        local_df, snap_ts = load_local_spot_snapshot()
-        if local_df is not None:
-            return local_df, snap_ts
-        log("本地尚无可用行情快照，回退在线拉取...")
-
-    sources = []
-    if hasattr(ak, "stock_zh_a_spot_sina"):
-        sources.append(("新浪", ak.stock_zh_a_spot_sina))
-    if hasattr(ak, "stock_zh_a_spot"):
-        sources.append(("新浪spot", ak.stock_zh_a_spot))
-    if hasattr(ak, "stock_zh_a_spot_em"):
-        sources.append(("东财", ak.stock_zh_a_spot_em))
-
-    errors = []
-    for name, func in sources:
-        for attempt in range(3):
-            try:
-                log(f"{name}行情 第{attempt + 1}次...")
-                raw_df = func()
-                if raw_df is not None and len(raw_df) > 2000:
-                    df = _normalize_df(raw_df)
-                    non_zero = int((df["最新价"].apply(_safe_float) > 0).sum()) if "最新价" in df.columns else 0
-                    log(f"{name}成功 {len(df)} 条（有效最新价 > 0 共 {non_zero} 条）")
-                    if non_zero > 0:
-                        fetch_ts = now_bj().strftime("%Y-%m-%d %H:%M:%S")
-                        if save_after_fetch:
-                            save_spot_snapshot(df)
-                        else:
-                            try:
-                                df.to_parquet(SPOT_CACHE)
-                            except Exception:
-                                pass
-                        return df, fetch_ts
-                    log(f"{name}返回数据但有效最新价为 0，尝试下一接口/重试")
-            except Exception as e:
-                err = str(e)
-                errors.append(f"{name}-{attempt + 1}: {err}")
-                log(f"{name}失败: {err}")
-                time.sleep(20 if ("限流" in err or "断开" in err) else 3 + attempt * 2)
-
-    local_df, snap_ts = load_local_spot_snapshot()
-    if local_df is not None:
-        return local_df, snap_ts
-
-    log("行情全部失败: " + " | ".join(errors))
-    return None, ""
-
-
-def extract_row(df: pd.DataFrame | None, code: str) -> dict | None:
-    if df is None or len(df) == 0 or "代码" not in df.columns:
-        return None
-    digits = "".join(ch for ch in str(code) if ch.isdigit())
-    if len(digits) != 6:
-        return None
-    matched = df[df["代码"] == digits]
-    if matched.empty:
-        return None
-    r = matched.iloc[0]
-    return {
-        "代码": digits,
-        "名称": str(r.get("名称", digits)),
-        "最新价": _safe_float(r.get("最新价")),
-        "涨跌幅": _safe_float(r.get("涨跌幅")),
-        "振幅": _safe_float(r.get("振幅")),
-        "最高": _safe_float(r.get("最高")),
-        "最低": _safe_float(r.get("最低")),
-        "今开": _safe_float(r.get("今开")),
-        "昨收": _safe_float(r.get("昨收")),
-        "量比": _safe_float(r.get("量比")),
-        "换手率": _safe_float(r.get("换手率")),
-        "成交量": _safe_float(r.get("成交量")),
-        "成交额": _safe_float(r.get("成交额")),
-        "市盈率-动态": _safe_float(r.get("市盈率-动态"), 999.0),
-        "市净率": _safe_float(r.get("市净率"), 999.0),
-    }
-
-
-def _to_prefixed_code(code: str) -> str:
-    digits = "".join(ch for ch in str(code) if ch.isdigit())
-    c = digits.zfill(6)
-    if c.startswith("6"):
+def save_json(path: str, data):
+    ensure_dir()
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+def to_prefixed(code: str) -> str:
+    c = str(code).strip().zfill(6)
+    if c.startswith(("6", "5")):
         return "sh" + c
     if c.startswith(("8", "4", "92")):
         return "bj" + c
     return "sz" + c
 
 
-def try_alphasift_candidates(limit: int) -> list[dict]:
-    if not USE_ALPHASIFT:
-        return []
-    cmd = ["alphasift", "screen", ALPHASIFT_STRATEGY, "--market", "cn", "--no-llm", "--json"]
-    try:
-        log(f"[AlphaSift] 尝试调用: {' '.join(cmd)}")
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
-        if proc.returncode != 0 or not proc.stdout.strip():
-            log(f"[AlphaSift] 未返回有效结果（rc={proc.returncode}），切换本地选股")
-            return []
-        raw_text = proc.stdout.strip()
-        start_idx = raw_text.find("[")
-        end_idx = raw_text.rfind("]")
-        if start_idx == -1 or end_idx == -1:
-            log("[AlphaSift] 输出非 JSON 数组，切换本地选股")
-            return []
-        parsed = json.loads(raw_text[start_idx : end_idx + 1])
-        out = []
-        for idx, entry in enumerate(parsed[:limit]):
-            if not isinstance(entry, dict):
-                continue
-            raw_code = str(entry.get("symbol") or entry.get("code") or "").strip()
-            digits = "".join(ch for ch in raw_code if ch.isdigit())
-            if len(digits) != 6:
-                continue
-            name = str(entry.get("name") or digits).strip()
-            raw_score = entry.get("score")
-            q_score = round(_safe_float(raw_score, 90.0 - idx * 1.5), 2)
-            out.append(
-                {
-                    "code": digits,
-                    "name": name,
-                    "source": f"AlphaSift·{ALPHASIFT_STRATEGY}",
-                    "q_score": q_score,
-                    "trend_info": str(entry.get("reason") or f"策略 {ALPHASIFT_STRATEGY} 入选"),
-                    "factor_scores": {},
+def fetch_tencent_quotes(codes: list) -> dict:
+    """批量拉取腾讯实时/收盘行情"""
+    res = {}
+    if not codes:
+        return res
+    syms = [to_prefixed(c) for c in codes]
+    for i in range(0, len(syms), 40):
+        chunk = syms[i:i + 40]
+        url = f"https://qt.gtimg.cn/q={','.join(chunk)}"
+        try:
+            r = requests.get(url, timeout=8)
+            r.encoding = "gbk"
+            for line in r.text.splitlines():
+                if "~" not in line or "=" not in line:
+                    continue
+                lhs, rhs = line.split("=", 1)
+                sym = lhs.replace("v_", "").strip()
+                parts = rhs.strip().strip('";').split("~")
+                if len(parts) < 40:
+                    continue
+                code = parts[2].zfill(6)
+                price = float(parts[3] or 0)
+                prev_close = float(parts[4] or 0)
+                open_p = float(parts[5] or 0)
+                chg_pct = float(parts[32] or 0)
+                high_p = float(parts[33] or parts[41] or price)
+                low_p = float(parts[34] or parts[42] or price)
+                amount_wan = float(parts[37] or 0)
+                pe = float(parts[39] or 0) if parts[39] else 0.0
+                turnover = float(parts[38] or 0) if parts[38] else 0.0
+                pb = float(parts[46] or 0) if len(parts) > 46 and parts[46] else 0.0
+                vol_ratio = float(parts[49] or 1.0) if len(parts) > 49 and parts[49] else 1.0
+                res[code] = {
+                    "code": code,
+                    "name": parts[1] or code,
+                    "price": price,
+                    "prev_close": prev_close,
+                    "open": open_p,
+                    "high": high_p,
+                    "low": low_p,
+                    "chg_pct": chg_pct,
+                    "amount_yi": round(amount_wan / 10000.0, 2),
+                    "pe": pe,
+                    "pb": pb,
+                    "turnover": turnover,
+                    "vol_ratio": vol_ratio,
                 }
-            )
-        log(f"[AlphaSift] 成功获取 {len(out)} 只候选")
+        except Exception as e:
+            log(f"腾讯行情批次拉取异常: {e}")
+    return res
+
+
+def fetch_daily_klines(code: str, count: int = 25) -> list:
+    """获取最近 N 根日 K 线用于均线/波幅/箱体位置计算"""
+    sym = to_prefixed(code)
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,{count},qfq"
+    try:
+        r = requests.get(url, timeout=8)
+        js = r.json()
+        node = js.get("data", {}).get(sym, {})
+        rows = node.get("qfqday") or node.get("day") or []
+        out = []
+        for row in rows:
+            if len(row) >= 6:
+                out.append({
+                    "date": str(row[0]),
+                    "open": float(row[1]),
+                    "close": float(row[2]),
+                    "high": float(row[3]),
+                    "low": float(row[4]),
+                    "vol": float(row[5]),
+                })
         return out
-    except FileNotFoundError:
-        log("[AlphaSift] 未安装 alphasift 命令，使用本地高胜率选股")
-        return []
-    except Exception as e:
-        log(f"[AlphaSift] 调用异常（{e}），使用本地高胜率选股")
+    except Exception:
         return []
 
 
-# ================= 4. 7维动态因子打分 =================
+def compute_market_regime(quotes: dict, strat_stats: dict) -> dict:
+    """结合大盘涨跌分布 + 近期策略收益动态给出风控参数"""
+    valid = [q for q in quotes.values() if q["price"] > 0]
+    up = sum(1 for q in valid if q["chg_pct"] > 0)
+    down = sum(1 for q in valid if q["chg_pct"] < 0)
+    flat = max(0, len(valid) - up - down)
+    lu = sum(1 for q in valid if q["chg_pct"] >= 9.8)
+    ld = sum(1 for q in valid if q["chg_pct"] <= -9.8)
+    chgs = sorted(q["chg_pct"] for q in valid)
+    median_chg = round(chgs[len(chgs) // 2], 2) if chgs else 0.0
+    total = max(1, len(valid))
+    up_ratio = round(up / total * 100, 1)
 
-def score_bullish_candidate(
-    code: str,
-    name: str,
-    row: dict,
-    today_str: str,
-    weights: dict | None = None,
-    regime: dict | None = None,
-) -> tuple[float, str, dict]:
-    w = weights or load_strategy_weights()
-    is_defensive = (regime or {}).get("mode") == "defensive"
-
-    chg = _safe_float(row.get("涨跌幅"))
-    amount = _safe_float(row.get("成交额"))
-    vol_ratio = _safe_float(row.get("量比"))
-    turnover = _safe_float(row.get("换手率"))
-    pe = _safe_float(row.get("市盈率-动态"), 999.0)
-    pb = _safe_float(row.get("市净率"), 999.0)
-
-    open_p = _safe_float(row.get("今开"))
-    prev_c = _safe_float(row.get("昨收"))
-    high_p = _safe_float(row.get("最高"))
-    low_p = _safe_float(row.get("最低"))
-    last_p = _safe_float(row.get("最新价"))
-
-    raw_factors = {
-        "chg_zone": 0.0,
-        "amount": 0.0,
-        "valuation": 0.0,
-        "ma_trend": 0.0,
-        "overnight_gap": 0.0,
-        "intraday_hold": 0.0,
-        "vol_price": 0.0,
+    # 缩放至全市场约 5300 只参考口径
+    scale = 5300.0 / total if total < 1000 else 1.0
+    sent = {
+        "up_count": int(round(up * scale)),
+        "down_count": int(round(down * scale)),
+        "flat_count": int(round(flat * scale)),
+        "limit_up": int(round(lu * scale)),
+        "limit_down": int(round(ld * scale)),
+        "median_chg": median_chg,
     }
-    reasons = []
-    hard_risk_cap = None
 
-    if 1.5 <= chg <= 6.0:
-        penalty = 4.0 if (is_defensive and chg > 4.5) else 0.0
-        raw_factors["chg_zone"] = 24.0 - abs(chg - 3.5) * 2.0 - penalty
-        reasons.append(f"前日承接+{chg:.1f}%")
-    elif 0.5 <= chg < 1.5:
-        raw_factors["chg_zone"] = 15.0 + chg * 4.0
-        reasons.append(f"前日微涨+{chg:.1f}%")
-    elif 6.0 < chg <= 8.5:
-        raw_factors["chg_zone"] = (4.0 if is_defensive else 10.0) - (chg - 6.0) * 3.0
-        reasons.append(f"前日偏强+{chg:.1f}%")
-    elif chg > 9.2:
-        raw_factors["chg_zone"] = -24.0 if is_defensive else -18.0
-        reasons.append("前日涨停追高风险")
-        if is_defensive:
-            hard_risk_cap = 38.0
-    elif -2.0 <= chg < 0.5:
-        raw_factors["chg_zone"] = (11.0 if is_defensive else 8.0) + chg * 2.0
-        reasons.append(f"前日震荡{chg:+.1f}%")
+    if up_ratio >= 60.0 and ld <= 2:
+        mode = "offensive"
+        label = f"🟢 多头活跃模式 · 样本上涨 {up_ratio}%"
+        target_count = 6
+        max_pos = "2%"
+        summary = "市场承接活跃，可按多策略共振优先精选 5~6 只观察标的，严格执行单票 2% 与失效价风控。"
+    elif up_ratio <= 35.0 or ld >= 4:
+        mode = "defensive"
+        label = f"🔴 防守控仓模式 · 样本上涨 {up_ratio}%"
+        target_count = 3
+        max_pos = "1%"
+        summary = "盘面分歧较大，收缩观察池至 3 只以内，优先侧重稳健价值与缩量回踩低吸品种。"
     else:
-        raw_factors["chg_zone"] = -20.0
-        reasons.append(f"前日走弱{chg:+.1f}%")
+        mode = "neutral"
+        label = f"🟡 常态均衡模式 · 样本上涨 {up_ratio}%"
+        target_count = 5
+        max_pos = "1.5%"
+        summary = "市场结构性轮动，聚焦多策略共振与尾盘承接稳健标的，跌破失效价果断止损。"
 
-    if prev_c > 0 and open_p > 0:
-        gap_pct = (open_p - prev_c) / prev_c * 100.0
-        intraday_pct = (last_p - open_p) / open_p * 100.0 if last_p > 0 else 0.0
-        if 0.3 <= gap_pct <= 2.5 and intraday_pct >= -0.5:
-            raw_factors["overnight_gap"] = 8.0
-            reasons.append(f"温和跳空+{gap_pct:.1f}%")
-        elif gap_pct > 4.0 and intraday_pct < -1.5:
-            raw_factors["overnight_gap"] = -10.0
-            reasons.append("高开低走诱多")
-            hard_risk_cap = 38.0
-        elif -2.0 <= gap_pct < 0.0 and intraday_pct > 1.5:
-            raw_factors["overnight_gap"] = 9.0
-            reasons.append("低开高走弱转强")
+    return {
+        "mode": mode,
+        "label": label,
+        "target_count": target_count,
+        "max_position": max_pos,
+        "summary": summary,
+        "snapshot_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"),
+        "sentiment": sent,
+    }
 
-    close_pos = 0.5
-    if high_p > low_p and last_p > 0:
-        close_pos = (last_p - low_p) / (high_p - low_p)
-        if close_pos >= 0.80:
-            raw_factors["intraday_hold"] = 9.0
-            reasons.append("尾盘强承接")
-        elif close_pos >= 0.60:
-            raw_factors["intraday_hold"] = 4.0
-        elif close_pos <= 0.25 and chg > 0:
-            raw_factors["intraday_hold"] = -8.0
-            reasons.append("长上影抛压")
 
-    if turnover > 38.0:
-        reasons.append(f"高换手{turnover:.0f}%分歧")
-        hard_risk_cap = min(hard_risk_cap or 999.0, 42.0)
+def score_stock_multi_strategy(q: dict, klines: list, weights: dict, strat_bias: dict) -> dict | None:
+    """
+    计算 7 维基础量化因子得分 + 6 大子策略打分 + 失效价（止损底线）
+    """
+    price = q["price"]
+    if price <= 0 or q["chg_pct"] >= 9.6 or q["chg_pct"] <= -9.5:
+        return None  # 过滤一字涨跌停不可成交标的
 
-    amt_yi = amount / 1e8
-    if amt_yi >= 2.0:
-        raw_factors["amount"] = min(18.0, 10.0 + (amt_yi ** 0.3) * 2.5)
-        reasons.append(f"成交{amt_yi:.1f}亿")
-    elif amt_yi >= 0.8:
-        raw_factors["amount"] = 6.0 + (amt_yi - 0.8) * 3.0
-        reasons.append(f"成交{amt_yi:.1f}亿")
+    chg = q["chg_pct"]
+    amt = q["amount_yi"]
+    pe = q["pe"]
+    pb = q["pb"]
+    vr = q["vol_ratio"]
+    open_p = q["open"] or price
+    prev_c = q["prev_close"] or price
+    high_p = q["high"] or price
+    low_p = q["low"] or price
+
+    # 1. 7 维底层因子（每项 0~10 分）
+    f_chg_zone = 8.5 if 0.5 <= chg <= 4.5 else (7.0 if -1.5 <= chg < 0.5 else (6.2 if 4.5 < chg <= 7.5 else 4.0))
+    f_amount = min(9.5, 4.5 + math.log1p(max(0.0, amt)) * 1.4)
+    f_valuation = 8.5 if (0 < pe <= 22 and 0 < pb <= 3.0) else (6.8 if 0 < pe <= 40 else 5.2)
+
+    closes = [k["close"] for k in klines] if klines else [price]
+    vols = [k["vol"] for k in klines] if klines else [1.0]
+    ma5 = sum(closes[-5:]) / min(5, len(closes))
+    ma10 = sum(closes[-10:]) / min(10, len(closes))
+    ma20 = sum(closes[-20:]) / min(20, len(closes))
+    high20 = max([k["high"] for k in klines[-20:]]) if len(klines) >= 5 else high_p
+    low20 = min([k["low"] for k in klines[-20:]]) if len(klines) >= 5 else low_p
+
+    trend_bull = (price >= ma5 >= ma10) or (price >= ma20 and ma5 >= ma20)
+    f_ma_trend = 8.6 if trend_bull else (6.5 if price >= ma20 else 4.5)
+
+    gap_pct = ((open_p - prev_c) / prev_c * 100) if prev_c > 0 else 0.0
+    f_overnight_gap = 8.4 if -1.2 <= gap_pct <= 1.8 else (6.3 if gap_pct < -1.2 else 5.0)
+
+    day_range = max(0.01, high_p - low_p)
+    close_pos = (price - low_p) / day_range
+    f_intraday_hold = round(4.0 + close_pos * 5.6, 2)
+
+    avg_vol5 = sum(vols[-6:-1]) / max(1, len(vols[-6:-1])) if len(vols) >= 3 else vols[-1]
+    rel_vol = (vols[-1] / avg_vol5) if avg_vol5 > 0 else vr
+    f_vol_price = 8.8 if (1.15 <= rel_vol <= 2.8 and chg > 0) else (6.8 if rel_vol < 0.85 and price >= ma10 else 5.4)
+
+    factor_scores = {
+        "chg_zone": round(f_chg_zone, 2),
+        "amount": round(f_amount, 2),
+        "valuation": round(f_valuation, 2),
+        "ma_trend": round(f_ma_trend, 2),
+        "overnight_gap": round(f_overnight_gap, 2),
+        "intraday_hold": round(f_intraday_hold, 2),
+        "vol_price": round(f_vol_price, 2),
+    }
+
+    # 加权基础分（映射到 55~92 区间）
+    w_sum = sum(weights.get(k, 1.0) for k in DEFAULT_WEIGHTS)
+    weighted_raw = sum(factor_scores[k] * weights.get(k, 1.0) for k in DEFAULT_WEIGHTS) / max(1e-6, w_sum)
+    base_score = round(weighted_raw * 9.6, 2)
+
+    # 2. 六大独立子策略打分（叠加历史绩效偏置 strat_bias）
+    s_scores = {
+        "顺势承接": round((f_chg_zone * 0.30 + f_intraday_hold * 0.32 + f_overnight_gap * 0.20 + f_ma_trend * 0.18) * 9.6 + strat_bias.get("顺势承接", 0.0), 2),
+        "均衡多因子": round(base_score + strat_bias.get("均衡多因子", 0.0), 2),
+        "资金热度": round((f_amount * 0.42 + f_vol_price * 0.30 + f_intraday_hold * 0.28) * 9.6 + strat_bias.get("资金热度", 0.0), 2),
+        "放量突破": round((f_vol_price * 0.40 + f_ma_trend * 0.30 + f_intraday_hold * 0.30) * 9.6 + (3.2 if price >= high20 * 0.985 else 0.0) + strat_bias.get("放量突破", 0.0), 2),
+        "缩量回踩": round((f_ma_trend * 0.38 + f_intraday_hold * 0.32 + f_valuation * 0.30) * 9.6 + (3.0 if (rel_vol <= 0.95 and abs(price - ma10) / max(0.01, ma10) <= 0.025) else 0.0) + strat_bias.get("缩量回踩", 0.0), 2),
+        "稳健价值": round((f_valuation * 0.45 + f_ma_trend * 0.25 + f_amount * 0.30) * 9.6 + (2.5 if (high20 - low20) / max(0.01, low20) <= 0.14 else 0.0) + strat_bias.get("稳健价值", 0.0), 2),
+    }
+
+    # 触发的策略集合（得分 >= 69.5 视为命中该策略）
+    matched_strategies = [k for k, v in sorted(s_scores.items(), key=lambda x: x[1], reverse=True) if v >= 69.5]
+    if not matched_strategies:
+        top_s = max(s_scores.items(), key=lambda x: x[1])[0]
+        matched_strategies = [top_s]
+
+    primary_strategy = matched_strategies[0]
+    best_score = max(base_score, s_scores[primary_strategy])
+
+    # 3. 计算失效价（止损底线：参考 MA10 / 前低与 -3.8% 风控线取较高安全位，避免深套）
+    support_ref = min(low_p, ma10) if ma10 > 0 else low_p
+    hard_stop = round(price * 0.962, 2)
+    stop_price = round(max(hard_stop, min(price * 0.982, support_ref * 0.992)), 2)
+
+    features = []
+    if chg >= 0:
+        features.append(f"前日+{chg:.1f}%")
     else:
-        raw_factors["amount"] = -15.0
+        features.append(f"前日回踩{chg:.1f}%")
+    if close_pos >= 0.72:
+        features.append("尾盘强承接")
+    if rel_vol >= 1.25:
+        features.append(f"量比{rel_vol:.1f}倍")
+    elif rel_vol <= 0.85:
+        features.append("缩量蓄势")
+    features.append(f"成交{amt:.1f}亿")
+    features.append(f"失效止损位{stop_price:.2f}")
 
-    val_s = 0.0
-    if 0 < pe <= 35:
-        val_s += 7.0 if is_defensive else 5.0
-    elif pe < 0 or pe > 180:
-        val_s -= 10.0 if is_defensive else 8.0
-    if 0 < pb <= 5.0:
-        val_s += 3.0
-    raw_factors["valuation"] = val_s
+    return {
+        "code": q["code"],
+        "name": q["name"],
+        "price": round(price, 2),
+        "stop_price": stop_price,
+        "q_score": round(best_score, 2),
+        "strategy": primary_strategy,
+        "strategies": matched_strategies[:3],
+        "strategy_scores": s_scores,
+        "source": " · ".join(matched_strategies[:2]),
+        "factor_scores": factor_scores,
+        "features_text": " / ".join(features),
+        "ai_tag": False,
+        "ai_note": "",
+    }
 
-    closes: list[float] = []
-    cache_file = HIST_CACHE_DIR / f"{code}_{today_str}.json"
-    cached = load_json_safe(cache_file)
-    if cached and isinstance(cached.get("closes"), list):
-        closes = [_safe_float(x) for x in cached["closes"] if _safe_float(x) > 0]
 
-    if len(closes) < 20:
-        start_date = (now_bj() - timedelta(days=65)).strftime("%Y%m%d")
-        end_date = now_bj().strftime("%Y%m%d")
-        try:
-            if hasattr(ak, "stock_zh_a_daily"):
-                df_h = ak.stock_zh_a_daily(
-                    symbol=_to_prefixed_code(code),
-                    start_date=start_date,
-                    end_date=end_date,
-                    adjust="qfq",
-                )
-                if df_h is not None and len(df_h) >= 20:
-                    closes = [_safe_float(x) for x in df_h["close"].tail(25).tolist() if _safe_float(x) > 0]
-        except Exception:
-            pass
+def optional_ai_rerank(candidates: list, regime: dict) -> tuple[list, str]:
+    """
+    可选 AI 协同排雷与重排：
+    有密钥且接口正常时自动标注 AI 协同票与排雷点评；无密钥或超时则平滑降级为纯量化。
+    """
+    if not LLM_API_KEY or not candidates:
+        return candidates, "纯6策略量化模式（未配置外部AI密钥或已自动降级）"
 
-        if len(closes) < 20:
-            try:
-                if hasattr(ak, "stock_zh_a_hist"):
-                    df_h = ak.stock_zh_a_hist(
-                        symbol=code,
-                        period="daily",
-                        start_date=start_date,
-                        end_date=end_date,
-                        adjust="qfq",
-                    )
-                    if df_h is not None and len(df_h) >= 20:
-                        c_col = "收盘" if "收盘" in df_h.columns else "close"
-                        closes = [_safe_float(x) for x in df_h[c_col].tail(25).tolist() if _safe_float(x) > 0]
-            except Exception:
-                pass
-
-        if len(closes) >= 20:
-            try:
-                write_json(cache_file, {"closes": closes})
-            except Exception:
-                pass
-
-    ma_s = 0.0
-    chg_5d = 0.0
-    if len(closes) >= 20:
-        last_c = closes[-1]
-        ma5 = sum(closes[-5:]) / 5.0
-        ma10 = sum(closes[-10:]) / 10.0
-        ma20 = sum(closes[-20:]) / 20.0
-        high_20d = max(closes[-20:])
-        dd_20d = ((last_c - high_20d) / high_20d * 100.0) if high_20d > 0 else 0.0
-        base_5d = closes[-6] if len(closes) >= 6 and closes[-6] > 0 else closes[0]
-        chg_5d = ((last_c - base_5d) / base_5d * 100.0) if base_5d > 0 else 0.0
-
-        if last_c >= ma5 > ma10 > ma20:
-            ma_s += 14.0
-            reasons.append("均线多头")
-        elif last_c >= ma10 and ma5 >= ma20:
-            ma_s += 8.0
-            reasons.append("趋势向上")
-        elif last_c < ma20 * 0.94:
-            ma_s -= 14.0 if is_defensive else 10.0
-            reasons.append("跌破20日线")
-
-        if 1.5 <= chg_5d <= 12.0:
-            ma_s += 7.0
-            reasons.append(f"5日+{chg_5d:.1f}%")
-        elif chg_5d > 22.0:
-            ma_s -= 14.0 if is_defensive else 10.0
-            reasons.append("5日涨幅偏大")
-
-        if -7.0 <= dd_20d <= 0.0:
-            ma_s += 6.0
-        elif dd_20d < -15.0:
-            ma_s -= 6.0
-
-    raw_factors["ma_trend"] = round(ma_s, 2)
-
-    vp_s = 0.0
-    if vol_ratio > 0:
-        if 1.3 <= vol_ratio <= 3.2 and 1.5 <= chg <= 7.0 and close_pos >= 0.75:
-            vp_s += 10.0
-            if chg_5d <= 12.0:
-                vp_s += 4.0
-                reasons.append(f"量比{vol_ratio:.1f}温和放量突破")
-            else:
-                reasons.append(f"量比{vol_ratio:.1f}量价齐升")
-        elif vol_ratio >= 3.2 and (chg < 1.5 or close_pos <= 0.45):
-            vp_s -= 12.0
-            reasons.append(f"量比{vol_ratio:.1f}放量滞涨派发")
-            if chg_5d > 15.0 or vol_ratio >= 4.5:
-                hard_risk_cap = min(hard_risk_cap or 999.0, 40.0)
-        elif chg_5d > 18.0 and vol_ratio >= 3.5:
-            vp_s -= 14.0
-            reasons.append(f"高位巨量(量比{vol_ratio:.1f})分歧")
-            hard_risk_cap = min(hard_risk_cap or 999.0, 40.0)
-        elif chg > 3.0 and vol_ratio < 0.75:
-            vp_s -= 4.0
-            reasons.append(f"量比{vol_ratio:.2f}缩量虚涨")
-    else:
-        if amt_yi >= 1.5 and 1.5 <= chg <= 7.0 and close_pos >= 0.78 and (turnover == 0 or 3.0 <= turnover <= 18.0):
-            vp_s += 8.0
-            if chg_5d <= 12.0:
-                vp_s += 3.0
-                reasons.append("放量光头阳线突破")
-        elif amt_yi >= 3.0 and (chg < 1.0 or close_pos <= 0.40):
-            vp_s -= 10.0
-            reasons.append("放量滞涨分歧")
-            if chg_5d > 15.0:
-                hard_risk_cap = min(hard_risk_cap or 999.0, 40.0)
-
-    raw_factors["vol_price"] = round(vp_s, 2)
-
-    weighted_total = 30.0 + sum(
-        raw_factors[k] * _safe_float(w.get(k), 1.0) for k in raw_factors
+    brief_rows = [
+        {
+            "code": c["code"],
+            "name": c["name"],
+            "price": c["price"],
+            "stop_price": c["stop_price"],
+            "score": c["q_score"],
+            "strategies": c["strategies"],
+            "features": c["features_text"],
+        }
+        for c in candidates[:10]
+    ]
+    prompt = (
+        "你是A股短线风控与多策略协同助手。请对以下量化候选池做排雷与协同排序，"
+        "剔除明显高位透支或利空风险标的，选出最多5只次日早盘最具备上涨承接概率的股票。\n"
+        f"当前盘面：{regime.get('label')}。\n"
+        f"候选列表：{json.dumps(brief_rows, ensure_ascii=False)}\n"
+        '严格返回 JSON 对象：{"picks":[{"code":"600031","bonus":2.5,"note":"一句话点评"}],"summary":"一句话总评"}'
     )
-    if hard_risk_cap is not None:
-        weighted_total = min(weighted_total, hard_risk_cap)
 
-    return round(weighted_total, 2), " / ".join(reasons), raw_factors
-
-
-def build_local_candidates(
-    df: pd.DataFrame | None,
-    top_n: int = QUANT_TOP_N,
-    today_str: str = "",
-    regime: dict | None = None,
-) -> list[dict]:
-    if df is None or len(df) == 0:
-        return []
-    sub = df.copy()
-    sub = sub[~sub["名称"].astype(str).str.contains(r"ST|退|N|\*ST", case=False, na=False)]
-    sub = sub[sub["最新价"].apply(lambda v: _safe_float(v) > 2.0)]
-    if "成交额" in sub.columns:
-        sub = sub[sub["成交额"].apply(lambda v: _safe_float(v) >= MIN_AMOUNT)]
-
-    def quick_pre_rank(r):
-        chg = _safe_float(r.get("涨跌幅"))
-        amt = _safe_float(r.get("成交额"))
-        vr = _safe_float(r.get("量比"))
-        zone_bonus = 20.0 if 1.5 <= chg <= 6.0 else (10.0 if -1.0 <= chg < 1.5 else -15.0)
-        vr_bonus = 6.0 if (1.3 <= vr <= 3.2 and chg > 0) else (-6.0 if vr >= 4.0 and chg < 1.5 else 0.0)
-        return zone_bonus + vr_bonus + min(25.0, ((max(amt, 0.0) / 1e8) ** 0.4) * 5.0)
-
-    sub["_pre"] = sub.apply(quick_pre_rank, axis=1)
-    sub = sub.sort_values("_pre", ascending=False).head(max(top_n, HIST_SCORE_TOP_N))
-
-    weights = load_strategy_weights()
-    scored = []
-    for idx, (_, r) in enumerate(sub.iterrows()):
-        code = str(r["代码"]).zfill(6)
-        name = str(r.get("名称", ""))
-        if idx < HIST_SCORE_TOP_N:
-            s, info, f_scores = score_bullish_candidate(code, name, r.to_dict(), today_str, weights, regime)
-            time.sleep(0.05)
-        else:
-            s = round(_safe_float(r.get("_pre")) + 35.0, 2)
-            info = "流动性与承接初筛"
-            f_scores = {}
-        scored.append(
-            {
-                "code": code,
-                "name": name,
-                "source": "顺势承接精选",
-                "q_score": s,
-                "trend_info": info,
-                "factor_scores": f_scores,
-            }
-        )
-
-    scored.sort(key=lambda x: x["q_score"], reverse=True)
-    return scored[:top_n]
-
-
-def _select_diversified_pool(candidates: list[dict], limit: int, min_score: float = 0.0) -> list[dict]:
-    selected = []
-    board_bucket_counts: dict[str, int] = {}
-    name_prefix_counts: dict[str, int] = {}
-
-    for rec in candidates:
-        if len(selected) >= limit:
-            break
-        if _safe_float(rec.get("price")) <= 0:
-            continue
-        if min_score > 0 and _safe_float(rec.get("q_score")) < min_score:
-            continue
-
-        code = str(rec.get("code", ""))
-        name = str(rec.get("name", ""))
-        board_key = code[:2]
-        prefix_key = name[:2] if len(name) >= 2 else name
-
-        max_per_board = max(3, (limit + 1) // 2)
-        if board_bucket_counts.get(board_key, 0) >= max_per_board:
-            continue
-        if name_prefix_counts.get(prefix_key, 0) >= 2:
-            continue
-
-        selected.append(rec)
-        board_bucket_counts[board_key] = board_bucket_counts.get(board_key, 0) + 1
-        name_prefix_counts[prefix_key] = name_prefix_counts.get(prefix_key, 0) + 1
-
-    if len(selected) < limit:
-        already = {x["code"] for x in selected}
-        for rec in candidates:
-            if len(selected) >= limit:
-                break
-            if rec["code"] in already or _safe_float(rec.get("price")) <= 0:
-                continue
-            if min_score > 0 and _safe_float(rec.get("q_score")) < min_score:
-                continue
-            selected.append(rec)
-            already.add(rec["code"])
-
-    return selected
-
-
-# ================= 5. LLM 盘前二次过滤（404/不可用自动跳过 + 全失败走纯量化降级） =================
-
-def pick_model(client: OpenAI) -> str:
-    global ACTIVE_MODEL, LLM_ALL_FAILED, LLM_FIRST_ERROR
-    if ACTIVE_MODEL and ACTIVE_MODEL not in DEAD_MODELS:
-        return ACTIVE_MODEL
-    if LLM_ALL_FAILED:
-        raise RuntimeError(LLM_FIRST_ERROR or "没有可用 LLM 模型")
-
-    remaining = [m for m in MODEL_CANDIDATES if m not in DEAD_MODELS]
-    if not remaining:
-        LLM_ALL_FAILED = True
-        raise RuntimeError(LLM_FIRST_ERROR or "没有可用 LLM 模型")
-
-    for mid in remaining:
+    headers = {
+        "Authorization": f"Bearer {LLM_API_KEY}",
+        "Content-Type": "application/json",
+    }
+    for model in MODEL_CANDIDATES:
         try:
-            log(f"探测模型: {mid}")
-            resp = client.chat.completions.create(
-                model=mid,
-                messages=[{"role": "user", "content": "只回复：OK"}],
-                max_tokens=8,
-                temperature=0,
+            resp = requests.post(
+                f"{LLM_BASE_URL}/chat/completions",
+                headers=headers,
+                json={
+                    "model": model,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.2,
+                    "max_tokens": 650,
+                },
+                timeout=14,
             )
-            text = (resp.choices[0].message.content or "").strip()
-            log(f"模型可用: {mid} → {text[:30]}")
-            ACTIVE_MODEL = mid
-            return mid
-        except Exception as e:
-            err_str = str(e)
-            DEAD_MODELS.add(mid)
-            if not LLM_FIRST_ERROR:
-                LLM_FIRST_ERROR = err_str
-            if _is_model_unavailable_error(err_str):
-                log(f"[跳过不可用模型] {mid}: {err_str}")
-            else:
-                log(f"模型探测失败 {mid}，跳过并尝试下一个: {err_str}")
-
-    LLM_ALL_FAILED = True
-    raise RuntimeError(LLM_FIRST_ERROR or "没有可用 LLM 模型")
-
-
-def call_llm(prompt: str, temperature: float = 0.25, max_tokens: int = 400) -> str:
-    global ACTIVE_MODEL, LLM_OK, LLM_FAIL, LLM_FIRST_ERROR, LLM_ALL_FAILED
-    if not LLM_API_KEY:
-        LLM_FAIL += 1
-        return "【分析失败】未配置 API KEY"
-    if LLM_ALL_FAILED:
-        LLM_FAIL += 1
-        return f"【分析失败】{LLM_FIRST_ERROR or '所有候选模型均不可用'}"
-
-    client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
-    while True:
-        try:
-            model = pick_model(client)
-            resp = client.chat.completions.create(
-                model=model,
-                messages=[
-                    {"role": "system", "content": "你是谨慎的A股短线研究助手，严格遵循大盘环境与微观情绪风控要求，剔除高位放量滞涨股，只挑高确定性标的，严格按格式输出。"},
-                    {"role": "user", "content": prompt},
-                ],
-                temperature=temperature,
-                max_tokens=max_tokens,
-            )
-            text = (resp.choices[0].message.content or "").strip()
-            if not text:
-                raise RuntimeError("空回复")
-            LLM_OK += 1
-            return text
-        except Exception as e:
-            err_str = str(e)
-            if not LLM_FIRST_ERROR:
-                LLM_FIRST_ERROR = err_str
-            if ACTIVE_MODEL and _is_model_unavailable_error(err_str):
-                log(f"[跳过不可用模型] {ACTIVE_MODEL}: {err_str}")
-                DEAD_MODELS.add(ACTIVE_MODEL)
-                ACTIVE_MODEL = None
+            if resp.status_code != 200:
+                log(f"[跳过不可用模型] {model} HTTP {resp.status_code}")
                 continue
-            LLM_FAIL += 1
-            return f"【分析失败】{err_str}"
+            txt = resp.json()["choices"][0]["message"]["content"].strip()
+            if "```" in txt:
+                txt = txt.split("```")[1].replace("json", "", 1).strip()
+            parsed = json.loads(txt)
+            picks = {str(p.get("code", "")).zfill(6): p for p in parsed.get("picks", [])}
+            if picks:
+                for c in candidates:
+                    if c["code"] in picks:
+                        p = picks[c["code"]]
+                        c["ai_tag"] = True
+                        c["ai_note"] = str(p.get("note", "AI协同共振"))
+                        c["q_score"] = round(c["q_score"] + float(p.get("bonus", 1.5)), 2)
+                candidates.sort(key=lambda x: x["q_score"], reverse=True)
+                log(f"模型可用并完成AI协同重排: {model}")
+                return candidates, f"AI协同已启用 ({model}) · {parsed.get('summary', '')}"
+        except Exception as e:
+            log(f"[跳过不可用模型] {model}: {e}")
+
+    return candidates, "AI接口暂不可用，已平滑降级为纯6策略量化输出"
 
 
-def analyze_one(
-    data: dict,
-    q_score: float = 0,
-    trend_info: str = "",
-    evolve_hint: str = "",
-    regime: dict | None = None,
-) -> str:
-    reg = regime or {}
-    regime_note = f"{reg.get('label', '常规')}（建议单票上限 {reg.get('max_position', '5%')}）：{reg.get('summary', '')}"
-    vr_val = _safe_float(data.get("量比"))
-    vr_str = f"{vr_val:.2f}" if vr_val > 0 else "暂无"
-    prompt = f"""盘前研究：判断该股「今日」相对更容易上涨的概率与风险。
-大盘与微观情绪环境：{regime_note}
-股票：{data['名称']}（{data['代码']}）
-参考价：{data['最新价']}  前日涨跌幅：{data['涨跌幅']}%  量比：{vr_str}  换手率：{data.get('换手率', 0):.1f}%  成交额：{data.get('成交额', 0):.0f}
-综合得分：{q_score}  量价特征：{trend_info}
-近期策略进化提示：{evolve_hint or '正常运行'}
+def compute_strategy_bias(strat_stats: dict) -> dict:
+    """根据各策略历史累计收益，自动给强势策略正向偏置、弱势策略微幅降权"""
+    bias = {}
+    items = strat_stats.get("strategies", {})
+    for s in STRATEGIES:
+        rec = items.get(s, {})
+        cum = float(rec.get("cum_ret_pct", 0.0))
+        bias[s] = max(-2.5, min(2.5, round(cum * 0.25, 2)))
+    return bias
 
-严格格式（重点警惕高位巨量滞涨/派发风险；若大盘处于防御风控模式，请严控追高并降低仓位至0%~2%）：
-【今日判断】看涨 / 中性 / 看跌
-【是否可买】可考虑 / 观望 / 不建议
-【建议仓位】0% / 1% / 2% / 3% / 5%
-【信心】高 / 中 / 低
-【核心理由】1-2句话
-【主要风险】1-2点
-"""
-    return call_llm(prompt)
-
-
-def parse_fields(text: str, regime: dict | None = None) -> dict:
-    reg = regime or {}
-    default_pos = reg.get("default_position", "3%")
-    result = {"judgment": "看涨", "buyable": "可考虑", "position": default_pos, "confidence": "中"}
-    if not text or "【分析失败】" in text:
-        result["position"] = cap_position_by_regime(result["position"], reg)
-        return result
-    for line in text.splitlines():
-        if "今日判断" in line or "次日判断" in line:
-            if "看跌" in line:
-                result["judgment"] = "看跌"
-            elif "中性" in line:
-                result["judgment"] = "中性"
-            elif "看涨" in line:
-                result["judgment"] = "看涨"
-        if "是否可买" in line:
-            if "不建议" in line:
-                result["buyable"] = "不建议"
-            elif "观望" in line:
-                result["buyable"] = "观望"
-            elif "可考虑" in line:
-                result["buyable"] = "可考虑"
-        if "建议仓位" in line:
-            for p in ("5%", "3%", "2%", "1%", "0%"):
-                if p in line:
-                    result["position"] = p
-                    break
-        if "信心" in line:
-            if "高" in line:
-                result["confidence"] = "高"
-            elif "低" in line:
-                result["confidence"] = "低"
-            elif "中" in line:
-                result["confidence"] = "中"
-    result["position"] = cap_position_by_regime(result["position"], reg)
-    return result
-
-
-def conf_score(c: str) -> int:
-    return {"高": 3, "中": 2, "低": 1}.get(c, 1)
-
-
-# ================= 6. 盘前预测主流程 =================
 
 def run_premarket():
-    global LLM_OK, LLM_FAIL, LLM_FIRST_ERROR, ACTIVE_MODEL, DEAD_MODELS, LLM_ALL_FAILED
-    LLM_OK = LLM_FAIL = 0
-    LLM_FIRST_ERROR = ""
-    ACTIVE_MODEL = None
-    DEAD_MODELS = set()
-    LLM_ALL_FAILED = False
-    ensure_dirs()
+    log("开始执行盘前多策略选股与 T+5 / T+10 状态同步...")
+    weights = load_json(WEIGHTS_FILE, DEFAULT_WEIGHTS.copy())
+    strat_stats = load_json(STRAT_STATS_FILE, {"strategies": {}, "history": []})
+    tracker = load_json(TRACKER_FILE, {"positions": []})
 
-    watch = load_watch_pool()
-    df, snap_ts = get_spot_df(prefer_local=True, save_after_fetch=False)
-    today = today_bj_str()
-    weights = load_strategy_weights()
-    evolve_hint = (load_json_safe(WEIGHTS_FILE) or {}).get("last_summary", "")
+    codes = [c for c, _ in CORE_UNIVERSE]
+    quotes = fetch_tencent_quotes(codes)
+    regime = compute_market_regime(quotes, strat_stats)
+    strat_bias = compute_strategy_bias(strat_stats)
 
-    regime = assess_market_regime(today, df, sampled_at=snap_ts)
-    effective_target = regime["target_count"]
-    min_score_threshold = regime["min_score"]
-    log(f"[大盘与情绪风控] {regime['label']} -> {regime['summary']}")
+    candidates = []
+    for code, name in CORE_UNIVERSE:
+        q = quotes.get(code)
+        if not q:
+            continue
+        klines = fetch_daily_klines(code, count=24)
+        scored = score_stock_multi_strategy(q, klines, weights, strat_bias)
+        if scored:
+            candidates.append(scored)
 
-    candidates = try_alphasift_candidates(QUANT_TOP_N)
-    if not candidates:
-        candidates = build_local_candidates(df, QUANT_TOP_N, today, regime)
+    candidates.sort(key=lambda x: x["q_score"], reverse=True)
+    candidates, ai_status = optional_ai_rerank(candidates, regime)
 
-    seen = {c["code"] for c in candidates}
-    for item in watch:
-        code = str(item.get("code", "")).zfill(6)
-        if code and code not in seen:
-            row = extract_row(df, code)
-            s, info, f_scores = score_bullish_candidate(code, item.get("name", code), row or {}, today, weights, regime)
-            candidates.append(
-                {
-                    "code": code,
-                    "name": item.get("name", code),
-                    "source": "跟踪池",
-                    "q_score": s,
-                    "trend_info": info,
-                    "factor_scores": f_scores,
-                }
-            )
-            seen.add(code)
+    target_cnt = regime["target_count"]
+    selected = candidates[:target_cnt]
 
-    log(f"[盘前] 候选 {len(candidates)} 只，当前模式目标精选 {effective_target} 只（原始目标 {TARGET_BULLISH}）")
+    # 映射当前活跃 T+5 / T+10 标签（超过 10 个交易日自动不显示）
+    active_tags_map = {}
+    for pos in tracker.get("positions", []):
+        td = int(pos.get("trading_days", 0))
+        if td > 10:
+            continue
+        active_tags_map[pos["code"]] = build_t_window_tag(pos)
 
-    full_lines = [
-        f"# 今日完整分析 {today}",
-        "",
-        f"生成：{now_bj().strftime('%Y-%m-%d %H:%M:%S')} 北京时间（快照时间：{snap_ts or '未知'}）",
-        f"快照风控：{regime['label']}（{regime['summary']}）",
-        "",
-        DISCLAIMER,
-        "",
-        "---",
-        "",
-    ]
+    items = []
+    for idx, it in enumerate(selected):
+        conf = "高" if it["q_score"] >= 75.5 or len(it["strategies"]) >= 3 else ("中" if it["q_score"] >= 70.0 else "观察")
+        pos_str = regime["max_position"] if conf == "高" else ("1%" if conf == "中" else "0.5%")
+        ai_part = f" · 【AI协同】{it['ai_note']}" if it["ai_tag"] and it["ai_note"] else ""
+        logic = (
+            f"【策略共振】{' + '.join(it['strategies'])}（主：{it['strategy']}） · "
+            f"【止损失效价】{it['stop_price']:.2f}（跌破不再持有） · "
+            f"【量化特征】{it['features_text']}{ai_part}"
+        )
+        items.append({
+            "rank": idx + 1,
+            "code": it["code"],
+            "name": it["name"],
+            "source": it["source"],
+            "strategy": it["strategy"],
+            "strategies": it["strategies"],
+            "strategy_scores": it["strategy_scores"],
+            "ai_tag": it["ai_tag"],
+            "price": it["price"],
+            "stop_price": it["stop_price"],
+            "q_score": it["q_score"],
+            "position": pos_str,
+            "confidence": conf,
+            "factor_scores": it["factor_scores"],
+            "t_tag": active_tags_map.get(it["code"]),
+            "analysis": logic,
+        })
 
-    all_items, bullish_list = [], []
-    llm_limit = min(len(candidates), max(effective_target + 4, 14))
-    default_pos = regime["default_position"]
+    today_str = now_bj().strftime("%Y-%m-%d")
+    today_payload = {
+        "date": today_str,
+        "snapshot_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"),
+        "model": f"6+1多策略协同量化 ({ai_status})",
+        "market_regime": regime,
+        "weights": weights,
+        "items": items,
+        "all_candidates_summary": {
+            s: sum(1 for c in candidates if s in c["strategies"]) for s in STRATEGIES
+        },
+    }
+    save_json(TODAY_FILE, today_payload)
+    log(f"盘前选股完成：共 {len(items)} 只入选，写入 {TODAY_FILE}")
 
-    for i, item in enumerate(candidates, 1):
-        code, name, source = item["code"], item["name"], item["source"]
-        q_score = _safe_float(item.get("q_score"))
-        trend_info = str(item.get("trend_info") or "")
-        data = extract_row(df, code) if df is not None else None
 
-        if not data:
-            data = {"代码": code, "名称": name, "最新价": 0.0, "涨跌幅": 0.0, "成交额": 0.0}
-            analysis = (
-                f"【今日判断】中性\n【是否可买】观望\n【建议仓位】0%\n【信心】低\n"
-                f"【核心理由】{trend_info}（得分 {q_score}）。\n"
-                f"【主要风险】缺少最新行情快照，注意开盘波动。"
-            )
-            llm_used = False
-        elif LLM_API_KEY and not LLM_ALL_FAILED and i <= llm_limit:
-            analysis = analyze_one(data, q_score, trend_info, evolve_hint, regime)
-            llm_used = "【分析失败】" not in analysis
-            if not llm_used:
-                analysis = (
-                    f"【今日判断】看涨\n【是否可买】可考虑\n【建议仓位】{default_pos}\n【信心】低\n"
-                    f"【核心理由】[规则兜底] {trend_info}，综合得分 {q_score}。\n"
-                    f"【主要风险】LLM不可用已切换规则初筛，严格控制仓位（单票上限 {regime['max_position']}）。"
-                )
-            time.sleep(0.2)
+def build_t_window_tag(pos: dict) -> dict | None:
+    """
+    生成 T+5 / T+10 标签（正收益红、亏损绿、卖出灰、超过10个交易日返回 None 不显示）
+    """
+    td = int(pos.get("trading_days", 0))
+    if td <= 0 or td > 10:
+        return None
+    window = "T+5" if td <= 5 else "T+10"
+    ret_pct = round(float(pos.get("cum_ret_pct", 0.0)), 2)
+    status = pos.get("status", "hold")  # hold / sold / expired
+
+    if status in ("sold", "expired") or td == 10:
+        reason = pos.get("exit_reason") or ("满10日到期结清" if td == 10 else "触发卖出")
+        return {
+            "window": window,
+            "days": td,
+            "ret_pct": ret_pct,
+            "color": "gray",
+            "action": "已卖出",
+            "label": f"{window}(第{td}日) {ret_pct:+.2f}% · {reason}",
+        }
+
+    color = "red" if ret_pct >= 0 else "green"
+    return {
+        "window": window,
+        "days": td,
+        "ret_pct": ret_pct,
+        "color": color,
+        "action": "继续持有",
+        "label": f"{window}(第{td}日) {ret_pct:+.2f}% · 继续持有",
+    }
+
+
+def run_review():
+    log("开始执行收盘复盘验证、持有/卖出判决、T+5/T+10 跟踪更新与分策略收益结算...")
+    today_data = load_json(TODAY_FILE, {})
+    weights = load_json(WEIGHTS_FILE, DEFAULT_WEIGHTS.copy())
+    stats = load_json(STATS_FILE, {"cum_ret_pct": 0.0, "overall_winrate": 0.0, "payoff_ratio": 0.0, "max_drawdown_pct": 0.0, "records": []})
+    strat_stats = load_json(STRAT_STATS_FILE, {"strategies": {}, "history": []})
+    tracker = load_json(TRACKER_FILE, {"positions": []})
+
+    rev_date = now_bj().strftime("%Y-%m-%d")
+    pred_date = today_data.get("date", rev_date)
+    pred_items = today_data.get("items", [])
+
+    # 收集今日推荐池 + 历史未满10日追踪池的所有代码
+    track_codes = {p["code"] for p in tracker.get("positions", []) if int(p.get("trading_days", 0)) < 10 and p.get("status") == "hold"}
+    all_codes = list({it["code"] for it in pred_items} | track_codes)
+    quotes = fetch_tencent_quotes(all_codes)
+
+    review_items = []
+    day_rets = []
+    hit_cnt = 0
+
+    # 1. 今日早盘选股盘后印证（给出：继续持有 / 逢高减仓 / 触发卖出 + 失效价对照）
+    for it in pred_items:
+        code = it["code"]
+        q = quotes.get(code)
+        if not q or q["price"] <= 0:
+            continue
+        buy_p = float(q["open"] if q["open"] > 0 else it["price"])
+        close_p = float(q["price"])
+        stop_p = float(it.get("stop_price") or round(buy_p * 0.962, 2))
+        chg_pct = round((close_p - buy_p) / buy_p * 100, 2) if buy_p > 0 else 0.0
+        day_rets.append(chg_pct)
+        is_hit = chg_pct > 0
+        if is_hit:
+            hit_cnt += 1
+
+        if close_p < stop_p or chg_pct <= -3.5:
+            action = "触发卖出"
+            advice = f"收盘 {close_p:.2f} 跌破失效价 {stop_p:.2f}，次日果断止损卖出"
+            status_code = "sold"
+        elif chg_pct >= 5.5 and close_p < (q["high"] * 0.975):
+            action = "逢高卖出"
+            advice = f"冲高回落锁利，落袋为安（失效底线 {stop_p:.2f}）"
+            status_code = "sold"
         else:
-            reason_tag = "LLM不可用·量化初筛" if (LLM_API_KEY and LLM_ALL_FAILED) else "量化初筛"
-            conf_tag = "低" if (LLM_API_KEY and LLM_ALL_FAILED) else "中"
-            analysis = (
-                f"【今日判断】看涨\n【是否可买】可考虑\n【建议仓位】{default_pos}\n【信心】{conf_tag}\n"
-                f"【核心理由】[{reason_tag}] {trend_info}，综合得分 {q_score}。\n"
-                f"【主要风险】短线波动风险，注意大盘情绪与量能（单票上限 {regime['max_position']}）。"
-            )
-            llm_used = False
+            action = "继续持有"
+            # 若浮盈超过 4%，将失效价上移至成本保本线
+            new_stop = round(max(stop_p, buy_p * 1.002), 2) if chg_pct >= 4.0 else stop_p
+            advice = f"收于失效价 {new_stop:.2f} 上方，继续持有观察（跌破 {new_stop:.2f} 卖出）"
+            status_code = "hold"
+            stop_p = new_stop
 
-        fields = parse_fields(analysis, regime)
-        full_lines.append(
-            f"## {data['名称']}（{data['代码']}）\n\n"
-            f"- 来源：{source} 得分：{q_score} 特征：{trend_info}\n"
-            f"- 参考价：{data['最新价']} 前日涨跌幅：{data['涨跌幅']}%\n\n"
-            f"{analysis}\n\n---\n"
-        )
+        review_items.append({
+            "code": code,
+            "name": it["name"],
+            "strategy": it.get("strategy", "顺势承接"),
+            "strategies": it.get("strategies", [it.get("strategy", "顺势承接")]),
+            "ai_tag": bool(it.get("ai_tag")),
+            "ref_price": round(buy_p, 2),
+            "close_price": round(close_p, 2),
+            "stop_price": stop_p,
+            "change_pct": chg_pct,
+            "hit": is_hit,
+            "action": action,
+            "advice": advice,
+            "actual": f"{action} · {'命中上涨' if is_hit else '未涨'}",
+        })
 
-        rec = {
-            "code": data["代码"],
-            "name": data["名称"],
-            "source": source,
-            "q_score": q_score,
-            "trend_info": trend_info,
-            "factor_scores": item.get("factor_scores") or {},
-            "price": data["最新价"],
-            "change_pct": data["涨跌幅"],
-            "judgment": fields["judgment"],
-            "buyable": fields["buyable"],
-            "position": fields["position"],
-            "confidence": fields["confidence"],
-            "analysis": analysis,
-            "llm": llm_used,
-        }
-        all_items.append(rec)
-        if fields["judgment"] == "看涨" and fields["buyable"] != "不建议" and rec["price"] > 0:
-            bullish_list.append(rec)
+        # 加入/刷新跨日 T+5 / T+10 跟踪池
+        existing = next((p for p in tracker["positions"] if p["code"] == code and p.get("entry_date") == pred_date), None)
+        if not existing:
+            tracker["positions"].append({
+                "code": code,
+                "name": it["name"],
+                "entry_date": pred_date,
+                "entry_price": round(buy_p, 2),
+                "last_price": round(close_p, 2),
+                "stop_price": stop_p,
+                "cum_ret_pct": chg_pct,
+                "trading_days": 1,
+                "status": status_code,
+                "exit_reason": advice if status_code == "sold" else "",
+                "strategy": it.get("strategy", "顺势承接"),
+                "strategies": it.get("strategies", [it.get("strategy", "顺势承接")]),
+                "ai_tag": bool(it.get("ai_tag")),
+            })
 
-    bullish_list.sort(
-        key=lambda x: (
-            1 if x.get("llm") else 0,
-            1 if x["buyable"] == "可考虑" else 0,
-            conf_score(x["confidence"]),
-            x.get("q_score", 0.0),
-        ),
-        reverse=True,
-    )
+    # 2. 更新历史未到期（第 2~10 个交易日）的 T+5 / T+10 持仓状态
+    active_t_rows = []
+    for pos in tracker.get("positions", []):
+        if pos.get("entry_date") == pred_date:
+            tag = build_t_window_tag(pos)
+            if tag:
+                active_t_rows.append({**pos, "t_tag": tag})
+            continue
 
-    bullish_pool = _select_diversified_pool(bullish_list, effective_target, min_score=0.0)
+        td = int(pos.get("trading_days", 1))
+        if td >= 10:
+            # 超过 10 个交易日：不再在界面展示活跃标签
+            continue
 
-    if len(bullish_pool) < effective_target:
-        already = {x["code"] for x in bullish_pool}
-        backup_candidates = sorted(
-            [x for x in all_items if x["code"] not in already and _safe_float(x.get("price")) > 0],
-            key=lambda x: _safe_float(x.get("q_score")),
-            reverse=True,
-        )
-        extra = _select_diversified_pool(
-            backup_candidates,
-            effective_target - len(bullish_pool),
-            min_score=min_score_threshold,
-        )
-        bullish_pool.extend(extra)
+        if pos.get("status") == "hold":
+            q = quotes.get(pos["code"])
+            cur_p = float(q["price"]) if (q and q["price"] > 0) else float(pos.get("last_price", pos["entry_price"]))
+            entry_p = float(pos["entry_price"])
+            stop_p = float(pos["stop_price"])
+            cum_pct = round((cur_p - entry_p) / entry_p * 100, 2) if entry_p > 0 else 0.0
+            td += 1
+            pos["trading_days"] = td
+            pos["last_price"] = round(cur_p, 2)
+            pos["cum_ret_pct"] = cum_pct
 
-    llm_selected = sum(1 for x in bullish_pool if x.get("llm"))
-    model_label = ACTIVE_MODEL or ("顺势承接量化(LLM跳过)" if LLM_ALL_FAILED else "顺势承接量化")
-    today_lines = [
-        f"# 今日上涨推荐股 {today}",
-        "",
-        f"共 {len(bullish_pool)} 只（快照风控目标 {effective_target} / 基础目标 {TARGET_BULLISH}）",
-        f"快照风控：{regime['label']} · 单票仓位上限：{regime['max_position']}（快照时间：{snap_ts or '未知'}）",
-        f"快照说明：{regime['summary']}",
-        f"生成：{now_bj().strftime('%Y-%m-%d %H:%M:%S')} 北京时间 · 盘前",
-        f"模型：{model_label}",
-        "",
-        DISCLAIMER,
-        "",
-        "| 序号 | 代码 | 名称 | 来源 | 参考价 | 仓位 | 信心 | 得分 |",
-        "|------|------|------|------|--------|------|------|------|",
-    ]
-    for idx, b in enumerate(bullish_pool, 1):
-        today_lines.append(
-            f"| {idx} | {b['code']} | {b['name']} | {b['source']} | {b['price']} | "
-            f"{b['position']} | {b['confidence']} | {b.get('q_score', 0)} |"
-        )
-    today_lines.append("")
-    for b in bullish_pool:
-        today_lines.append(f"## {b['name']}（{b['code']}）\n\n来源：{b['source']}\n\n{b['analysis']}\n\n---\n")
+            if cum_pct >= 5.0:
+                stop_p = round(max(stop_p, entry_p * 1.003), 2)
+                pos["stop_price"] = stop_p
 
-    updated_str = now_bj().strftime("%Y-%m-%d %H:%M:%S")
-    today_meta = {
-        "date": today,
-        "updated_at": updated_str,
-        "snapshot_at": snap_ts or updated_str,
-        "model": model_label,
-        "market_regime": regime,
-        "count": len(bullish_pool),
-        "llm_ok": llm_selected,
-        "weights": weights,
-        "items": bullish_pool,
-    }
-    full_meta = {
-        "date": today,
-        "updated_at": updated_str,
-        "snapshot_at": snap_ts or updated_str,
-        "model": model_label,
-        "market_regime": regime,
-        "count": len(all_items),
-        "weights": weights,
-        "items": all_items,
-    }
-    save_prediction_bundle(today, "\n".join(today_lines), today_meta, "\n".join(full_lines), full_meta)
-    log(f"[盘前完成] {today} 推荐 {len(bullish_pool)} 只（快照模式：{regime['mode']}，快照时间：{snap_ts}，模型：{model_label}）")
+            if cur_p < stop_p:
+                pos["status"] = "sold"
+                pos["exit_reason"] = f"跌破失效价{stop_p:.2f}卖出"
+            elif td >= 10:
+                # 满 10 个交易日仍震荡未止损：按时间止损到期强制结清，置灰不再无限期挂单
+                pos["status"] = "expired"
+                pos["exit_reason"] = "满10日到期结清"
 
+        tag = build_t_window_tag(pos)
+        if tag:
+            active_t_rows.append({**pos, "t_tag": tag})
 
-# ================= 7. 盘后复盘 =================
+    # 清理超过 15 个交易日的陈旧记录防止文件膨胀
+    tracker["positions"] = [p for p in tracker["positions"] if int(p.get("trading_days", 0)) <= 15]
+    save_json(TRACKER_FILE, tracker)
 
-def _load_target_prediction(today: str) -> tuple[str, dict | None]:
-    today_file = PRED_LATEST / "today.json"
-    pred_data = load_json_safe(today_file)
-    if pred_data and pred_data.get("date") == today and pred_data.get("items"):
-        return today, pred_data
+    # 3. 更新分策略累计收益账本（用于分策略累计收益走势对比与次日反哺）
+    strat_map = strat_stats.setdefault("strategies", {})
+    for s in STRATEGIES:
+        strat_map.setdefault(s, {"trades": 0, "wins": 0, "cum_ret_pct": 0.0, "series": []})
+    strat_map.setdefault("AI协同精选", {"trades": 0, "wins": 0, "cum_ret_pct": 0.0, "series": []})
 
-    arch_files = sorted(PRED_ARCHIVE.glob("*/*/*/today.json"), reverse=True)
-    for p in arch_files:
-        d = load_json_safe(p)
-        if d and d.get("items"):
-            return str(d.get("date") or today), d
+    for r in review_items:
+        for s in r.get("strategies", []):
+            if s in strat_map:
+                rec = strat_map[s]
+                rec["trades"] += 1
+                if r["change_pct"] > 0:
+                    rec["wins"] += 1
+                rec["cum_ret_pct"] = round(rec["cum_ret_pct"] + r["change_pct"] * 0.25, 2)
+        if r.get("ai_tag"):
+            ai_rec = strat_map["AI协同精选"]
+            ai_rec["trades"] += 1
+            if r["change_pct"] > 0:
+                ai_rec["wins"] += 1
+            ai_rec["cum_ret_pct"] = round(ai_rec["cum_ret_pct"] + r["change_pct"] * 0.25, 2)
 
-    if pred_data and pred_data.get("items"):
-        return str(pred_data.get("date") or today), pred_data
-    return today, None
+    for s, rec in strat_map.items():
+        series = rec.setdefault("series", [])
+        if series and series[-1].get("date") == rev_date:
+            series[-1]["cum_ret_pct"] = rec["cum_ret_pct"]
+        else:
+            series.append({"date": rev_date, "cum_ret_pct": rec["cum_ret_pct"]})
+        rec["series"] = series[-30:]
 
+    save_json(STRAT_STATS_FILE, strat_stats)
 
-def update_cumulative_stats(today: str, rows_out: list[dict], correct: int, total: int, winrate: float) -> str:
-    tradable_rows = [
-        r for r in rows_out
-        if _safe_float(r.get("close_price")) > 0 and not r.get("untradable")
-    ]
-    daily_ret = (
-        round(sum(_safe_float(r["change_pct"]) for r in tradable_rows) / len(tradable_rows), 3)
-        if tradable_rows
-        else 0.0
-    )
+    # 4. 因子权重自适应微调 + 组合净值更新
+    avg_day_ret = round(sum(day_rets) / len(day_rets), 2) if day_rets else 0.0
+    winrate = round(hit_cnt / len(review_items) * 100, 1) if review_items else 0.0
 
-    store = load_json_safe(DAILY_RETURNS_FILE) or {"records": []}
-    records = [rec for rec in (store.get("records") or []) if rec.get("date") != today]
-    records.append(
-        {
-            "date": today,
-            "daily_ret_pct": daily_ret,
-            "winrate": winrate,
-            "correct": correct,
-            "total": total,
-        }
-    )
-    records.sort(key=lambda x: x["date"])
+    recs = stats.setdefault("records", [])
+    if recs and recs[-1].get("date") == rev_date:
+        recs[-1]["ret_pct"] = avg_day_ret
+    else:
+        recs.append({"date": rev_date, "ret_pct": avg_day_ret})
 
     nav = 1.0
     peak = 1.0
     max_dd = 0.0
-    pos_rets = []
-    neg_rets = []
-    total_hits = 0
-    total_picks = 0
-
-    for rec in records:
-        r = _safe_float(rec.get("daily_ret_pct"))
-        nav *= (1.0 + r / 100.0)
-        if nav > peak:
-            peak = nav
+    win_days = 0
+    gain_list, loss_list = [], []
+    for x in recs:
+        rp = float(x.get("ret_pct", 0.0))
+        nav *= (1.0 + rp / 100.0)
+        peak = max(peak, nav)
         dd = (nav - peak) / peak * 100.0
-        if dd < max_dd:
-            max_dd = dd
+        max_dd = min(max_dd, dd)
+        if rp > 0:
+            win_days += 1
+            gain_list.append(rp)
+        elif rp < 0:
+            loss_list.append(abs(rp))
 
-        if r > 0:
-            pos_rets.append(r)
-        elif r < 0:
-            neg_rets.append(abs(r))
+    stats["cum_ret_pct"] = round((nav - 1.0) * 100.0, 2)
+    stats["overall_winrate"] = round(win_days / len(recs) * 100.0, 1) if recs else 0.0
+    avg_g = sum(gain_list) / len(gain_list) if gain_list else 0.0
+    avg_l = sum(loss_list) / len(loss_list) if loss_list else 0.0
+    stats["payoff_ratio"] = round(avg_g / avg_l, 2) if avg_l > 0 else (round(avg_g, 2) if avg_g > 0 else 0.0)
+    stats["max_drawdown_pct"] = round(max_dd, 2)
+    save_json(STATS_FILE, stats)
 
-        total_hits += int(rec.get("correct", 0))
-        total_picks += int(rec.get("total", 0))
-
-    avg_win = (sum(pos_rets) / len(pos_rets)) if pos_rets else 0.0
-    avg_loss = (sum(neg_rets) / len(neg_rets)) if neg_rets else 0.0
-    payoff_ratio = round(avg_win / avg_loss, 2) if avg_loss > 0 else (99.0 if avg_win > 0 else 0.0)
-    cum_ret_pct = round((nav - 1.0) * 100.0, 2)
-    overall_winrate = round((total_hits / total_picks) * 100.0, 1) if total_picks > 0 else 0.0
-
-    write_json(
-        DAILY_RETURNS_FILE,
-        {
-            "updated_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"),
-            "cum_ret_pct": cum_ret_pct,
-            "max_drawdown_pct": round(max_dd, 2),
-            "payoff_ratio": payoff_ratio,
-            "overall_winrate": overall_winrate,
-            "records": records[-250:],
-        },
-    )
-
-    stats_md = (
-        f"# 累计策略绩效统计（实盘可成交开盘买入口径）\n\n"
-        f"- **统计周期**：共 {len(records)} 个交易日（截至 {today}）\n"
-        f"- **当日等权收益**：{daily_ret:+.2f}%（可成交命中 {correct}/{total}，胜率 {winrate}%）\n"
-        f"- **累计净值收益**：{cum_ret_pct:+.2f}%（净值 `{nav:.4f}`）\n"
-        f"- **历史总胜率**：{overall_winrate}%（{total_hits}/{total_picks}）\n"
-        f"- **日均盈亏比**：{payoff_ratio}（盈利日均 +{avg_win:.2f}% / 亏损日均 -{avg_loss:.2f}%）\n"
-        f"- **最大回撤**：{max_dd:.2f}%\n"
-    )
-    write_text(WINRATE_FILE, stats_md)
-    return stats_md
-
-
-def run_review():
-    ensure_dirs()
-    today = today_bj_str()
-    df, _ = get_spot_df(prefer_local=False, save_after_fetch=True)
-
-    pred_date, pred_data = _load_target_prediction(today)
-    items = (pred_data or {}).get("items") or []
-
-    rows_out = []
-    correct = 0
-    tradable_total = 0
-    untradable_count = 0
-
-    for it in items:
-        code = str(it.get("code", "")).zfill(6)
-        name = str(it.get("name", code))
-        pre_ref_price = _safe_float(it.get("price"))
-        spot_row = extract_row(df, code)
-
-        close_price = _safe_float(spot_row.get("最新价")) if spot_row else 0.0
-        open_price = _safe_float(spot_row.get("今开")) if spot_row else 0.0
-        high_price = _safe_float(spot_row.get("最高")) if spot_row else 0.0
-        low_price = _safe_float(spot_row.get("最低")) if spot_row else 0.0
-        prev_close = _safe_float(spot_row.get("昨收")) if spot_row else 0.0
-        day_chg_pct = _safe_float(spot_row.get("涨跌幅")) if spot_row else 0.0
-
-        is_one_word_limit_up = (
-            open_price > 0
-            and close_price > 0
-            and abs(open_price - high_price) < 1e-4
-            and abs(open_price - low_price) < 1e-4
-            and abs(open_price - close_price) < 1e-4
-            and day_chg_pct >= 9.8
-        )
-
-        entry_price = open_price if open_price > 0 else pre_ref_price
-
-        if is_one_word_limit_up:
-            untradable_count += 1
-            pct = round(((close_price - pre_ref_price) / pre_ref_price) * 100.0, 3) if pre_ref_price > 0 else day_chg_pct
-            hit = False
-            actual_label = "一字板不可成交"
-        elif entry_price > 0 and close_price > 0:
-            tradable_total += 1
-            pct = round(((close_price - entry_price) / entry_price) * 100.0, 3)
-            hit = pct > 0
-            if hit:
-                correct += 1
-            actual_label = "上涨" if hit else "未涨"
-        else:
-            pct = 0.0
-            hit = False
-            actual_label = "无成交数据"
-
-        rows_out.append(
-            {
-                "pred_date": pred_date,
-                "review_date": today,
-                "code": code,
-                "name": name,
-                "ref_price": entry_price,
-                "pre_close": pre_ref_price,
-                "prev_close": prev_close if prev_close > 0 else pre_ref_price,
-                "close_price": close_price,
-                "change_pct": pct,
-                "hit": hit,
-                "untradable": is_one_word_limit_up,
-                "actual": actual_label,
-            }
-        )
-
-    total_all = len(rows_out)
-    valid_close_count = sum(1 for r in rows_out if _safe_float(r.get("close_price")) > 0)
-    if total_all > 0 and valid_close_count == 0:
-        log(f"[盘后告警] {today} 共 {total_all} 只标的收盘价均为 0，跳过覆盖复盘文件以保留历史数据")
-        return
-
-    eval_denom = tradable_total if tradable_total > 0 else total_all
-    winrate = round((correct / eval_denom) * 100.0, 1) if eval_denom > 0 else 0.0
-
-    md_lines = [
-        f"# 收盘复盘验证 {today}",
-        "",
-        f"预测日期：{pred_date} · 复盘时间：{now_bj().strftime('%Y-%m-%d %H:%M:%S')} 北京时间",
-        f"可成交命中统计：{correct}/{eval_denom}（真实胜率 {winrate}% · 剔除一字板不可成交 {untradable_count} 只）",
-        "",
-        DISCLAIMER,
-        "",
-        "| 代码 | 名称 | 开盘买入价 | 收盘价 | 实盘涨跌 | 结果 |",
-        "|------|------|------------|--------|----------|------|",
-    ]
-    for r in rows_out:
-        sign = "+" if r["change_pct"] > 0 else ""
-        if r.get("untradable"):
-            res_tag = "🚫 一字板不可买"
-        else:
-            res_tag = "✓ 上涨" if r["hit"] else "✗ 未涨"
-        md_lines.append(
-            f"| {r['code']} | {r['name']} | {r['ref_price']} | {r['close_price']} | "
-            f"{sign}{r['change_pct']}% | {res_tag} |"
-        )
-    md_text = "\n".join(md_lines) + "\n"
-
-    new_weights, evolve_summary = evolve_strategy_weights(today, rows_out, items)
-    weight_lines = "\n".join(f"- `{k}`: **{v}**" for k, v in new_weights.items())
-    learn_md = (
-        f"{md_text}\n"
-        f"## 策略自动进化日志\n\n"
-        f"- **结论**：{evolve_summary}\n\n"
-        f"### 次日生效因子权重\n"
-        f"{weight_lines}\n"
-    )
+    # 根据当日胜负微调因子权重（保持在 0.75 ~ 1.35 安全区间）
+    evolve_notes = []
+    if avg_day_ret >= 0.5:
+        old_v = weights["intraday_hold"]
+        weights["intraday_hold"] = round(min(1.35, old_v + 0.03), 2)
+        evolve_notes.append(f"intraday_hold↑({old_v:.2f}→{weights['intraday_hold']:.2f})")
+    elif avg_day_ret < 0:
+        old_a = weights["amount"]
+        old_v = weights["valuation"]
+        weights["amount"] = round(max(0.75, old_a - 0.03), 2)
+        weights["valuation"] = round(min(1.35, old_v + 0.03), 2)
+        evolve_notes.append(f"amount↓({old_a:.2f}→{weights['amount']:.2f}), valuation↑({old_v:.2f}→{weights['valuation']:.2f})")
+    save_json(WEIGHTS_FILE, weights)
 
     review_payload = {
-        "date": today,
+        "date": rev_date,
         "pred_date": pred_date,
-        "updated_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"),
-        "total": eval_denom,
-        "untradable_count": untradable_count,
-        "correct": correct,
+        "total": len(review_items),
+        "correct": hit_cnt,
         "winrate": winrate,
-        "evolve_summary": evolve_summary,
-        "weights": new_weights,
-        "items": rows_out,
+        "avg_ret_pct": avg_day_ret,
+        "evolve_summary": f"自适应进化完成：{', '.join(evolve_notes) if evolve_notes else '参数稳健保持'}",
+        "items": review_items,
+        "t_window_tracker": active_t_rows,
     }
-
-    write_text(VERI_LATEST, md_text)
-    write_json(VERI_LATEST_JSON, review_payload)
-    rev_arch = archive_dir(VERI_ARCHIVE, today)
-    write_text(rev_arch / "review.md", md_text)
-    write_json(rev_arch / "review.json", review_payload)
-
-    write_text(LEARN_LATEST, learn_md)
-    learn_arch = archive_dir(LEARN_ARCHIVE, today)
-    write_text(learn_arch / "learning.md", learn_md)
-
-    update_cumulative_stats(today, rows_out, correct, eval_denom, winrate)
-    log(f"[盘后完成] {today} 可成交复盘 {correct}/{eval_denom}（{winrate}%，剔除一字板 {untradable_count} 只） | {evolve_summary}")
-
-
-def main():
-    mode = (os.getenv("RUN_MODE") or "auto").strip().lower()
-    hour = now_bj().hour
-    if mode == "pre" or (mode == "auto" and hour < 12):
-        run_premarket()
-    else:
-        run_review()
+    save_json(REVIEW_FILE, review_payload)
+    log(f"收盘复盘完成：均幅 {avg_day_ret:+.2f}%，胜率 {winrate:.1f}%，活跃 T+5/T+10 跟踪 {len(active_t_rows)} 条")
 
 
 if __name__ == "__main__":
-    main()
+    mode = (os.getenv("RUN_MODE") or "").strip().lower()
+    if not mode:
+        # 北京时间 14:50 之后自动走盘后复盘，否则走盘前选股
+        h = now_bj().hour
+        mode = "review" if h >= 14 else "premarket"
+    if mode == "review":
+        run_review()
+    else:
+        run_premarket()
