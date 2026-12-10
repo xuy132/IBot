@@ -9,8 +9,8 @@
       --bg: #070b14;
       --surface: rgba(15, 23, 42, 0.88);
       --surface-2: rgba(30, 41, 59, 0.72);
-      --line: rgba(148, 163, 184, 0.13);
-      --line-hi: rgba(56, 189, 248, 0.36);
+      --line: rgba(148, 163, 184, 0.14);
+      --line-hi: rgba(56, 189, 248, 0.38);
       --text: #f8fafc;
       --text-2: #94a3b8;
       --text-3: #64748b;
@@ -165,14 +165,6 @@
       border: 1px solid rgba(56, 189, 248, 0.4);
     }
 
-    .t-tag {
-      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px;
-      font-size: 11px; font-weight: 600; font-family: var(--mono); white-space: nowrap;
-    }
-    .t-tag.red { color: #fda4af; background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(244, 63, 94, 0.42); }
-    .t-tag.green { color: #6ee7b7; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.42); }
-    .t-tag.gray { color: #94a3b8; background: rgba(100, 116, 139, 0.18); border: 1px solid rgba(148, 163, 184, 0.28); }
-
     .rev-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
     @media (max-width: 820px) { .rev-summary-grid { grid-template-columns: repeat(2, 1fr); } }
     .rev-stat-card { padding: 10px 12px; border-radius: 10px; background: rgba(7, 11, 20, 0.58); border: 1px solid var(--line); }
@@ -180,20 +172,58 @@
     .rev-stat-val { font-family: var(--mono); font-size: 15px; font-weight: 700; margin-top: 2px; }
     .rev-stat-sub { font-family: var(--mono); font-size: 11px; color: var(--text-2); margin-top: 2px; }
 
+    /* GitHub 风格账本与下划线标签页 */
     .sim-card {
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(14, 30, 52, 0.88));
+      background: linear-gradient(145deg, rgba(13, 19, 33, 0.96), rgba(15, 23, 42, 0.90));
       border: 1px solid rgba(251, 191, 36, 0.28);
       border-radius: 14px;
       padding: 16px 18px;
       margin-top: 14px;
       margin-bottom: 14px;
     }
-    .sim-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+    .sim-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
     @media (max-width: 820px) { .sim-grid { grid-template-columns: repeat(2, 1fr); } }
     .sim-kpi {
       padding: 10px 12px; border-radius: 10px; background: rgba(7, 11, 20, 0.62);
       border: 1px solid rgba(251, 191, 36, 0.16);
     }
+    .gh-tabs {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      border-bottom: 1px solid var(--line); margin-bottom: 10px; padding-bottom: 0;
+    }
+    .gh-tab-list { display: flex; align-items: center; gap: 4px; }
+    .gh-tab {
+      display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px;
+      background: transparent; border: 0; border-bottom: 2px solid transparent;
+      color: var(--text-2); font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .gh-tab:hover { color: var(--text); }
+    .gh-tab.active { color: #f8fafc; border-bottom-color: #f78166; }
+    .gh-counter {
+      font-family: var(--mono); font-size: 11px; padding: 1px 7px; border-radius: 999px;
+      background: rgba(110, 118, 129, 0.24); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .gh-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .gh-subfilters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .gh-subbtn {
+      padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line);
+      background: rgba(7, 11, 20, 0.55); color: var(--text-2); font-size: 11.5px; cursor: pointer;
+    }
+    .gh-subbtn.active {
+      border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.15); color: #e0f2fe; font-weight: 600;
+    }
+    .pnl-micro {
+      display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-weight: 700;
+    }
+    .pnl-bar-track {
+      width: 44px; height: 4px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden;
+    }
+    .pnl-bar-fill { height: 100%; border-radius: 999px; }
+
     .sim-log-strip {
       display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line);
       font-family: var(--mono); font-size: 11px; color: var(--text-2); margin-top: 12px;
@@ -223,9 +253,8 @@
       background: var(--surface-2); color: var(--text-2); border: 1px solid var(--line); white-space: nowrap;
     }
     .tag-hit { color: #fda4af; border-color: rgba(244, 63, 94, 0.35); background: rgba(244, 63, 94, 0.12); }
-    .tag-miss { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.12); }
     .tag-sold { color: #cbd5e1; border-color: rgba(148, 163, 184, 0.35); background: rgba(100, 116, 139, 0.22); }
-    .logic-cell { color: var(--text-2); font-size: 12px; max-width: 520px; }
+    .logic-cell { color: var(--text-2); font-size: 12px; max-width: 540px; }
     .pos { color: var(--up); font-family: var(--mono); font-weight: 700; }
     .neg { color: var(--down); font-family: var(--mono); font-weight: 700; }
     .mono { font-family: var(--mono); }
@@ -414,25 +443,25 @@
             <th>失效止损价</th>
             <th>得分</th>
             <th>建议仓位</th>
-            <th>T+5 / T+10 状态</th>
             <th>核心逻辑与特征</th>
           </tr>
         </thead>
         <tbody id="predTbody">
-          <tr><td colspan="9" class="muted">正在加载推荐池...</td></tr>
+          <tr><td colspan="8" class="muted">正在加载推荐池...</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
-  <!-- 收盘复盘印证 + T+5 / T+10 独立窗口 + 止盈/止损/持有 -->
+  <!-- 收盘复盘印证：默认展示当天复盘，可切换 T+5（近5个交易日股票） / T+10（近10个交易日股票） -->
   <div class="card">
     <div class="card-hd">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <span class="card-title" id="reviewTitle">🎯 收盘复盘印证与操作判决</span>
         <div class="tab-group">
-          <button type="button" class="tab-btn active" id="btnWinT5" onclick="setWindowMode('T+5')">T+5 (近5交易日)</button>
-          <button type="button" class="tab-btn" id="btnWinT10" onclick="setWindowMode('T+10')">T+10 (近10交易日)</button>
+          <button type="button" class="tab-btn active" id="btnScopeDay" onclick="setReviewScope('DAY')">当天复盘</button>
+          <button type="button" class="tab-btn" id="btnScopeT5" onclick="setReviewScope('T+5')">T+5 (近5个交易日)</button>
+          <button type="button" class="tab-btn" id="btnScopeT10" onclick="setReviewScope('T+10')">T+10 (近10个交易日)</button>
         </div>
         <select id="reviewHistorySelect" class="history-select" title="切换查看历史某日收盘复盘归档">
           <option value="latest">最新复盘快照</option>
@@ -473,17 +502,16 @@
             <th>失效止损价</th>
             <th>涨跌幅</th>
             <th>动作意见</th>
-            <th>窗口标签</th>
           </tr>
         </thead>
         <tbody id="reviewTbody">
-          <tr><td colspan="8" class="muted">暂无复盘明细</td></tr>
+          <tr><td colspan="7" class="muted">暂无复盘明细</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
-  <!-- 10万人民币实盘模拟账本（2026-12-11 起跟买早盘推荐，含目前持仓与清仓盈亏） -->
+  <!-- 10万人民币实盘模拟账本（GitHub 风格下划线标签页 + 计数徽章 + 折叠展开） -->
   <section class="sim-card" id="simLedgerCard">
     <div class="card-hd">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -516,49 +544,29 @@
       </div>
     </div>
 
-    <div style="margin-top:10px">
-      <div style="font-size:12.5px;font-weight:700;color:#e0f2fe;margin-bottom:6px">📌 目前持仓（处于“持有”状态，不重复加仓、严禁亏损补仓）</div>
-      <div class="tbl-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>股票</th>
-              <th>建仓日期</th>
-              <th>买入价</th>
-              <th>最新/收盘价</th>
-              <th>失效止损价</th>
-              <th>持仓市值</th>
-              <th>浮盈亏</th>
-              <th>动作</th>
-            </tr>
-          </thead>
-          <tbody id="simHoldingsTbody">
-            <tr><td colspan="8" class="muted">2026-12-11 开盘建仓后自动展示当前持有股票</td></tr>
-          </tbody>
-        </table>
+    <div class="gh-tabs">
+      <div class="gh-tab-list">
+        <button type="button" class="gh-tab active" id="ghTabHoldings" onclick="setLedgerTab('holdings')">
+          <span>📌 目前持仓</span>
+          <span class="gh-counter" id="cntHoldings">0</span>
+        </button>
+        <button type="button" class="gh-tab" id="ghTabClosed" onclick="setLedgerTab('closed')">
+          <span>🧾 清仓股票盈亏</span>
+          <span class="gh-counter" id="cntClosed">0</span>
+        </button>
+      </div>
+      <span class="muted" id="ledgerRuleHint">处于“持有”状态 · 不重复加仓 · 严禁亏损补仓</span>
+    </div>
+
+    <div class="gh-toolbar">
+      <div class="gh-subfilters" id="ledgerSubfilters"></div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" class="action-btn" id="btnToggleSort" onclick="toggleLedgerSort()">↕ 按盈亏排序</button>
+        <button type="button" class="action-btn" id="btnToggleExpand" onclick="toggleLedgerExpand()" style="display:none">展开全部</button>
       </div>
     </div>
 
-    <div style="margin-top:14px">
-      <div style="font-size:12.5px;font-weight:700;color:#cbd5e1;margin-bottom:6px">🧾 清仓股票盈亏（已触发“止盈”或“止损”离场）</div>
-      <div class="tbl-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>股票</th>
-              <th>建仓 / 清仓日</th>
-              <th>买入价</th>
-              <th>清仓价</th>
-              <th>动作意见</th>
-              <th>已实现盈亏</th>
-            </tr>
-          </thead>
-          <tbody id="simClosedTbody">
-            <tr><td colspan="6" class="muted">尚无触发“止盈”或“止损”清仓的股票</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <div class="tbl-wrap" id="ledgerTableWrap"></div>
 
     <div class="sim-log-strip" id="simDailyLog">
       <span>⏳ 基准起点：2026-12-11 早盘起按当日开盘价建仓，动作严格执行 止盈 / 止损 / 持有。</span>
@@ -650,7 +658,15 @@
   let LIVE_INDICES_TEXT = "";
   let VIEW_MODE = "live";
   let ACTIVE_STRATEGY = "ALL";
-  let WINDOW_MODE = "T+5";
+  let REVIEW_SCOPE = "DAY"; // "DAY" 当天复盘 | "T+5" 最近5个交易日股票 | "T+10" 最近10个交易日股票
+
+  // 10万模拟账本交互状态
+  let LEDGER_TAB = "holdings"; // "holdings" | "closed"
+  let LEDGER_SUBFILTER = "ALL"; // holdings: ALL | UP | DOWN | NEAR_STOP; closed: ALL | 止盈 | 止损
+  let LEDGER_SORT_BY = "PNL"; // "PNL" | "DATE"
+  let LEDGER_EXPANDED = false;
+
+  const PREVIEW_LIMIT = 6;
 
   function escapeHtml(str) {
     return String(str ?? "")
@@ -677,12 +693,6 @@
     openKline(el.dataset.code || "", el.dataset.name || "");
   }
 
-  function renderTTagHtml(tTag) {
-    if (!tTag || Number(tTag.days || 0) > 10) return `<span class="muted">--</span>`;
-    const cls = ["red", "green", "gray"].includes(tTag.color) ? tTag.color : "gray";
-    return `<span class="t-tag ${cls}">${escapeHtml(tTag.label || "")}</span>`;
-  }
-
   function renderActionBadge(action) {
     const act = ["止盈", "止损", "持有"].includes(action) ? action : "持有";
     if (act === "止盈") return `<span class="tag tag-hit">止盈</span>`;
@@ -690,11 +700,40 @@
     return `<span class="tag" style="border-color:rgba(56,189,248,0.4);color:#7dd3fc">持有</span>`;
   }
 
-  function setWindowMode(mode) {
-    WINDOW_MODE = mode === "T+10" ? "T+10" : "T+5";
-    document.getElementById("btnWinT5").classList.toggle("active", WINDOW_MODE === "T+5");
-    document.getElementById("btnWinT10").classList.toggle("active", WINDOW_MODE === "T+10");
+  function setReviewScope(scope) {
+    REVIEW_SCOPE = ["DAY", "T+5", "T+10"].includes(scope) ? scope : "DAY";
+    document.getElementById("btnScopeDay").classList.toggle("active", REVIEW_SCOPE === "DAY");
+    document.getElementById("btnScopeT5").classList.toggle("active", REVIEW_SCOPE === "T+5");
+    document.getElementById("btnScopeT10").classList.toggle("active", REVIEW_SCOPE === "T+10");
     renderReviewAndStats();
+  }
+
+  function setLedgerTab(tab) {
+    LEDGER_TAB = tab === "closed" ? "closed" : "holdings";
+    LEDGER_SUBFILTER = "ALL";
+    LEDGER_EXPANDED = false;
+    document.getElementById("ghTabHoldings").classList.toggle("active", LEDGER_TAB === "holdings");
+    document.getElementById("ghTabClosed").classList.toggle("active", LEDGER_TAB === "closed");
+    document.getElementById("ledgerRuleHint").textContent = LEDGER_TAB === "holdings"
+      ? "处于“持有”状态 · 不重复加仓 · 严禁亏损补仓"
+      : "已触发“止盈”或“止损”了结 · 盈亏红绿显示";
+    renderSimLedger100k();
+  }
+
+  function setLedgerSubfilter(val) {
+    LEDGER_SUBFILTER = val;
+    renderSimLedger100k();
+  }
+
+  function toggleLedgerSort() {
+    LEDGER_SORT_BY = LEDGER_SORT_BY === "PNL" ? "DATE" : "PNL";
+    document.getElementById("btnToggleSort").textContent = LEDGER_SORT_BY === "PNL" ? "↕ 按盈亏排序" : "↕ 按日期排序";
+    renderSimLedger100k();
+  }
+
+  function toggleLedgerExpand() {
+    LEDGER_EXPANDED = !LEDGER_EXPANDED;
+    renderSimLedger100k();
   }
 
   function fmtTimeBJ(d = new Date()) {
@@ -1153,11 +1192,10 @@
           <td class="mono nowrap" style="color:#fcd34d">${stopP}</td>
           <td class="mono nowrap"><strong>${escapeHtml(it.q_score ?? "--")}</strong></td>
           <td class="nowrap"><span class="tag">${escapeHtml(it.position || "--")}</span></td>
-          <td class="nowrap">${renderTTagHtml(it.t_tag)}</td>
           <td class="logic-cell">${rawLogic}</td>
         </tr>
       `;
-    }).join("") : `<tr><td colspan="9" class="muted">当前策略筛选下暂无候选标的</td></tr>`;
+    }).join("") : `<tr><td colspan="8" class="muted">当前策略筛选下暂无候选标的</td></tr>`;
   }
 
   function renderSnapshotTables() {
@@ -1180,54 +1218,49 @@
 
   function renderReviewAndStats() {
     const rev = SNAPSHOT_DATA.activeReview || SNAPSHOT_DATA.review || {};
+    const dayItems = Array.isArray(rev.items) ? rev.items : [];
     const trkRows = Array.isArray(SNAPSHOT_DATA.tracker?.positions)
       ? SNAPSHOT_DATA.tracker.positions
       : (Array.isArray(SNAPSHOT_DATA.tracker) ? SNAPSHOT_DATA.tracker : []);
 
-    const baseRows = [
-      ...(Array.isArray(rev.items) ? rev.items : []),
-      ...trkRows
-    ];
+    let rowsToShow = dayItems;
+    let scopeDesc = `当天复盘（${rev.date || "最新"}）`;
 
-    const dedupMap = new Map();
-    for (const r of baseRows) {
-      const code = String(r.code || "").replace(/\D/g, "").padStart(6, "0");
-      if (!code) continue;
-      const dt = String(r.entry_date || r.date || rev.date || "").slice(0, 10);
-      if (!dedupMap.has(code)) {
-        dedupMap.set(code, { ...r, code, entry_date: dt });
-      }
+    if (REVIEW_SCOPE === "T+5" || REVIEW_SCOPE === "T+10") {
+      const limitDays = REVIEW_SCOPE === "T+10" ? 10 : 5;
+      const pool = trkRows.length > 0 ? trkRows : dayItems;
+      const dateSet = new Set(
+        Array.from(new Set(pool.map(x => String(x.entry_date || x.date || rev.date || "").slice(0, 10)).filter(Boolean)))
+          .sort((a, b) => b.localeCompare(a))
+          .slice(0, limitDays)
+      );
+      rowsToShow = pool.filter(x => {
+        const dt = String(x.entry_date || x.date || rev.date || "").slice(0, 10);
+        return !dt || dateSet.has(dt);
+      });
+      scopeDesc = `${REVIEW_SCOPE}（近 ${limitDays} 个交易日股票）`;
     }
 
-    const allUnique = Array.from(dedupMap.values());
-    const limitDays = WINDOW_MODE === "T+10" ? 10 : 5;
-    const recentDates = Array.from(new Set(allUnique.map(x => x.entry_date).filter(Boolean)))
-      .sort((a, b) => b.localeCompare(a))
-      .slice(0, limitDays);
-    const dateSet = new Set(recentDates);
-
-    const windowRows = allUnique.filter(x => !x.entry_date || dateSet.has(x.entry_date));
     const rBody = document.getElementById("reviewTbody");
-    document.getElementById("reviewMeta").textContent =
-      `当前窗口：${WINDOW_MODE}（近 ${limitDays} 个交易日含今天 · 共 ${windowRows.length} 只）`;
+    document.getElementById("reviewMeta").textContent = `${scopeDesc} · 共 ${rowsToShow.length} 只`;
 
-    if (windowRows.length > 0) {
-      const hitCnt = windowRows.filter(x => Number(x.cum_ret_pct ?? x.change_pct ?? 0) > 0).length;
-      const winrate = +(hitCnt / windowRows.length * 100).toFixed(1);
+    if (rowsToShow.length > 0) {
+      const hitCnt = rowsToShow.filter(x => Number(x.cum_ret_pct ?? x.change_pct ?? 0) > 0).length;
+      const winrate = +(hitCnt / rowsToShow.length * 100).toFixed(1);
       const winEl = document.getElementById("revWinVal");
       winEl.textContent = `${winrate.toFixed(1)}%`;
       winEl.className = `rev-stat-val ${winrate >= 50 ? "pos" : "neg"}`;
-      document.getElementById("revHitSub").textContent = `命中 ${hitCnt} / ${windowRows.length} 只`;
+      document.getElementById("revHitSub").textContent = `命中 ${hitCnt} / ${rowsToShow.length} 只`;
 
-      const chgs = windowRows.map(x => Number(x.cum_ret_pct ?? x.change_pct ?? 0));
+      const chgs = rowsToShow.map(x => Number(x.cum_ret_pct ?? x.change_pct ?? 0));
       const avgChg = chgs.reduce((a, b) => a + b, 0) / chgs.length;
       const avgEl = document.getElementById("revAvgVal");
       avgEl.textContent = `${avgChg >= 0 ? "+" : ""}${avgChg.toFixed(2)}%`;
       avgEl.className = `rev-stat-val ${avgChg >= 0 ? "pos" : "neg"}`;
-      document.getElementById("revAvgSub").textContent = `${WINDOW_MODE} 窗口均幅`;
+      document.getElementById("revAvgSub").textContent = `${REVIEW_SCOPE === "DAY" ? "当日" : REVIEW_SCOPE} 样本均幅`;
 
-      let best = windowRows[0], worst = windowRows[0];
-      for (const item of windowRows) {
+      let best = rowsToShow[0], worst = rowsToShow[0];
+      for (const item of rowsToShow) {
         const curV = Number(item.cum_ret_pct ?? item.change_pct ?? 0);
         if (curV > Number(best.cum_ret_pct ?? best.change_pct ?? 0)) best = item;
         if (curV < Number(worst.cum_ret_pct ?? worst.change_pct ?? 0)) worst = item;
@@ -1239,11 +1272,10 @@
       bestEl.className = `rev-stat-val ${bestP >= 0 ? "pos" : "neg"}`;
       document.getElementById("revWorstSub").textContent = `最差 ${worst.name} ${worstP >= 0 ? "+" : ""}${worstP.toFixed(2)}%`;
 
-      rBody.innerHTML = windowRows.map(r => {
+      rBody.innerHTML = rowsToShow.map(r => {
         const p = Number(r.cum_ret_pct ?? r.change_pct ?? 0);
         const cls = p >= 0 ? "pos" : "neg";
         const action = ["止盈", "止损", "持有"].includes(r.action) ? r.action : "持有";
-        const tagObj = WINDOW_MODE === "T+10" ? (r.t10_tag || r.t_tag) : (r.t5_tag || r.t_tag);
         return `
           <tr>
             <td>${renderStockCell(r.code, r.name)}</td>
@@ -1253,12 +1285,11 @@
             <td class="mono nowrap" style="color:#fcd34d">${Number(r.stop_price || 0).toFixed(2)}</td>
             <td class="${cls} nowrap">${p >= 0 ? "+" : ""}${p.toFixed(2)}%</td>
             <td class="nowrap">${renderActionBadge(action)}</td>
-            <td class="nowrap">${renderTTagHtml(tagObj)}</td>
           </tr>
         `;
       }).join("");
     } else {
-      rBody.innerHTML = `<tr><td colspan="8" class="muted">暂无 ${WINDOW_MODE} 窗口明细</td></tr>`;
+      rBody.innerHTML = `<tr><td colspan="7" class="muted">暂无 ${scopeDesc} 明细</td></tr>`;
     }
 
     if (rev?.evolve_summary) {
@@ -1287,6 +1318,21 @@
     renderSimLedger100k();
   }
 
+  function renderPnlMicro(pnlYuan, pct) {
+    const isPos = pnlYuan >= 0;
+    const cls = isPos ? "pos" : "neg";
+    const barColor = isPos ? "#f43f5e" : "#10b981";
+    const widthPct = Math.min(100, Math.max(8, Math.abs(pct) * 8));
+    const signYuan = isPos ? "+" : "-";
+    const signPct = pct >= 0 ? "+" : "";
+    return `
+      <span class="pnl-micro ${cls} nowrap">
+        <span>${signYuan}¥${Math.abs(pnlYuan).toFixed(2)} (${signPct}${pct.toFixed(2)}%)</span>
+        <span class="pnl-bar-track"><span class="pnl-bar-fill" style="width:${widthPct}%;background:${barColor}"></span></span>
+      </span>
+    `;
+  }
+
   function renderSimLedger100k() {
     const START_DATE = "2026-12-11";
     const INITIAL_CAPITAL = 100000;
@@ -1304,50 +1350,27 @@
     const holdings = validPool.filter(p => p.action === "持有");
     const closed = validPool.filter(p => p.action === "止盈" || p.action === "止损");
 
+    document.getElementById("cntHoldings").textContent = String(holdings.length);
+    document.getElementById("cntClosed").textContent = String(closed.length);
+
     const perSlotCapital = INITIAL_CAPITAL / Math.max(1, validPool.length || 1);
     let holdingsMarketVal = 0;
     let unrealizedPnl = 0;
-
-    const holdHtml = holdings.length > 0 ? holdings.map(h => {
+    holdings.forEach(h => {
       const pct = Number(h.cum_ret_pct ?? h.change_pct ?? 0);
       const pnlYuan = +(perSlotCapital * (pct / 100)).toFixed(2);
-      const mktVal = +(perSlotCapital + pnlYuan).toFixed(2);
-      holdingsMarketVal += mktVal;
+      holdingsMarketVal += +(perSlotCapital + pnlYuan).toFixed(2);
       unrealizedPnl += pnlYuan;
-      const cls = pct >= 0 ? "pos" : "neg";
-      return `
-        <tr>
-          <td>${renderStockCell(h.code, h.name)}</td>
-          <td class="mono nowrap">${escapeHtml(String(h.entry_date || "").slice(5))}</td>
-          <td class="mono nowrap">${Number(h.entry_price || 0).toFixed(2)}</td>
-          <td class="mono nowrap">${Number(h.last_price || h.close_price || h.entry_price || 0).toFixed(2)}</td>
-          <td class="mono nowrap" style="color:#fcd34d">${Number(h.stop_price || 0).toFixed(2)}</td>
-          <td class="mono nowrap">¥${mktVal.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-          <td class="${cls} nowrap">${pnlYuan >= 0 ? "+" : "-"}¥${Math.abs(pnlYuan).toFixed(2)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)</td>
-          <td class="nowrap">${renderActionBadge("持有")}</td>
-        </tr>
-      `;
-    }).join("") : `<tr><td colspan="8" class="muted">当前无“持有”仓位（2026-12-11 建仓后自动更新）</td></tr>`;
+    });
 
     let realizedPnl = 0;
     let winClosed = 0;
-    const closedHtml = closed.length > 0 ? closed.map(c => {
+    closed.forEach(c => {
       const pct = Number(c.realized_ret_pct ?? c.cum_ret_pct ?? c.change_pct ?? 0);
       const pnlYuan = +(perSlotCapital * (pct / 100)).toFixed(2);
       realizedPnl += pnlYuan;
       if (pct > 0) winClosed++;
-      const cls = pct >= 0 ? "pos" : "neg";
-      return `
-        <tr>
-          <td>${renderStockCell(c.code, c.name)}</td>
-          <td class="mono nowrap">${escapeHtml(String(c.entry_date || "").slice(5))} → ${escapeHtml(String(c.exit_date || rev.date || "").slice(5))}</td>
-          <td class="mono nowrap">${Number(c.entry_price || 0).toFixed(2)}</td>
-          <td class="mono nowrap">${Number(c.exit_price || c.last_price || c.close_price || 0).toFixed(2)}</td>
-          <td class="nowrap"><span class="tag tag-sold">${renderActionBadge(c.action)}</span></td>
-          <td class="${cls} nowrap">${pnlYuan >= 0 ? "+" : "-"}¥${Math.abs(pnlYuan).toFixed(2)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)</td>
-        </tr>
-      `;
-    }).join("") : `<tr><td colspan="6" class="muted">暂无已触发“止盈”或“止损”清仓的股票</td></tr>`;
+    });
 
     const recs = (SNAPSHOT_DATA.stats?.records || [])
       .filter(r => String(r.date || "") >= START_DATE)
@@ -1357,7 +1380,6 @@
     let winDays = 0;
     let bestDay = null;
     const dailyChips = [];
-
     for (const r of recs) {
       const dayPct = Number(r.ret_pct ?? r.day_ret_pct ?? 0);
       const prevCap = navCapital;
@@ -1399,8 +1421,131 @@
       ? `单日最佳 ${String(bestDay.date).slice(5)} (${bestDay.pct >= 0 ? "+" : ""}${bestDay.pct.toFixed(2)}%) · 盈利天数 ${winDays}/${recs.length}`
       : `盈利天数 ${winDays}/${recs.length} · 待首日结算`;
 
-    document.getElementById("simHoldingsTbody").innerHTML = holdHtml;
-    document.getElementById("simClosedTbody").innerHTML = closedHtml;
+    const subEl = document.getElementById("ledgerSubfilters");
+    const wrapEl = document.getElementById("ledgerTableWrap");
+    const expandBtn = document.getElementById("btnToggleExpand");
+
+    if (LEDGER_TAB === "holdings") {
+      const filters = [
+        { k: "ALL", label: `全部 (${holdings.length})` },
+        { k: "UP", label: "浮盈中" },
+        { k: "DOWN", label: "浮亏中" },
+        { k: "NEAR_STOP", label: "临近止损" }
+      ];
+      subEl.innerHTML = filters.map(f =>
+        `<button type="button" class="gh-subbtn ${LEDGER_SUBFILTER === f.k ? "active" : ""}" onclick="setLedgerSubfilter('${f.k}')">${f.label}</button>`
+      ).join("");
+
+      let list = holdings.map(h => {
+        const pct = Number(h.cum_ret_pct ?? h.change_pct ?? 0);
+        const curP = Number(h.last_price || h.close_price || h.entry_price || 0);
+        const stopP = Number(h.stop_price || 0);
+        const nearStop = stopP > 0 && curP > 0 && ((curP - stopP) / curP <= 0.015);
+        const pnlYuan = +(perSlotCapital * (pct / 100)).toFixed(2);
+        const mktVal = +(perSlotCapital + pnlYuan).toFixed(2);
+        return { ...h, pct, curP, stopP, nearStop, pnlYuan, mktVal };
+      });
+
+      if (LEDGER_SUBFILTER === "UP") list = list.filter(x => x.pct > 0);
+      else if (LEDGER_SUBFILTER === "DOWN") list = list.filter(x => x.pct < 0);
+      else if (LEDGER_SUBFILTER === "NEAR_STOP") list = list.filter(x => x.nearStop);
+
+      list.sort((a, b) => LEDGER_SORT_BY === "PNL"
+        ? (b.pnlYuan - a.pnlYuan)
+        : String(b.entry_date || "").localeCompare(String(a.entry_date || "")));
+
+      const hasMore = list.length > PREVIEW_LIMIT;
+      expandBtn.style.display = hasMore ? "inline-block" : "none";
+      expandBtn.textContent = LEDGER_EXPANDED ? "收起列表" : `展开全部 (${list.length})`;
+      const visibleList = LEDGER_EXPANDED ? list : list.slice(0, PREVIEW_LIMIT);
+
+      const rowsHtml = visibleList.length > 0 ? visibleList.map(h => `
+        <tr>
+          <td>${renderStockCell(h.code, h.name)}</td>
+          <td class="mono nowrap">${escapeHtml(String(h.entry_date || "").slice(5))}</td>
+          <td class="mono nowrap">${Number(h.entry_price || 0).toFixed(2)}</td>
+          <td class="mono nowrap">${h.curP.toFixed(2)}</td>
+          <td class="mono nowrap" style="color:${h.nearStop ? "#fb7185" : "#fcd34d"}">${h.stopP.toFixed(2)}${h.nearStop ? " !" : ""}</td>
+          <td class="mono nowrap">¥${h.mktVal.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td>${renderPnlMicro(h.pnlYuan, h.pct)}</td>
+          <td class="nowrap">${renderActionBadge("持有")}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="8" class="muted">当前筛选下无“持有”仓位（2026-12-11 早盘起按当日开盘价建仓）</td></tr>`;
+
+      wrapEl.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>股票</th>
+              <th>建仓日期</th>
+              <th>买入价</th>
+              <th>最新/收盘价</th>
+              <th>失效止损价</th>
+              <th>持仓市值</th>
+              <th>浮盈亏</th>
+              <th>动作</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    } else {
+      const filters = [
+        { k: "ALL", label: `全部 (${closed.length})` },
+        { k: "止盈", label: "止盈离场" },
+        { k: "止损", label: "止损离场" }
+      ];
+      subEl.innerHTML = filters.map(f =>
+        `<button type="button" class="gh-subbtn ${LEDGER_SUBFILTER === f.k ? "active" : ""}" onclick="setLedgerSubfilter('${f.k}')">${f.label}</button>`
+      ).join("");
+
+      let list = closed.map(c => {
+        const pct = Number(c.realized_ret_pct ?? c.cum_ret_pct ?? c.change_pct ?? 0);
+        const pnlYuan = +(perSlotCapital * (pct / 100)).toFixed(2);
+        return { ...c, pct, pnlYuan };
+      });
+
+      if (LEDGER_SUBFILTER === "止盈" || LEDGER_SUBFILTER === "止损") {
+        list = list.filter(x => x.action === LEDGER_SUBFILTER);
+      }
+
+      list.sort((a, b) => LEDGER_SORT_BY === "PNL"
+        ? (b.pnlYuan - a.pnlYuan)
+        : String(b.exit_date || b.entry_date || "").localeCompare(String(a.exit_date || a.entry_date || "")));
+
+      const hasMore = list.length > PREVIEW_LIMIT;
+      expandBtn.style.display = hasMore ? "inline-block" : "none";
+      expandBtn.textContent = LEDGER_EXPANDED ? "收起列表" : `展开全部 (${list.length})`;
+      const visibleList = LEDGER_EXPANDED ? list : list.slice(0, PREVIEW_LIMIT);
+
+      const rowsHtml = visibleList.length > 0 ? visibleList.map(c => `
+        <tr>
+          <td>${renderStockCell(c.code, c.name)}</td>
+          <td class="mono nowrap">${escapeHtml(String(c.entry_date || "").slice(5))} → ${escapeHtml(String(c.exit_date || rev.date || "").slice(5))}</td>
+          <td class="mono nowrap">${Number(c.entry_price || 0).toFixed(2)}</td>
+          <td class="mono nowrap">${Number(c.exit_price || c.last_price || c.close_price || 0).toFixed(2)}</td>
+          <td class="nowrap">${renderActionBadge(c.action)}</td>
+          <td>${renderPnlMicro(c.pnlYuan, c.pct)}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="6" class="muted">当前筛选下暂无已触发“止盈”或“止损”清仓的股票</td></tr>`;
+
+      wrapEl.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>股票</th>
+              <th>建仓 / 清仓日</th>
+              <th>买入价</th>
+              <th>清仓价</th>
+              <th>动作意见</th>
+              <th>已实现盈亏</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+
     document.getElementById("simDailyLog").innerHTML = dailyChips.length > 0
       ? `<span style="color:var(--text-3)">每日复利流水：</span>` + dailyChips.slice(-10).join("")
       : `<span>⏳ 基准起点：2026-12-11 早盘起按当日开盘价建仓，动作严格执行 止盈 / 止损 / 持有。</span>`;
@@ -1427,7 +1572,7 @@
     } catch (_) {}
 
     const now = new Date();
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < 20; i++) {
       const d = new Date(now.getTime() - i * 86400000);
       const bjStr = d.toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" });
       const dayOfWeek = new Date(bjStr + "T12:00:00+08:00").getDay();
