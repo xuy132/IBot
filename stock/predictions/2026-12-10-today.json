@@ -1,29 +1,33 @@
 {
   "date": "2026-12-10",
-  "updated_at": "2026-12-10 11:40:53",
+  "updated_at": "2026-12-10 11:59:47",
+  "snapshot_at": "2026-12-09 19:27:39",
   "model": "顺势承接量化",
   "market_regime": {
     "mode": "defensive",
-    "label": "🔴 防御风控模式（全市场微观情绪触发冰点警报）",
+    "label": "🔴 防御风控模式（快照微观情绪触发冰点警报）",
+    "snapshot_at": "2026-12-09 19:27:39",
+    "is_live": false,
     "target_count": 5,
     "max_position": "2%",
     "default_position": "1%",
     "min_score": 68.0,
     "sentiment": {
-      "total": 5581,
+      "sampled_at": "2026-12-09 19:27:39",
+      "total": 5579,
       "up_count": 1024,
       "down_count": 4463,
-      "flat_count": 94,
-      "up_ratio_pct": 18.3,
+      "flat_count": 92,
+      "up_ratio_pct": 18.4,
       "limit_up": 66,
       "limit_down": 19,
       "median_chg": -1.41,
       "is_freezing": true,
       "is_overheated": false,
       "temp_label": "❄️ 情绪冰点",
-      "summary": "❄️ 情绪冰点（涨1024/跌4463，上涨占比18.3%，中位数-1.41%，涨停66家/跌停19家）"
+      "summary": "❄️ 情绪冰点（涨1024/跌4463，上涨占比18.4%，中位数-1.41%，涨停66家/跌停19家）"
     },
-    "summary": "指数均线暂缺 | ❄️ 情绪冰点（涨1024/跌4463，上涨占比18.3%，中位数-1.41%，涨停66家/跌停19家）。已自动切换防御模式：选股压减至 5 只，单票上限 2%。"
+    "summary": "[快照 2026-12-09 19:27:39] 指数均线暂缺(仅按快照情绪判定) | ❄️ 情绪冰点（涨1024/跌4463，上涨占比18.4%，中位数-1.41%，涨停66家/跌停19家）。压减至 5 只，单票上限 2%。"
   },
   "count": 5,
   "llm_ok": 0,
