@@ -1,71 +1,50 @@
-name: A股盘前预测与盘后策略进化
+name: A股盘前预测与盘后复盘与策略进化
 
 on:
   schedule:
-    # 北京时间 07:00（UTC 23:00，周日至周四触发 -> 对应周一至周五早盘前）
-    - cron: '0 23 * * 0-4'
-    # 北京时间 15:15（UTC 07:15，周一至周五触发 -> 对应收盘后复盘与策略进化）
-    - cron: '15 7 * * 1-5'
+    # 北京时间 08:30 (UTC 00:30) 盘前预测；北京时间 15:15 (UTC 07:15) 盘后复盘与策略进化
+    - cron: "30 0 * * 1-5"
+    - cron: "15 7 * * 1-5"
   workflow_dispatch:
     inputs:
       run_mode:
-        description: '运行模式（auto: 按北京时间自动判断 / pre: 强制盘前 / review: 强制盘后进化）'
+        description: "运行模式：auto（按北京时间自动判断盘前/盘后）、pre（盘前预测）、post（盘后复盘与进化）"
         required: false
-        default: 'auto'
-        type: choice
-        options:
-          - auto
-          - pre
-          - review
+        default: "auto"
+        type: string
 
 permissions:
   contents: write
-  actions: write
-
-concurrency:
-  group: stock-daily-pipeline
-  cancel-in-progress: false
 
 jobs:
   run-stock-pipeline:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
     steps:
-      - name: 检出仓库最新代码
+      - name: 检出仓库代码
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0
 
-      - name: 配置 Python 3.11 环境
+      - name: 配置 Python 环境
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
+          cache: "pip"
 
-      - name: 安装依赖包
+      - name: 安装依赖
         run: |
           python -m pip install --upgrade pip
-          if [ -f requirements_stock.txt ]; then
-            pip install -r requirements_stock.txt
-          elif [ -f requirements.txt ]; then
-            pip install -r requirements.txt
-          else
-            pip install akshare pandas pyarrow openai
-          fi
-          
-      - name: 清理超过 3 天的本地历史行情缓存（防仓库膨胀）
-        run: |
-          mkdir -p stock/hist_cache
-          find stock/hist_cache -type f -name "*.json" -mtime +3 -delete || true
+          pip install openai requests
 
       - name: 执行盘前预测 / 盘后复盘与策略进化
         env:
+          TZ: Asia/Shanghai
           RUN_MODE: ${{ github.event.inputs.run_mode || 'auto' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://api.groq.com/openai/v1' }}
-          LLM_MODEL: ${{ vars.LLM_MODEL || 'llama-3.1-8b-instant,llama-3.3-70b-versatile' }}
-          TARGET_BULLISH: ${{ vars.TARGET_BULLISH || '12' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'openai/gpt-oss-120b,openai/gpt-oss-20b' }}
+          TARGET_BULLISH: ${{ vars.TARGET_BULLISH || '8' }}
           QUANT_TOP_N: ${{ vars.QUANT_TOP_N || '36' }}
           HIST_SCORE_TOP_N: ${{ vars.HIST_SCORE_TOP_N || '30' }}
           MIN_AMOUNT: ${{ vars.MIN_AMOUNT || '8e7' }}
@@ -73,32 +52,14 @@ jobs:
         run: |
           python stock_daily.py
 
-      - name: 提交预测、复盘与进化权重文件到仓库
+      - name: 提交更新后的盘前预测与复盘进化数据
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          # 显式追踪整个 stock 目录（包含 learning/weights.json 与 stats/daily_returns.json）
-          git add -A stock/
-
-          # 若无文件变更则优雅退出
-          if git diff --cached --quiet; then
-            echo "本次运行无新数据变更，跳过提交。"
-            exit 0
+          git add -A
+          if git diff --staged --quiet; then
+            echo "没有新的数据变更，跳过提交"
+          else
+            git commit -m "chore(stock): update pre/post market data ($(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M'))"
+            git push
           fi
-
-          # 拉取远端防冲突并提交
-          git pull --rebase origin "${GITHUB_REF_NAME}" || true
-          BJ_TIME=$(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S')
-          git commit -m "chore(stock): 自动更新预测/复盘与策略权重 [${BJ_TIME} BJ]"
-          git push origin "${GITHUB_REF_NAME}"
-
-      - name: 自动清理旧的 GitHub Actions 运行记录（保留最近 10 次）
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run list --workflow="sync-track-record.yml" --limit 100 --json databaseId,status \
-            --jq '.[] | select(.status=="completed") | .databaseId' \
-            | tail -n +11 \
-            | xargs -r -n 1 gh run delete || true
