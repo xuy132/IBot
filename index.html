@@ -1167,36 +1167,52 @@
       const hTag = String(selectedHistObj.tag || "分歧");
       const hLu = Number(selectedHistObj.lu ?? 0);
       const hLd = Number(selectedHistObj.ld ?? 0);
+      const hUp = Number(selectedHistObj.up_count ?? 0);
+      const hDown = Number(selectedHistObj.down_count ?? 0);
+      const hFlat = Number(selectedHistObj.flat_count ?? 0);
+      const hSum = hUp + hDown + hFlat;
+      const hRatio = hSum > 0 ? ((hUp / hSum) * 100).toFixed(1) : "--";
       const info = tagToRegimeInfo(hTag, hDate, hLu, hLd);
 
       banner.className = `regime-banner ${info.mode}`;
-      titleEl.textContent = info.title;
+      titleEl.textContent = hSum > 0
+        ? `${info.mode === "defensive" ? "❄️" : (info.mode === "offensive" ? "🟢" : "🟡")} ${hDate} ${info.shortTag} · 上涨 ${hRatio}%`
+        : info.title;
       tagsEl.innerHTML = `
-        <span class="mini-pill">情绪 ${escapeHtml(info.shortTag)}</span>
-        <span class="mini-pill">涨停/跌停 ${hLu}/${hLd}</span>
+        <span class="mini-pill">温度 ${escapeHtml(info.shortTag)}</span>
+        <span class="mini-pill">${hSum > 0 ? `涨${hUp}/跌${hDown}` : `涨停/跌停 ${hLu}/${hLd}`}</span>
         <span class="mini-pill">单票上限 ${info.maxPos}</span>
       `;
-      descEl.textContent = info.desc;
+      descEl.textContent = hSum > 0
+        ? `${hDate} 历史情绪归档 · 涨 ${hUp} / 平 ${hFlat} / 跌 ${hDown}`
+        : `${hDate} 历史情绪归档 · ${info.shortTag}阶段`;
       discEl.innerHTML = info.rules.map(r => `<li>${escapeHtml(r)}</li>`).join("");
-      leftStatusEl.textContent = `当前：查看 ${escapeHtml(hDate)} 历史温度与风控`;
+      leftStatusEl.textContent = `当前：查看 ${escapeHtml(hDate)} 温度与风控`;
       backBtnEl.style.display = "inline-block";
 
       document.getElementById("microRegimeBadge").textContent = `${escapeHtml(selectedHistObj.mmdd || hDate.slice(5))} · ${escapeHtml(hTag)}（归档）`;
-      document.getElementById("upText").textContent = `涨停 ${hLu}`;
-      document.getElementById("flatText").textContent = `情绪 ${hTag}`;
-      document.getElementById("downText").textContent = `跌停 ${hLd}`;
-      const luShare = Math.max(8, Math.min(84, Math.round((hLu / Math.max(1, hLu + hLd)) * 80)));
-      const ldShare = Math.max(8, 92 - luShare);
-      document.getElementById("barUp").style.width = `${luShare}%`;
-      document.getElementById("barFlat").style.width = "8%";
-      document.getElementById("barDown").style.width = `${ldShare}%`;
+      if (hSum > 0) {
+        document.getElementById("upText").textContent = `涨 ${hUp} (${hRatio}%)`;
+        document.getElementById("flatText").textContent = `平 ${hFlat}`;
+        document.getElementById("downText").textContent = `跌 ${hDown}`;
+        document.getElementById("barUp").style.width = `${(hUp / hSum * 100).toFixed(1)}%`;
+        document.getElementById("barFlat").style.width = `${(hFlat / hSum * 100).toFixed(1)}%`;
+        document.getElementById("barDown").style.width = `${(hDown / hSum * 100).toFixed(1)}%`;
+      } else {
+        document.getElementById("upText").textContent = "涨 -- (--%)";
+        document.getElementById("flatText").textContent = "平 --";
+        document.getElementById("downText").textContent = "跌 --";
+        document.getElementById("barUp").style.width = "0%";
+        document.getElementById("barFlat").style.width = "100%";
+        document.getElementById("barDown").style.width = "0%";
+      }
 
       document.getElementById("mLuLdVal").innerHTML = `<span class="pos">${hLu}</span> / <span class="neg">${hLd}</span>`;
-      document.getElementById("mOneWordSub").textContent = `归档日期 ${hDate}`;
+      document.getElementById("mOneWordSub").textContent = `归档日 ${hDate} 涨停/跌停`;
       document.getElementById("mSealAmtVal").textContent = `情绪 · ${hTag}`;
-      document.getElementById("mZbMaxSub").textContent = `涨停 ${hLu} · 跌停 ${hLd}`;
+      document.getElementById("mZbMaxSub").textContent = hSum > 0 ? `涨 ${hUp} · 跌 ${hDown}` : `涨停 ${hLu} · 跌停 ${hLd}`;
       document.getElementById("mZrAvgVal").textContent = "--%";
-      document.getElementById("mZrSub").textContent = "历史日简档";
+      document.getElementById("mZrSub").textContent = "历史归档简档";
       document.getElementById("mZrOpenVal").textContent = "--%";
       document.getElementById("mPromoteSub").textContent = "点击胶囊或右侧按钮切回今日";
     } else {
