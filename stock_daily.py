@@ -51,7 +51,7 @@ LLM_BASE_URL = (os.getenv("LLM_BASE_URL") or "https://api.groq.com/openai/v1").s
 RAW_MODELS = (
     os.getenv("LLM_MODEL")
     or os.getenv("GROQ_MODEL")
-    or "llama-3.1-8b-instant,llama-3.3-70b-versatile"
+    or "openai/gpt-oss-120b,openai/gpt-oss-20b"
 )
 MODEL_CANDIDATES = [m.strip() for m in RAW_MODELS.split(",") if m.strip()]
 
@@ -81,6 +81,8 @@ DISCLAIMER = """
 """.strip()
 
 ACTIVE_MODEL = None
+DEAD_MODELS: set[str] = set()
+LLM_ALL_FAILED = False
 LLM_OK = 0
 LLM_FAIL = 0
 LLM_FIRST_ERROR = ""
@@ -139,6 +141,22 @@ def _safe_float(val, default: float = 0.0) -> float:
         return f if f == f else default
     except Exception:
         return default
+
+
+def _is_model_unavailable_error(err_msg: str) -> bool:
+    low = err_msg.lower()
+    return any(
+        k in low
+        for k in (
+            "404",
+            "does not exist",
+            "not found",
+            "permission",
+            "decommissioned",
+            "model_not_found",
+            "no access",
+        )
+    )
 
 
 # ================= 1. 微观盘面情绪 + 大盘20日均线风控 =================
@@ -1049,13 +1067,21 @@ def _select_diversified_pool(candidates: list[dict], limit: int, min_score: floa
     return selected
 
 
-# ================= 5. LLM 盘前二次过滤 =================
+# ================= 5. LLM 盘前二次过滤（404/不可用自动跳过 + 全失败走纯量化降级） =================
 
 def pick_model(client: OpenAI) -> str:
-    global ACTIVE_MODEL
-    if ACTIVE_MODEL:
+    global ACTIVE_MODEL, LLM_ALL_FAILED, LLM_FIRST_ERROR
+    if ACTIVE_MODEL and ACTIVE_MODEL not in DEAD_MODELS:
         return ACTIVE_MODEL
-    for mid in MODEL_CANDIDATES:
+    if LLM_ALL_FAILED:
+        raise RuntimeError(LLM_FIRST_ERROR or "没有可用 LLM 模型")
+
+    remaining = [m for m in MODEL_CANDIDATES if m not in DEAD_MODELS]
+    if not remaining:
+        LLM_ALL_FAILED = True
+        raise RuntimeError(LLM_FIRST_ERROR or "没有可用 LLM 模型")
+
+    for mid in remaining:
         try:
             log(f"探测模型: {mid}")
             resp = client.chat.completions.create(
@@ -1069,37 +1095,57 @@ def pick_model(client: OpenAI) -> str:
             ACTIVE_MODEL = mid
             return mid
         except Exception as e:
-            log(f"模型不可用 {mid}: {e}")
-    raise RuntimeError("没有可用 LLM 模型")
+            err_str = str(e)
+            DEAD_MODELS.add(mid)
+            if not LLM_FIRST_ERROR:
+                LLM_FIRST_ERROR = err_str
+            if _is_model_unavailable_error(err_str):
+                log(f"[跳过不可用模型] {mid}: {err_str}")
+            else:
+                log(f"模型探测失败 {mid}，跳过并尝试下一个: {err_str}")
+
+    LLM_ALL_FAILED = True
+    raise RuntimeError(LLM_FIRST_ERROR or "没有可用 LLM 模型")
 
 
 def call_llm(prompt: str, temperature: float = 0.25, max_tokens: int = 400) -> str:
-    global LLM_OK, LLM_FAIL, LLM_FIRST_ERROR
+    global ACTIVE_MODEL, LLM_OK, LLM_FAIL, LLM_FIRST_ERROR, LLM_ALL_FAILED
     if not LLM_API_KEY:
         LLM_FAIL += 1
         return "【分析失败】未配置 API KEY"
-    client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
-    try:
-        model = pick_model(client)
-        resp = client.chat.completions.create(
-            model=model,
-            messages=[
-                {"role": "system", "content": "你是谨慎的A股短线研究助手，严格遵循大盘环境与微观情绪风控要求，剔除高位放量滞涨股，只挑高确定性标的，严格按格式输出。"},
-                {"role": "user", "content": prompt},
-            ],
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )
-        text = (resp.choices[0].message.content or "").strip()
-        if not text:
-            raise RuntimeError("空回复")
-        LLM_OK += 1
-        return text
-    except Exception as e:
+    if LLM_ALL_FAILED:
         LLM_FAIL += 1
-        if not LLM_FIRST_ERROR:
-            LLM_FIRST_ERROR = str(e)
-        return f"【分析失败】{e}"
+        return f"【分析失败】{LLM_FIRST_ERROR or '所有候选模型均不可用'}"
+
+    client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
+    while True:
+        try:
+            model = pick_model(client)
+            resp = client.chat.completions.create(
+                model=model,
+                messages=[
+                    {"role": "system", "content": "你是谨慎的A股短线研究助手，严格遵循大盘环境与微观情绪风控要求，剔除高位放量滞涨股，只挑高确定性标的，严格按格式输出。"},
+                    {"role": "user", "content": prompt},
+                ],
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
+            text = (resp.choices[0].message.content or "").strip()
+            if not text:
+                raise RuntimeError("空回复")
+            LLM_OK += 1
+            return text
+        except Exception as e:
+            err_str = str(e)
+            if not LLM_FIRST_ERROR:
+                LLM_FIRST_ERROR = err_str
+            if ACTIVE_MODEL and _is_model_unavailable_error(err_str):
+                log(f"[跳过不可用模型] {ACTIVE_MODEL}: {err_str}")
+                DEAD_MODELS.add(ACTIVE_MODEL)
+                ACTIVE_MODEL = None
+                continue
+            LLM_FAIL += 1
+            return f"【分析失败】{err_str}"
 
 
 def analyze_one(
@@ -1176,9 +1222,12 @@ def conf_score(c: str) -> int:
 # ================= 6. 盘前预测主流程 =================
 
 def run_premarket():
-    global LLM_OK, LLM_FAIL, LLM_FIRST_ERROR
+    global LLM_OK, LLM_FAIL, LLM_FIRST_ERROR, ACTIVE_MODEL, DEAD_MODELS, LLM_ALL_FAILED
     LLM_OK = LLM_FAIL = 0
     LLM_FIRST_ERROR = ""
+    ACTIVE_MODEL = None
+    DEAD_MODELS = set()
+    LLM_ALL_FAILED = False
     ensure_dirs()
 
     watch = load_watch_pool()
@@ -1246,20 +1295,22 @@ def run_premarket():
                 f"【主要风险】缺少最新行情快照，注意开盘波动。"
             )
             llm_used = False
-        elif LLM_API_KEY and i <= llm_limit:
+        elif LLM_API_KEY and not LLM_ALL_FAILED and i <= llm_limit:
             analysis = analyze_one(data, q_score, trend_info, evolve_hint, regime)
             llm_used = "【分析失败】" not in analysis
             if not llm_used:
                 analysis = (
                     f"【今日判断】看涨\n【是否可买】可考虑\n【建议仓位】{default_pos}\n【信心】低\n"
                     f"【核心理由】[规则兜底] {trend_info}，综合得分 {q_score}。\n"
-                    f"【主要风险】AI复核超时已切换规则初筛，严格控制仓位（单票上限 {regime['max_position']}）。"
+                    f"【主要风险】LLM不可用已切换规则初筛，严格控制仓位（单票上限 {regime['max_position']}）。"
                 )
             time.sleep(0.2)
         else:
+            reason_tag = "LLM不可用·量化初筛" if (LLM_API_KEY and LLM_ALL_FAILED) else "量化初筛"
+            conf_tag = "低" if (LLM_API_KEY and LLM_ALL_FAILED) else "中"
             analysis = (
-                f"【今日判断】看涨\n【是否可买】可考虑\n【建议仓位】{default_pos}\n【信心】中\n"
-                f"【核心理由】[量化初筛] {trend_info}，综合得分 {q_score}。\n"
+                f"【今日判断】看涨\n【是否可买】可考虑\n【建议仓位】{default_pos}\n【信心】{conf_tag}\n"
+                f"【核心理由】[{reason_tag}] {trend_info}，综合得分 {q_score}。\n"
                 f"【主要风险】短线波动风险，注意大盘情绪与量能（单票上限 {regime['max_position']}）。"
             )
             llm_used = False
@@ -1319,6 +1370,7 @@ def run_premarket():
         bullish_pool.extend(extra)
 
     llm_selected = sum(1 for x in bullish_pool if x.get("llm"))
+    model_label = ACTIVE_MODEL or ("顺势承接量化(LLM跳过)" if LLM_ALL_FAILED else "顺势承接量化")
     today_lines = [
         f"# 今日上涨推荐股 {today}",
         "",
@@ -1326,7 +1378,7 @@ def run_premarket():
         f"快照风控：{regime['label']} · 单票仓位上限：{regime['max_position']}（快照时间：{snap_ts or '未知'}）",
         f"快照说明：{regime['summary']}",
         f"生成：{now_bj().strftime('%Y-%m-%d %H:%M:%S')} 北京时间 · 盘前",
-        f"模型：{ACTIVE_MODEL or '顺势承接量化'}",
+        f"模型：{model_label}",
         "",
         DISCLAIMER,
         "",
@@ -1347,7 +1399,7 @@ def run_premarket():
         "date": today,
         "updated_at": updated_str,
         "snapshot_at": snap_ts or updated_str,
-        "model": ACTIVE_MODEL or "顺势承接量化",
+        "model": model_label,
         "market_regime": regime,
         "count": len(bullish_pool),
         "llm_ok": llm_selected,
@@ -1358,14 +1410,14 @@ def run_premarket():
         "date": today,
         "updated_at": updated_str,
         "snapshot_at": snap_ts or updated_str,
-        "model": ACTIVE_MODEL or "顺势承接量化",
+        "model": model_label,
         "market_regime": regime,
         "count": len(all_items),
         "weights": weights,
         "items": all_items,
     }
     save_prediction_bundle(today, "\n".join(today_lines), today_meta, "\n".join(full_lines), full_meta)
-    log(f"[盘前完成] {today} 推荐 {len(bullish_pool)} 只（快照模式：{regime['mode']}，快照时间：{snap_ts}）")
+    log(f"[盘前完成] {today} 推荐 {len(bullish_pool)} 只（快照模式：{regime['mode']}，快照时间：{snap_ts}，模型：{model_label}）")
 
 
 # ================= 7. 盘后复盘 =================
