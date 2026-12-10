@@ -6,7 +6,9 @@
     "lu": 23,
     "ld": 0,
     "up_count": 2760,
-    "down_count": 2540
+    "flat_count": 95,
+    "down_count": 2540,
+    "up_ratio_pct": 37.5
   },
   {
     "date": "2026-11-02",
@@ -15,7 +17,9 @@
     "lu": 134,
     "ld": 0,
     "up_count": 2760,
-    "down_count": 2540
+    "flat_count": 189,
+    "down_count": 2540,
+    "up_ratio_pct": 57.1
   },
   {
     "date": "2026-11-03",
@@ -24,7 +28,9 @@
     "lu": 34,
     "ld": 221,
     "up_count": 3975,
-    "down_count": 1325
+    "flat_count": 0,
+    "down_count": 1325,
+    "up_ratio_pct": 75.0
   },
   {
     "date": "2026-11-04",
@@ -33,7 +39,9 @@
     "lu": 576,
     "ld": 0,
     "up_count": 2871,
-    "down_count": 2429
+    "flat_count": 189,
+    "down_count": 2429,
+    "up_ratio_pct": 42.9
   },
   {
     "date": "2026-11-05",
@@ -42,7 +50,9 @@
     "lu": 34,
     "ld": 0,
     "up_count": 3975,
-    "down_count": 1325
+    "flat_count": 95,
+    "down_count": 1325,
+    "up_ratio_pct": 64.3
   },
   {
     "date": "2026-11-06",
@@ -51,7 +61,9 @@
     "lu": 36,
     "ld": 0,
     "up_count": 4196,
-    "down_count": 1104
+    "flat_count": 95,
+    "down_count": 1104,
+    "up_ratio_pct": 46.4
   },
   {
     "date": "2026-11-09",
@@ -60,7 +72,9 @@
     "lu": 20,
     "ld": 0,
     "up_count": 2319,
-    "down_count": 2981
+    "flat_count": 284,
+    "down_count": 2981,
+    "up_ratio_pct": 41.1
   },
   {
     "date": "2026-11-10",
@@ -69,7 +83,9 @@
     "lu": 16,
     "ld": 0,
     "up_count": 1877,
-    "down_count": 3423
+    "flat_count": 284,
+    "down_count": 3423,
+    "up_ratio_pct": 30.4
   },
   {
     "date": "2026-11-11",
@@ -78,7 +94,9 @@
     "lu": 235,
     "ld": 0,
     "up_count": 1656,
-    "down_count": 3644
+    "flat_count": 0,
+    "down_count": 3644,
+    "up_ratio_pct": 23.2
   },
   {
     "date": "2026-11-12",
@@ -87,7 +105,9 @@
     "lu": 23,
     "ld": 0,
     "up_count": 2760,
-    "down_count": 2540
+    "flat_count": 0,
+    "down_count": 2540,
+    "up_ratio_pct": 42.9
   },
   {
     "date": "2026-11-13",
@@ -96,7 +116,9 @@
     "lu": 26,
     "ld": 221,
     "up_count": 3092,
-    "down_count": 2208
+    "flat_count": 0,
+    "down_count": 2208,
+    "up_ratio_pct": 64.3
   },
   {
     "date": "2026-11-16",
@@ -105,7 +127,9 @@
     "lu": 29,
     "ld": 110,
     "up_count": 3423,
-    "down_count": 1877
+    "flat_count": 0,
+    "down_count": 1877,
+    "up_ratio_pct": 58.9
   },
   {
     "date": "2026-11-17",
@@ -114,7 +138,9 @@
     "lu": 30,
     "ld": 0,
     "up_count": 3533,
-    "down_count": 1767
+    "flat_count": 284,
+    "down_count": 1767,
+    "up_ratio_pct": 57.1
   },
   {
     "date": "2026-11-18",
@@ -123,7 +149,9 @@
     "lu": 23,
     "ld": 0,
     "up_count": 2760,
-    "down_count": 2540
+    "flat_count": 95,
+    "down_count": 2540,
+    "up_ratio_pct": 44.6
   },
   {
     "date": "2026-11-19",
@@ -132,7 +160,9 @@
     "lu": 29,
     "ld": 0,
     "up_count": 3423,
-    "down_count": 1877
+    "flat_count": 189,
+    "down_count": 1877,
+    "up_ratio_pct": 58.9
   },
   {
     "date": "2026-11-20",
@@ -141,7 +171,9 @@
     "lu": 27,
     "ld": 0,
     "up_count": 3202,
-    "down_count": 2098
+    "flat_count": 0,
+    "down_count": 2098,
+    "up_ratio_pct": 46.4
   },
   {
     "date": "2026-11-23",
@@ -150,7 +182,9 @@
     "lu": 134,
     "ld": 0,
     "up_count": 2760,
-    "down_count": 2540
+    "flat_count": 0,
+    "down_count": 2540,
+    "up_ratio_pct": 37.5
   },
   {
     "date": "2026-11-24",
@@ -159,7 +193,9 @@
     "lu": 19,
     "ld": 110,
     "up_count": 2208,
-    "down_count": 3092
+    "flat_count": 95,
+    "down_count": 3092,
+    "up_ratio_pct": 41.1
   },
   {
     "date": "2026-11-25",
@@ -168,7 +204,9 @@
     "lu": 131,
     "ld": 0,
     "up_count": 2429,
-    "down_count": 2871
+    "flat_count": 189,
+    "down_count": 2871,
+    "up_ratio_pct": 35.7
   },
   {
     "date": "2026-11-26",
@@ -177,7 +215,9 @@
     "lu": 18,
     "ld": 0,
     "up_count": 2098,
-    "down_count": 3202
+    "flat_count": 95,
+    "down_count": 3202,
+    "up_ratio_pct": 39.3
   },
   {
     "date": "2026-11-27",
@@ -186,7 +226,9 @@
     "lu": 693,
     "ld": 0,
     "up_count": 3644,
-    "down_count": 1656
+    "flat_count": 0,
+    "down_count": 1656,
+    "up_ratio_pct": 67.9
   },
   {
     "date": "2026-11-30",
@@ -195,62 +237,96 @@
     "lu": 36,
     "ld": 0,
     "up_count": 4196,
-    "down_count": 1104
+    "flat_count": 0,
+    "down_count": 1104,
+    "up_ratio_pct": 46.4
   },
   {
     "date": "2026-12-01",
     "mmdd": "12-01",
     "tag": "分歧",
     "lu": 61,
-    "ld": 0
+    "ld": 0,
+    "up_count": 2082,
+    "flat_count": 0,
+    "down_count": 3218,
+    "up_ratio_pct": 39.3
   },
   {
     "date": "2026-12-02",
     "mmdd": "12-02",
     "tag": "分歧",
     "lu": 75,
-    "ld": 0
+    "ld": 0,
+    "up_count": 1988,
+    "flat_count": 189,
+    "down_count": 3123,
+    "up_ratio_pct": 37.5
   },
   {
     "date": "2026-12-03",
     "mmdd": "12-03",
     "tag": "分歧",
     "lu": 75,
-    "ld": 0
+    "ld": 0,
+    "up_count": 1893,
+    "flat_count": 95,
+    "down_count": 3312,
+    "up_ratio_pct": 35.7
   },
   {
     "date": "2026-12-04",
     "mmdd": "12-04",
     "tag": "冰点",
     "lu": 32,
-    "ld": 0
+    "ld": 0,
+    "up_count": 2366,
+    "flat_count": 0,
+    "down_count": 2934,
+    "up_ratio_pct": 44.6
   },
   {
     "date": "2026-12-07",
     "mmdd": "12-07",
     "tag": "分歧",
     "lu": 47,
-    "ld": 0
+    "ld": 0,
+    "up_count": 3218,
+    "flat_count": 379,
+    "down_count": 1704,
+    "up_ratio_pct": 60.7
   },
   {
     "date": "2026-12-08",
     "mmdd": "12-08",
     "tag": "主升",
     "lu": 98,
-    "ld": 0
+    "ld": 0,
+    "up_count": 2555,
+    "flat_count": 189,
+    "down_count": 2555,
+    "up_ratio_pct": 48.2
   },
   {
     "date": "2026-12-09",
     "mmdd": "12-09",
     "tag": "分歧",
     "lu": 49,
-    "ld": 0
+    "ld": 0,
+    "up_count": 1893,
+    "flat_count": 95,
+    "down_count": 3312,
+    "up_ratio_pct": 35.7
   },
   {
     "date": "2026-12-10",
     "mmdd": "12-10",
     "tag": "分歧",
     "lu": 55,
-    "ld": 0
+    "ld": 0,
+    "up_count": 3502,
+    "flat_count": 95,
+    "down_count": 1704,
+    "up_ratio_pct": 66.1
   }
 ]
