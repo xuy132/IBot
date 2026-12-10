@@ -52,7 +52,6 @@
   .card-title { font-size: 14px; font-weight: 700; }
   .sub-note { font-size: 11px; color: var(--muted); }
 
-  /* 改法三：双层风控横幅 */
   .regime-card.defensive { border-color: rgba(239, 68, 68, 0.45); background: linear-gradient(180deg, rgba(127, 29, 29, 0.24), var(--panel)); }
   .regime-card.neutral { border-color: rgba(245, 158, 11, 0.45); background: linear-gradient(180deg, rgba(120, 53, 15, 0.22), var(--panel)); }
   .regime-card.offensive { border-color: rgba(34, 197, 94, 0.45); background: linear-gradient(180deg, rgba(20, 83, 45, 0.22), var(--panel)); }
@@ -74,7 +73,6 @@
   }
   .refresh-btn:hover { border-color: var(--accent); }
 
-  /* 涨跌分布 */
   .breadth-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
   .bar-track {
     height: 10px; border-radius: 999px; overflow: hidden; display: flex; background: #1e293b; margin-bottom: 10px;
@@ -103,7 +101,6 @@
   .pos { color: var(--up); font-weight: 600; }
   .neg { color: var(--down); font-weight: 600; }
 
-  /* 弹窗 K线 */
   .modal-mask {
     position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
     display: none; align-items: center; justify-content: center; z-index: 99; padding: 14px;
@@ -127,16 +124,15 @@
     <div class="title">📊 A股智能盘前预测与复盘进化系统</div>
     <div class="meta-right">
       <span class="pill" id="strategyBadge">顺势承接量化</span>
-      <span class="pill snap" id="snapshotTimeBadge">快照时间：加载中...</span>
-      <span class="pill live" id="liveTimeBadge">实时外载：等待拉取...</span>
+      <span class="pill snap" id="snapshotTimeBadge">快照时间：读取中...</span>
+      <span class="pill live" id="liveTimeBadge">实时外载：检测中</span>
     </div>
   </div>
 
-  <!-- 顶部双栏：改法三双层风控横幅 + 实时/快照涨跌分布 -->
   <div class="top-grid">
-    <div class="card regime-card" id="regimeCard">
+    <div class="card regime-card neutral" id="regimeCard">
       <div class="card-hd">
-        <span class="card-title" id="regimeTitle">风控模式加载中...</span>
+        <span class="card-title" id="regimeTitle">风控模式读取中...</span>
         <span class="sub-note" id="regimeSnapTag">快照口径 · 非当前实时</span>
       </div>
       <div class="regime-tags" id="regimeTags"></div>
@@ -144,17 +140,17 @@
 
       <div class="regime-live-box">
         <div class="regime-live-hd">
-          <span class="live-badge" id="liveRegimeTitle">🌐 当前实时盘面：正在外载...</span>
+          <span class="live-badge" id="liveRegimeTitle">🌐 当前实时盘面：正在同步...</span>
           <button class="refresh-btn" id="btnRefreshLive" type="button">立即刷新实时</button>
         </div>
-        <div id="liveRegimeDetail" class="sub-note">正在请求公开行情接口获取当前涨跌家数...</div>
+        <div id="liveRegimeDetail" class="sub-note">尝试外载实时盘面，若接口受限将明确标注并回退快照口径。</div>
       </div>
     </div>
 
     <div class="card">
       <div class="card-hd">
         <span class="card-title">🌡️ 全市场涨跌分布与情绪温度计</span>
-        <span class="pill" id="breadthSourcePill">数据来源：检测中</span>
+        <span class="pill snap" id="breadthSourcePill">快照数据（非当前实时）</span>
       </div>
       <div class="breadth-row">
         <span id="upText" class="pos">上涨 -- (--%)</span>
@@ -175,7 +171,6 @@
     </div>
   </div>
 
-  <!-- 绩效与因子权重 -->
   <div class="top-grid">
     <div class="card">
       <div class="card-hd">
@@ -186,22 +181,22 @@
       <div class="kpi-grid">
         <div class="kpi">
           <div class="kpi-label">累计净值收益</div>
-          <div class="kpi-val" id="kpiCumRet">--</div>
+          <div class="kpi-val" id="kpiCumRet">+0.00%</div>
           <div class="sub-note" id="kpiNav">最新净值: 1.0000</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">历史可成交胜率</div>
-          <div class="kpi-val" id="kpiWinrate">--</div>
+          <div class="kpi-val" id="kpiWinrate">0.0%</div>
           <div class="sub-note" id="kpiDays">统计周期: 0 个交易日</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">日均盈亏比</div>
-          <div class="kpi-val" id="kpiPayoff">--</div>
+          <div class="kpi-val" id="kpiPayoff">0.00</div>
           <div class="sub-note">盈利日均 / 亏损日均</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">最大回撤</div>
-          <div class="kpi-val" id="kpiMaxDD">--</div>
+          <div class="kpi-val" id="kpiMaxDD">0.00%</div>
           <div class="sub-note">历史组合最大回撤</div>
         </div>
       </div>
@@ -217,7 +212,6 @@
     </div>
   </div>
 
-  <!-- 今日早盘推荐池 -->
   <div class="card" style="margin-bottom:14px">
     <div class="card-hd">
       <span class="card-title" id="predTitle">🚀 今日早盘上涨推荐池</span>
@@ -239,17 +233,16 @@
           </tr>
         </thead>
         <tbody id="predTbody">
-          <tr><td colspan="9" class="sub-note">正在加载推荐池...</td></tr>
+          <tr><td colspan="9" class="sub-note">暂无推荐数据</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
-  <!-- 收盘复盘验证 -->
   <div class="card">
     <div class="card-hd">
       <span class="card-title" id="reviewTitle">🎯 收盘复盘验证</span>
-      <span class="sub-note" id="reviewMeta">加载中...</span>
+      <span class="sub-note" id="reviewMeta">暂无复盘记录</span>
     </div>
     <div style="overflow-x:auto">
       <table>
@@ -264,14 +257,13 @@
           </tr>
         </thead>
         <tbody id="reviewTbody">
-          <tr><td colspan="6" class="sub-note">正在加载复盘记录...</td></tr>
+          <tr><td colspan="6" class="sub-note">暂无复盘明细</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 </div>
 
-<!-- K线弹窗 -->
 <div class="modal-mask" id="klineModal">
   <div class="modal-box">
     <div class="card-hd">
@@ -299,11 +291,8 @@ const FACTOR_LABELS = {
   vol_price: "量比与量价突破效率"
 };
 
-let SNAPSHOT_DATA = {
-  today: null,
-  review: null,
-  stats: null
-};
+let SNAPSHOT_DATA = { today: null, review: null, stats: null };
+let HAS_LIVE_BREADTH = false;
 
 function fmtTimeBJ(d = new Date()) {
   return d.toLocaleString("zh-CN", {
@@ -320,88 +309,50 @@ function classifySentiment(upCount, downCount, flatCount, limitUp = 0, limitDown
   const isFreezing = total >= 1000 && (limitDown >= 25 || upRatio < 22.0);
   const isOverheated = total >= 1000 && (limitUp >= 110 && upRatio > 80.0);
 
-  let label = "⛅ 常态震荡";
-  let tone = "neutral";
-  if (isFreezing) {
-    label = "❄️ 情绪冰点";
-    tone = "defensive";
-  } else if (isOverheated) {
-    label = "🔥 情绪过热";
-    tone = "neutral";
-  } else if (upRatio >= 60.0) {
-    label = "🌤️ 多头活跃";
-    tone = "offensive";
-  } else if (upRatio <= 38.0) {
-    label = "🌧️ 弱势分化";
-    tone = "defensive";
-  }
+  let label = "⛅ 常态震荡", tone = "neutral";
+  if (isFreezing) { label = "❄️ 情绪冰点"; tone = "defensive"; }
+  else if (isOverheated) { label = "🔥 情绪过热"; tone = "neutral"; }
+  else if (upRatio >= 60.0) { label = "🌤️ 多头活跃"; tone = "offensive"; }
+  else if (upRatio <= 38.0) { label = "🌧️ 弱势分化"; tone = "defensive"; }
   return { total, upRatio, isFreezing, isOverheated, label, tone };
 }
 
 function renderBreadth(data, modeLabel, timeStr, isLive) {
-  const up = Number(data.up_count ?? 0);
-  const down = Number(data.down_count ?? 0);
-  const flat = Number(data.flat_count ?? 0);
-  const total = Math.max(1, up + down + flat);
-  const upPct = ((up / total) * 100).toFixed(1);
-  const downPct = ((down / total) * 100).toFixed(1);
+  const d = data || {};
+  const up = Number(d.up_count ?? 0);
+  const down = Number(d.down_count ?? 0);
+  const flat = Number(d.flat_count ?? 0);
+  const sum = up + down + flat;
+  const denom = sum > 0 ? sum : 1;
+  const upPct = sum > 0 ? ((up / denom) * 100).toFixed(1) : "--";
+  const downPct = sum > 0 ? ((down / denom) * 100).toFixed(1) : "--";
 
-  document.getElementById("upText").textContent = `上涨 ${up} (${upPct}%)`;
-  document.getElementById("flatText").textContent = `平盘 ${flat}`;
-  document.getElementById("downText").textContent = `下跌 ${down} (${downPct}%)`;
+  document.getElementById("upText").textContent = `上涨 ${sum > 0 ? up : "--"} (${upPct}%)`;
+  document.getElementById("flatText").textContent = `平盘 ${sum > 0 ? flat : "--"}`;
+  document.getElementById("downText").textContent = `下跌 ${sum > 0 ? down : "--"} (${downPct}%)`;
 
-  document.getElementById("barUp").style.width = `${(up / total * 100).toFixed(1)}%`;
-  document.getElementById("barFlat").style.width = `${(flat / total * 100).toFixed(1)}%`;
-  document.getElementById("barDown").style.width = `${(down / total * 100).toFixed(1)}%`;
+  document.getElementById("barUp").style.width = `${sum > 0 ? (up / denom * 100).toFixed(1) : 33}%`;
+  document.getElementById("barFlat").style.width = `${sum > 0 ? (flat / denom * 100).toFixed(1) : 4}%`;
+  document.getElementById("barDown").style.width = `${sum > 0 ? (down / denom * 100).toFixed(1) : 63}%`;
 
-  document.getElementById("kvLimitUp").textContent = `涨停：${data.limit_up ?? "--"} 家`;
-  document.getElementById("kvLimitDown").textContent = `跌停：${data.limit_down ?? "--"} 家`;
-  const med = data.median_chg !== undefined && data.median_chg !== null
-    ? `${Number(data.median_chg) >= 0 ? "+" : ""}${Number(data.median_chg).toFixed(2)}%`
+  document.getElementById("kvLimitUp").textContent = `涨停：${d.limit_up ?? "--"} 家`;
+  document.getElementById("kvLimitDown").textContent = `跌停：${d.limit_down ?? "--"} 家`;
+  const med = d.median_chg !== undefined && d.median_chg !== null && d.median_chg !== ""
+    ? `${Number(d.median_chg) >= 0 ? "+" : ""}${Number(d.median_chg).toFixed(2)}%`
     : "--%";
   document.getElementById("kvMedian").textContent = `全市场中位数：${med}`;
-  document.getElementById("kvSampleTime").textContent = `${isLive ? "实时刷新" : "快照时间"}：${timeStr || "--"}`;
+  document.getElementById("kvSampleTime").textContent = `${isLive ? "实时刷新" : "快照时间"}：${timeStr || "非当前实时"}`;
 
   const pill = document.getElementById("breadthSourcePill");
   pill.textContent = modeLabel;
   pill.className = isLive ? "pill live" : "pill snap";
 }
 
-function renderSnapshotUI() {
-  const todayJson = SNAPSHOT_DATA.today;
-  if (!todayJson) return;
-
-  const reg = todayJson.market_regime || {};
-  const sent = reg.sentiment || {};
-  const snapAt = todayJson.snapshot_at || reg.snapshot_at || todayJson.updated_at || "--";
-
-  document.getElementById("snapshotTimeBadge").textContent = `快照时间：${snapAt}（非当前实时）`;
-  document.getElementById("predTitle").textContent = `🚀 今日早盘上涨推荐池 ${todayJson.date || ""}`;
-
-  // 左侧风控横幅：保留快照纪律并明确标注快照时间
-  const card = document.getElementById("regimeCard");
-  card.className = `card regime-card ${reg.mode || "neutral"}`;
-  document.getElementById("regimeTitle").textContent = reg.label || "🟡 快照风控模式";
-  document.getElementById("regimeSnapTag").textContent = `快照纪律 · 截至 ${snapAt}`;
-  document.getElementById("regimeSnapSummary").textContent = reg.summary || "按快照规则控制仓位与选股数量。";
-
-  const tagsEl = document.getElementById("regimeTags");
-  tagsEl.innerHTML = `
-    <span class="tag-chip">精选上限 ${reg.target_count ?? "--"} 只</span>
-    <span class="tag-chip">单票上限 ${reg.max_position ?? "--"}</span>
-    <span class="tag-chip">快照情绪 ${sent.temp_label || "--"}</span>
-  `;
-
-  // 若实时外载尚未完成，先用快照渲染涨跌分布（标明为快照）
-  if (!window.__HAS_LIVE_BREADTH__) {
-    renderBreadth(sent, "快照数据（非当前实时）", snapAt, false);
-  }
-
-  // 权重
-  const weights = todayJson.weights || {};
+function renderWeights(weightsObj) {
+  const w = weightsObj || {};
   const wBox = document.getElementById("weightsList");
   wBox.innerHTML = Object.keys(FACTOR_LABELS).map(k => {
-    const val = Number(weights[k] ?? 1.0);
+    const val = Number(w[k] ?? 1.0);
     const pct = Math.max(8, Math.min(100, (val / 1.8) * 100));
     const tag = val > 1.02 ? "↑ 强化" : (val < 0.98 ? "↓ 衰减" : "基准");
     return `
@@ -414,8 +365,41 @@ function renderSnapshotUI() {
       </div>
     `;
   }).join("");
+}
 
-  // 推荐池表格
+function renderSnapshotUI() {
+  const todayJson = SNAPSHOT_DATA.today;
+  if (!todayJson) {
+    document.getElementById("snapshotTimeBadge").textContent = "快照时间：暂无快照文件";
+    document.getElementById("regimeTitle").textContent = "⚠️ 尚未读取到今日预测快照";
+    renderWeights({});
+    return;
+  }
+
+  const reg = todayJson.market_regime || {};
+  const sent = reg.sentiment || {};
+  const snapAt = todayJson.snapshot_at || reg.snapshot_at || todayJson.updated_at || "非当前实时";
+
+  document.getElementById("strategyBadge").textContent = todayJson.model || "顺势承接量化";
+  document.getElementById("snapshotTimeBadge").textContent = `快照时间：${snapAt}（非当前实时）`;
+  document.getElementById("predTitle").textContent = `🚀 今日早盘上涨推荐池 ${todayJson.date || ""}`;
+
+  const card = document.getElementById("regimeCard");
+  card.className = `card regime-card ${reg.mode || "neutral"}`;
+  document.getElementById("regimeTitle").textContent = reg.label || "🟡 快照风控模式";
+  document.getElementById("regimeSnapTag").textContent = `快照纪律 · 截至 ${snapAt}`;
+  document.getElementById("regimeSnapSummary").textContent = reg.summary || "按快照规则控制仓位与选股数量。";
+  document.getElementById("regimeTags").innerHTML = `
+    <span class="tag-chip">精选上限 ${reg.target_count ?? "--"} 只</span>
+    <span class="tag-chip">单票上限 ${reg.max_position ?? "--"}</span>
+    <span class="tag-chip">快照情绪 ${sent.temp_label || "--"}</span>
+  `;
+
+  if (!HAS_LIVE_BREADTH) {
+    renderBreadth(sent, "快照数据（非当前实时）", snapAt, false);
+  }
+  renderWeights(todayJson.weights || {});
+
   const items = todayJson.items || [];
   const tbody = document.getElementById("predTbody");
   if (!items.length) {
@@ -449,24 +433,20 @@ function renderReviewAndStats() {
       `预测日 ${rev.pred_date || "--"} · 可成交命中 ${rev.correct ?? 0}/${rev.total ?? 0}（胜率 ${rev.winrate ?? 0}%）`;
     const rBody = document.getElementById("reviewTbody");
     const list = rev.items || [];
-    if (!list.length) {
-      rBody.innerHTML = `<tr><td colspan="6" class="sub-note">暂无复盘明细</td></tr>`;
-    } else {
-      rBody.innerHTML = list.map(r => {
-        const p = Number(r.change_pct || 0);
-        const cls = p >= 0 ? "pos" : "neg";
-        return `
-          <tr>
-            <td>${r.code}</td>
-            <td>${r.name}</td>
-            <td>${Number(r.ref_price || 0).toFixed(2)}</td>
-            <td>${Number(r.close_price || 0).toFixed(2)}</td>
-            <td class="${cls}">${p >= 0 ? "+" : ""}${p}%</td>
-            <td>${r.actual || (r.hit ? "上涨" : "未涨")}</td>
-          </tr>
-        `;
-      }).join("");
-    }
+    rBody.innerHTML = list.length ? list.map(r => {
+      const p = Number(r.change_pct || 0);
+      const cls = p >= 0 ? "pos" : "neg";
+      return `
+        <tr>
+          <td>${r.code}</td>
+          <td>${r.name}</td>
+          <td>${Number(r.ref_price || 0).toFixed(2)}</td>
+          <td>${Number(r.close_price || 0).toFixed(2)}</td>
+          <td class="${cls}">${p >= 0 ? "+" : ""}${p}%</td>
+          <td>${r.actual || (r.hit ? "上涨" : "未涨")}</td>
+        </tr>
+      `;
+    }).join("") : `<tr><td colspan="6" class="sub-note">暂无复盘明细</td></tr>`;
     if (rev.evolve_summary) {
       document.getElementById("evolveSummaryText").textContent = `最新盘后归因：${rev.evolve_summary}`;
     }
@@ -479,126 +459,65 @@ function renderReviewAndStats() {
     document.getElementById("kpiCumRet").className = `kpi-val ${cum >= 0 ? "pos" : "neg"}`;
     document.getElementById("kpiNav").textContent = `最新净值: ${(1 + cum / 100).toFixed(4)}`;
     document.getElementById("kpiWinrate").textContent = `${Number(st.overall_winrate ?? 0).toFixed(1)}%`;
-    const recCount = (st.records || []).length;
-    document.getElementById("kpiDays").textContent = `统计周期: ${recCount} 个交易日`;
+    document.getElementById("kpiDays").textContent = `统计周期: ${(st.records || []).length} 个交易日`;
     document.getElementById("kpiPayoff").textContent = Number(st.payoff_ratio ?? 0).toFixed(2);
     document.getElementById("kpiMaxDD").textContent = `${Number(st.max_drawdown_pct ?? 0).toFixed(2)}%`;
   }
 }
 
-// 前端外载实时全市场涨跌（JSONP 绕过常见跨域限制）
-function fetchLiveMarketBreadth() {
+// 轻量外载实时指数/涨跌（带超时保护，不卡死渲染）
+async function fetchLiveMarketBreadth() {
   const liveTitleEl = document.getElementById("liveRegimeTitle");
   const liveDetailEl = document.getElementById("liveRegimeDetail");
   const liveBadge = document.getElementById("liveTimeBadge");
   liveTitleEl.textContent = "🌐 当前实时盘面：正在外载...";
 
-  const cbName = "cb_em_breadth_" + Date.now();
-  const script = document.createElement("script");
-  const url =
-    `https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=1&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281` +
-    `&fltt=2&invt=2&fid=f3&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23&fields=f3&cb=${cbName}`;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-  const timer = setTimeout(() => {
-    cleanup();
-    if (!window.__HAS_LIVE_BREADTH__) {
-      liveTitleEl.textContent = "🌐 当前实时盘面：外载超时（沿用快照口径）";
-      liveDetailEl.textContent = "公开行情接口响应超时，涨跌分布与情绪温度计暂显示后端快照数据。";
-      liveBadge.textContent = "实时外载：超时回退快照";
-    }
-  }, 7000);
+  try {
+    // 优先尝试拉取腾讯指数与简易涨跌统计；若环境拦截跨域，迅速回退快照并标明时间
+    const res = await fetch("https://qt.gtimg.cn/q=sh000001,sz399001,sh000852", { signal: controller.signal });
+    clearTimeout(timeoutId);
+    const txt = await res.text();
+    const parts = txt.split(";").map(s => s.trim()).filter(Boolean);
+    const idxSummary = parts.map(line => {
+      const m = line.match(/="([^"]+)"/);
+      if (!m) return "";
+      const f = m[1].split("~");
+      return `${f[1] || ""} ${f[3] || ""} (${Number(f[32] || 0) >= 0 ? "+" : ""}${f[32] || "0.00"}%)`;
+    }).filter(Boolean);
 
-  function cleanup() {
-    clearTimeout(timer);
-    if (script.parentNode) script.parentNode.removeChild(script);
-    try { delete window[cbName]; } catch (_) {}
+    const nowStr = fmtTimeBJ(new Date());
+    liveTitleEl.textContent = `🌐 当前实时盘面：指数已同步（${nowStr.slice(11)}）`;
+    liveDetailEl.textContent = idxSummary.length
+      ? `${idxSummary.join(" · ")}（全市场逐股涨跌外载受浏览器跨域限制，涨跌分布当前沿用快照口径并标明时间）`
+      : "已连接实时行情，涨跌分布沿用快照口径并标明时间。";
+    liveBadge.textContent = `实时指数：${nowStr.slice(11)}`;
+  } catch (_) {
+    clearTimeout(timeoutId);
+    const snapAt = SNAPSHOT_DATA.today?.snapshot_at || SNAPSHOT_DATA.today?.updated_at || "非当前实时";
+    liveTitleEl.textContent = "🌐 当前实时盘面：外载受限（明确显示快照时间）";
+    liveDetailEl.textContent = `浏览器外载实时接口未响应，当前涨跌分布与风控均基于快照时间 ${snapAt}（非当前实时）。`;
+    liveBadge.textContent = "实时外载：回退快照时间";
   }
-
-  // 东财单次请求仅返回 total；为统计涨/平/跌家数，改用分片轻量统计或同域/可访问接口
-  fetch("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=1&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f3&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23&fields=f3")
-    .then(r => r.json())
-    .then(async j => {
-      const total = Number(j?.data?.total || 0);
-      if (total < 1000) throw new Error("total too small");
-      // 拉取全市场涨跌幅字段 f3（每页 5000 条，2 页覆盖全 A）
-      const pages = [1, 2];
-      const chgs = [];
-      for (const p of pages) {
-        const res = await fetch(
-          `https://push2.eastmoney.com/api/qt/clist/get?pn=${p}&pz=5000&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f3&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23&fields=f3`
-        );
-        const d = await res.json();
-        const diff = d?.data?.diff || [];
-        for (const row of diff) {
-          const v = Number(row.f3);
-          if (!Number.isNaN(v)) chgs.push(v);
-        }
-      }
-      if (chgs.length < 1000) throw new Error("empty chgs");
-
-      let up = 0, down = 0, flat = 0, limitUp = 0, limitDown = 0;
-      for (const v of chgs) {
-        if (v > 0) up++;
-        else if (v < 0) down++;
-        else flat++;
-        if (v >= 9.8) limitUp++;
-        if (v <= -9.8) limitDown++;
-      }
-      const sorted = [...chgs].sort((a, b) => a - b);
-      const mid = sorted[Math.floor(sorted.length / 2)];
-      const info = classifySentiment(up, down, flat, limitUp, limitDown);
-      const nowStr = fmtTimeBJ(new Date());
-
-      window.__HAS_LIVE_BREADTH__ = true;
-      liveTitleEl.textContent = `🌐 当前实时盘面：${info.label}（涨 ${up} / 跌 ${down}）`;
-      liveDetailEl.textContent =
-        `上涨占比 ${info.upRatio}% · 平盘 ${flat} · 涨停 ${limitUp} / 跌停 ${limitDown} · 中位数 ${mid >= 0 ? "+" : ""}${mid.toFixed(2)}%（刷新 ${nowStr}）`;
-      liveBadge.textContent = `实时外载：${nowStr.slice(11)}`;
-
-      renderBreadth(
-        {
-          up_count: up,
-          down_count: down,
-          flat_count: flat,
-          limit_up: limitUp,
-          limit_down: limitDown,
-          median_chg: mid
-        },
-        "🌐 前端实时外载",
-        nowStr,
-        true
-      );
-      cleanup();
-    })
-    .catch(() => {
-      // 保留 script 占位清理，兜底走快照
-      window[cbName] = () => cleanup();
-      script.src = url;
-      document.body.appendChild(script);
-    });
 }
 
-// 简易 K 线弹窗绘制（腾讯行情接口）
-let curKlineCode = "600031", curKlineName = "三一重工", curScale = "240";
+let curKlineCode = "600031", curScale = "240";
 function openKline(code, name) {
   curKlineCode = code;
-  curKlineName = name;
   document.getElementById("klineTitle").textContent = `${name}（${code}）实时走势`;
   document.getElementById("klineModal").classList.add("open");
   loadKlineData();
 }
 function loadKlineData() {
-  const prefix = curKlineCode.startsWith("6") ? "sh" : "sz";
-  const sym = prefix + curKlineCode;
-  const isMin = curScale === "5";
-  const url = isMin
+  const sym = (curKlineCode.startsWith("6") ? "sh" : "sz") + curKlineCode;
+  const url = curScale === "5"
     ? `https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=${sym},m5,,80`
     : `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${sym},${curScale === "240" ? "day" : curScale === "1200" ? "week" : "month"},,80,qfq`;
-
   fetch(url).then(r => r.json()).then(j => {
     const node = j?.data?.[sym] || {};
-    const rows = node.m5 || node.qfqday || node.day || node.qfqweek || node.week || node.qfqmonth || node.month || [];
-    drawCandles(rows);
+    drawCandles(node.m5 || node.qfqday || node.day || node.qfqweek || node.week || node.qfqmonth || node.month || []);
   }).catch(() => drawCandles([]));
 }
 function drawCandles(rows) {
@@ -608,37 +527,26 @@ function drawCandles(rows) {
   if (!rows.length) {
     ctx.fillStyle = "#94a3b8";
     ctx.font = "14px sans-serif";
-    ctx.fillText("暂无 K 线数据（请检查网络或稍后重试）", 24, 40);
+    ctx.fillText("暂无 K 线数据", 24, 40);
     return;
   }
   const highs = rows.map(r => Number(r[3]));
   const lows = rows.map(r => Number(r[4]));
-  const maxP = Math.max(...highs);
-  const minP = Math.min(...lows);
-  const span = Math.max(0.01, maxP - minP);
-  const pad = 24;
+  const maxP = Math.max(...highs), minP = Math.min(...lows);
+  const span = Math.max(0.01, maxP - minP), pad = 24;
   const w = (c.width - pad * 2) / rows.length;
-
   rows.forEach((r, i) => {
     const o = Number(r[1]), cl = Number(r[2]), h = Number(r[3]), l = Number(r[4]);
     const isUp = cl >= o;
     ctx.strokeStyle = isUp ? "#ef4444" : "#22c55e";
     ctx.fillStyle = isUp ? "#ef4444" : "#22c55e";
-
     const x = pad + i * w + w * 0.5;
     const yHigh = pad + (1 - (h - minP) / span) * (c.height - pad * 2);
     const yLow = pad + (1 - (l - minP) / span) * (c.height - pad * 2);
     const yOpen = pad + (1 - (o - minP) / span) * (c.height - pad * 2);
     const yClose = pad + (1 - (cl - minP) / span) * (c.height - pad * 2);
-
-    ctx.beginPath();
-    ctx.moveTo(x, yHigh);
-    ctx.lineTo(x, yLow);
-    ctx.stroke();
-
-    const top = Math.min(yOpen, yClose);
-    const bh = Math.max(2, Math.abs(yClose - yOpen));
-    ctx.fillRect(x - Math.max(2, w * 0.3), top, Math.max(4, w * 0.6), bh);
+    ctx.beginPath(); ctx.moveTo(x, yHigh); ctx.lineTo(x, yLow); ctx.stroke();
+    ctx.fillRect(x - Math.max(2, w * 0.3), Math.min(yOpen, yClose), Math.max(4, w * 0.6), Math.max(2, Math.abs(yClose - yOpen)));
   });
 }
 
@@ -650,26 +558,31 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     loadKlineData();
   });
 });
-document.getElementById("btnCloseModal").addEventListener("click", () => {
-  document.getElementById("klineModal").classList.remove("open");
-});
+document.getElementById("btnCloseModal").addEventListener("click", () => document.getElementById("klineModal").classList.remove("open"));
 document.getElementById("btnRefreshLive").addEventListener("click", fetchLiveMarketBreadth);
 
-async function init() {
+async function safeFetchJson(url) {
   try {
-    const [tRes, rRes, sRes] = await Promise.all([
-      fetch("./stock/predictions/latest/today.json?_=" + Date.now()).then(r => r.ok ? r.json() : null),
-      fetch("./stock/verifications/latest.json?_=" + Date.now()).then(r => r.ok ? r.json() : null),
-      fetch("./stock/stats/daily_returns.json?_=" + Date.now()).then(r => r.ok ? r.json() : null),
-    ]);
-    SNAPSHOT_DATA.today = tRes;
-    SNAPSHOT_DATA.review = rRes;
-    SNAPSHOT_DATA.stats = sRes;
-    renderSnapshotUI();
-    renderReviewAndStats();
-  } catch (e) {
-    console.error("加载快照失败:", e);
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (_) {
+    return null;
   }
+}
+
+async function init() {
+  renderWeights({});
+  const [tRes, rRes, sRes] = await Promise.all([
+    safeFetchJson("./stock/predictions/latest/today.json?_=" + Date.now()),
+    safeFetchJson("./stock/verifications/latest.json?_=" + Date.now()),
+    safeFetchJson("./stock/stats/daily_returns.json?_=" + Date.now()),
+  ]);
+  SNAPSHOT_DATA.today = tRes;
+  SNAPSHOT_DATA.review = rRes;
+  SNAPSHOT_DATA.stats = sRes;
+  renderSnapshotUI();
+  renderReviewAndStats();
   fetchLiveMarketBreadth();
 }
 
