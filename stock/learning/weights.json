@@ -1,29 +1,9 @@
 {
-  "last_evolved_date": "2026-12-10",
-  "updated_at": "2026-12-10 13:54:20",
-  "last_summary": "自适应进化完成：amount↓(1.0→0.92), intraday_hold↑(1.0→1.06)",
-  "weights": {
-    "chg_zone": 1.0,
-    "amount": 0.92,
-    "valuation": 1.0,
-    "ma_trend": 1.0,
-    "overnight_gap": 1.0,
-    "intraday_hold": 1.06,
-    "vol_price": 1.0
-  },
-  "history": [
-    {
-      "date": "2026-12-10",
-      "summary": "自适应进化完成：amount↓(1.0→0.92), intraday_hold↑(1.0→1.06)",
-      "weights": {
-        "chg_zone": 1.0,
-        "amount": 0.92,
-        "valuation": 1.0,
-        "ma_trend": 1.0,
-        "overnight_gap": 1.0,
-        "intraday_hold": 1.06,
-        "vol_price": 1.0
-      }
-    }
-  ]
+  "chg_zone": 1.0,
+  "amount": 1.0,
+  "valuation": 1.0,
+  "ma_trend": 1.0,
+  "overnight_gap": 1.0,
+  "intraday_hold": 1.0,
+  "vol_price": 1.0
 }

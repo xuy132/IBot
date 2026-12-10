@@ -1,17 +1,15 @@
 {
-  "updated_at": "2026-12-10 19:32:16",
-  "cum_ret_pct": 0.83,
+  "updated_at": "2026-12-10 19:51:59",
+  "cum_ret_pct": 0.0,
   "max_drawdown_pct": 0.0,
-  "payoff_ratio": 99.0,
-  "overall_winrate": 40.0,
+  "payoff_ratio": 0.0,
+  "overall_winrate": 0.0,
   "records": [
     {
       "date": "2026-12-10",
-      "ret_pct": 0.827,
-      "daily_ret_pct": 0.827,
-      "winrate": 40.0,
-      "correct": 2,
-      "total": 5
+      "ret_pct": 0.0,
+      "winrate_pct": 0.0,
+      "count": 5
     }
   ]
 }
