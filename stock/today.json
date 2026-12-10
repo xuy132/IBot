@@ -1,6 +1,6 @@
 {
   "date": "2026-12-10",
-  "snapshot_at": "2026-12-10 15:15:35",
+  "snapshot_at": "2026-12-10 15:16:39",
   "model": "6+1多策略协同量化 (AI接口暂不可用，已平滑降级为纯6策略量化输出)",
   "market_regime": {
     "mode": "neutral",
@@ -8,7 +8,7 @@
     "target_count": 5,
     "max_position": "1.5%",
     "summary": "市场结构性轮动，聚焦多策略共振与尾盘承接稳健标的，跌破失效价果断止损。",
-    "snapshot_at": "2026-12-10 15:14:55",
+    "snapshot_at": "2026-12-10 15:16:03",
     "sentiment": {
       "up_count": 2776,
       "down_count": 2398,
