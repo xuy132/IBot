@@ -101,7 +101,7 @@
     .bar-f { background: #475569; transition: width 0.35s ease; }
     .bar-d { background: var(--down); transition: width 0.35s ease; }
 
-    /* 微观盘面 7 档分布柱状图 + 2x2 指标 + 连板梯队 + 近 6 日胶囊 */
+    /* 微观盘面 7 档分布柱状图 + 2x2 指标 + 连板梯队 + 近 6 日 3x2 胶囊 */
     .micro-hist {
       display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end;
       height: 104px; padding: 10px 8px 6px; border-radius: 10px;
@@ -134,10 +134,11 @@
     .ladder-track { height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden; }
     .ladder-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #fb7185, #f43f5e); }
 
-    .day6-strip { display: flex; flex-wrap: wrap; gap: 5px; }
+    .day6-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    @media (max-width: 560px) { .day6-strip { grid-template-columns: repeat(2, 1fr); } }
     .day6-pill {
-      padding: 3px 8px; border-radius: 6px; font-family: var(--mono); font-size: 10.5px;
-      background: rgba(7, 11, 20, 0.65); border: 1px solid var(--line); color: var(--text-2);
+      padding: 5px 8px; border-radius: 6px; font-family: var(--mono); font-size: 11px; text-align: center;
+      background: rgba(7, 11, 20, 0.72); border: 1px solid var(--line); color: var(--text-2); white-space: nowrap;
     }
     .day6-pill.is-today {
       border-color: rgba(56, 189, 248, 0.55); background: rgba(14, 116, 144, 0.22); color: #e0f2fe; font-weight: 600;
@@ -356,7 +357,7 @@
     <div class="idx-item"><span class="idx-name">中证1000</span><span class="idx-val mono" id="idx_sh000852">--</span></div>
   </div>
 
-  <!-- 顶部双栏：左=实时市场温度与风控纪律，右=A股微观盘面与情绪分布（含今天实时 + 前5日历史滚动） -->
+  <!-- 顶部双栏：左=实时市场温度与风控纪律，右=A股微观盘面与情绪分布（含连板梯队 + 近6日3x2情绪胶囊） -->
   <div class="row-2">
     <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between">
       <div>
@@ -368,13 +369,6 @@
           <div style="font-weight:700;font-size:13.5px;margin-bottom:6px" id="regimeTitle">实时市场温度同步中...</div>
           <div class="pill-row" id="regimeTags"></div>
           <div class="muted" id="regimeDesc">正在自动拉取实时盘面涨跌生态...</div>
-        </div>
-      </div>
-
-      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
-        <div class="muted" style="margin-bottom:6px">📅 近 6 日情绪周期演变（前 5 日归档 + 今日实时）：</div>
-        <div class="day6-strip" id="day6HistoryStrip">
-          <span class="day6-pill">正在加载近 6 日情绪序列...</span>
         </div>
       </div>
     </div>
@@ -425,6 +419,10 @@
         <div id="ladderList">
           <div class="muted" style="font-size:11px">暂无连板梯队明细</div>
         </div>
+      </div>
+
+      <div class="day6-strip" id="day6HistoryStrip">
+        <span class="day6-pill">正在加载近 6 日情绪序列...</span>
       </div>
     </div>
   </div>
@@ -981,7 +979,7 @@
       descEl.textContent = LIVE_INDICES_TEXT || "正在获取实时全市场涨跌分布...";
     }
 
-    // 顶部右侧：A股微观盘面与情绪分布（实时比例条 + 7档柱状 + 2x2指标 + 连板梯队）
+    // 顶部右侧：A股微观盘面与情绪分布（实时比例条 + 7档柱状 + 2x2指标 + 连板梯队 + 近6日3x2胶囊）
     const d = LIVE_BREADTH || {};
     const up = Number(d.up_count ?? 0);
     const down = Number(d.down_count ?? 0);
@@ -1024,7 +1022,6 @@
       `;
     }).join("");
 
-    // 2x2 微观情绪指标（优先快照精细池数据，盘中实时覆盖涨跌停与成交额）
     const nonStLu = micro.non_st_lu !== undefined ? Number(micro.non_st_lu) : Number(d.limit_up ?? 0);
     const nonStLd = micro.non_st_ld !== undefined ? Number(micro.non_st_ld) : Number(d.limit_down ?? 0);
     const showLu = (isTradingHoursBJ() && LIVE_BREADTH && d.limit_up > 0) ? d.limit_up : nonStLu;
@@ -1060,7 +1057,6 @@
     }
     document.getElementById("mPromoteSub").textContent = `连板晋级 ${micro.promote_cnt ?? "--"} 只 (${micro.promote_rate !== undefined ? Number(micro.promote_rate).toFixed(1) + "%" : "--%"})`;
 
-    // 连板梯队进度条
     const ladderEl = document.getElementById("ladderList");
     const ladder = Array.isArray(micro.ladder) ? micro.ladder : [];
     if (ladder.length > 0) {
@@ -1080,7 +1076,7 @@
       ladderEl.innerHTML = `<div class="muted" style="font-size:11px">暂无连板梯队明细（盘后自动同步）</div>`;
     }
 
-    // 近6日情绪胶囊（前5日历史归档 + 今天实时）
+    // 近6日情绪 3x2 胶囊（前5日归档 + 今日）
     const rawHist = Array.isArray(micro.recent_days) && micro.recent_days.length > 0
       ? micro.recent_days
       : (Array.isArray(SNAPSHOT_DATA.sentimentHist) ? SNAPSHOT_DATA.sentimentHist : []);
@@ -1093,7 +1089,7 @@
       const tag = escapeHtml(h.tag || "分歧");
       return `<span class="day6-pill">${mmdd} · ${tag} ${h.lu ?? 0}/${h.ld ?? 0}</span>`;
     });
-    pills.push(`<span class="day6-pill is-today">${mmddToday} · ${escapeHtml(curTag)} ${showLu}/${showLd}（实时）</span>`);
+    pills.push(`<span class="day6-pill is-today">${mmddToday} · ${escapeHtml(curTag)} ${showLu}/${showLd}</span>`);
     document.getElementById("day6HistoryStrip").innerHTML = pills.join("");
 
     updateExternalReviewRef();
