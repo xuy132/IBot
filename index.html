@@ -1138,7 +1138,7 @@
       .filter(h => String(h.date || "") !== todayStr)
       .slice(-5);
 
-    const d = LIVE_BREADTH || {};
+    const d = LIVE_BREADTH || todayJson.breadth || {};
     const up = Number(d.up_count ?? 0);
     const down = Number(d.down_count ?? 0);
     const flat = Number(d.flat_count ?? 0);
@@ -1155,6 +1155,9 @@
       ? past5.find(item => String(item.date) === SELECTED_SENTIMENT_DATE)
       : null;
 
+    let activeBuckets = null;
+    let activeBucketSum = 0;
+
     if (selectedHistObj) {
       const hDate = String(selectedHistObj.date);
       const hTag = String(selectedHistObj.tag || "分歧");
@@ -1166,14 +1169,14 @@
       let hFlat = Number(selectedHistObj.flat_count ?? selectedHistObj.flat ?? 0);
       let hSum = hUp + hDown + hFlat;
 
-      const srcBuckets = Array.isArray(selectedHistObj.buckets) && selectedHistObj.buckets.length === 7
+      const histBuckets = Array.isArray(selectedHistObj.buckets) && selectedHistObj.buckets.length === 7
         ? selectedHistObj.buckets
-        : (Array.isArray(d.buckets) && d.buckets.length === 7 ? d.buckets : null);
+        : null;
 
-      if (hSum === 0 && srcBuckets) {
-        const bDown = Number(srcBuckets[0]?.count || 0) + Number(srcBuckets[1]?.count || 0) + Number(srcBuckets[2]?.count || 0);
-        const bFlat = Number(srcBuckets[3]?.count || 0);
-        const bUp = Number(srcBuckets[4]?.count || 0) + Number(srcBuckets[5]?.count || 0) + Number(srcBuckets[6]?.count || 0);
+      if (hSum === 0 && histBuckets) {
+        const bDown = Number(histBuckets[0]?.count || 0) + Number(histBuckets[1]?.count || 0) + Number(histBuckets[2]?.count || 0);
+        const bFlat = Number(histBuckets[3]?.count || 0);
+        const bUp = Number(histBuckets[4]?.count || 0) + Number(histBuckets[5]?.count || 0) + Number(histBuckets[6]?.count || 0);
         if (bUp + bDown + bFlat > 0) {
           hUp = bUp;
           hDown = bDown;
@@ -1181,6 +1184,9 @@
           hSum = hUp + hDown + hFlat;
         }
       }
+
+      activeBuckets = histBuckets;
+      activeBucketSum = hSum;
 
       const hRatio = hSum > 0
         ? (selectedHistObj.up_ratio_pct !== undefined && selectedHistObj.up_ratio_pct !== null
@@ -1205,7 +1211,7 @@
       `;
       descEl.textContent = hSum > 0
         ? `${hDate} 历史盘面归档 · 涨 ${hUp} / 平 ${hFlat} / 跌 ${hDown}`
-        : `${hDate} 历史盘面归档 · ${info.shortTag}阶段`;
+        : `${hDate} 历史盘面归档 · ${info.shortTag}阶段（未存分时涨跌家数）`;
       discEl.innerHTML = info.rules.map(r => `<li>${escapeHtml(r)}</li>`).join("");
       leftStatusEl.textContent = `当前：查看 ${escapeHtml(hDate)} 温度与风控`;
       backBtnEl.style.display = "inline-block";
@@ -1238,16 +1244,18 @@
     } else {
       SELECTED_SENTIMENT_DATE = null;
       backBtnEl.style.display = "none";
+      activeBuckets = Array.isArray(d.buckets) && d.buckets.length === 7 ? d.buckets : null;
+      activeBucketSum = sum;
 
-      if (LIVE_BREADTH && liveCls) {
+      if (d && sum > 0 && liveCls) {
         banner.className = `regime-banner ${liveCls.mode}`;
         titleEl.textContent = liveCls.title;
         tagsEl.innerHTML = `
           <span class="mini-pill">温度 ${liveCls.shortTag}</span>
-          <span class="mini-pill">中位数 ${LIVE_BREADTH.median_chg >= 0 ? "+" : ""}${LIVE_BREADTH.median_chg}%</span>
+          <span class="mini-pill">中位数 ${Number(d.median_chg ?? 0) >= 0 ? "+" : ""}${Number(d.median_chg ?? 0)}%</span>
           <span class="mini-pill">单票上限 ${snapReg.max_position || "1.5%"}</span>
         `;
-        descEl.textContent = `${LIVE_INDICES_TEXT ? LIVE_INDICES_TEXT + " · " : ""}${LIVE_BREADTH.source}（${LIVE_BREADTH.sampled_at.slice(11)}）`;
+        descEl.textContent = `${LIVE_INDICES_TEXT ? LIVE_INDICES_TEXT + " · " : ""}${d.source || "全市场快照"}（${String(d.sampled_at || "").slice(11)}）`;
 
         if (liveCls.mode === "defensive") {
           discEl.innerHTML = `
@@ -1289,7 +1297,7 @@
       document.getElementById("mOneWordSub").textContent = `一字 ${micro.one_word_up ?? 0}涨 / ${micro.one_word_dn ?? 0}跌`;
 
       const sealRate = micro.seal_rate_pct !== undefined ? `${Number(micro.seal_rate_pct).toFixed(1)}%` : "--%";
-      const amtYi = LIVE_TOTAL_AMT_YI > 0 ? LIVE_TOTAL_AMT_YI : Number(micro.total_amount_yi || 0);
+      const amtYi = Number(micro.total_amount_yi || 0) > 0 ? Number(micro.total_amount_yi) : LIVE_TOTAL_AMT_YI;
       document.getElementById("mSealAmtVal").textContent = `${sealRate} · ${amtYi > 0 ? amtYi : "--"} 亿`;
       document.getElementById("mZbMaxSub").textContent = `炸板 ${micro.zb_count ?? "--"} 只 · 最高 ${micro.max_board ?? "--"} 板`;
 
@@ -1313,13 +1321,14 @@
         zrOpenEl.textContent = "--%";
         zrOpenEl.className = "micro-v";
       }
-      document.getElementById("mPromoteSub").textContent = `连板晋级 ${micro.promote_cnt ?? "--"} 只 (${micro.promote_rate !== undefined ? Number(micro.promote_rate).toFixed(1) + "%" : "--%"})`;
+      const promCnt = micro.promoted_cnt ?? micro.promote_cnt ?? "--";
+      document.getElementById("mPromoteSub").textContent = `连板晋级 ${promCnt} 只 (${micro.promote_rate !== undefined ? Number(micro.promote_rate).toFixed(1) + "%" : "--%"})`;
     }
 
     renderRhythmBar();
 
     const histEl = document.getElementById("microHistogram");
-    const buckets = Array.isArray(d.buckets) && d.buckets.length === 7 ? d.buckets : [
+    const buckets = activeBuckets || [
       { label: "≤-7%", count: 0, color: "#10b981" },
       { label: "-7~-3%", count: 0, color: "#10b981" },
       { label: "-3~0%", count: 0, color: "#10b981" },
@@ -1328,13 +1337,14 @@
       { label: "3~7%", count: 0, color: "#f43f5e" },
       { label: "≥7%", count: 0, color: "#f43f5e" }
     ];
+    const hasBars = activeBuckets !== null && activeBucketSum > 0;
     const maxBkt = Math.max(1, ...buckets.map(x => Number(x.count || 0)));
     histEl.innerHTML = buckets.map(bk => {
       const cnt = Number(bk.count || 0);
-      const hPct = sum > 0 ? Math.max(5, Math.round((cnt / maxBkt) * 100)) : 6;
+      const hPct = hasBars ? Math.max(5, Math.round((cnt / maxBkt) * 100)) : 6;
       return `
         <div class="hist-col">
-          <span class="hist-cnt">${sum > 0 ? cnt : "--"}</span>
+          <span class="hist-cnt">${hasBars ? cnt : "--"}</span>
           <div class="hist-bar-wrap">
             <div class="hist-bar" style="height:${hPct}%;background:${bk.color}"></div>
           </div>
@@ -1345,7 +1355,7 @@
 
     const ladderEl = document.getElementById("ladderList");
     const ladder = Array.isArray(micro.ladder) ? micro.ladder : [];
-    if (ladder.length > 0) {
+    if (ladder.length > 0 && !selectedHistObj) {
       const maxCnt = Math.max(1, ...ladder.map(x => Number(x.count || 0)));
       ladderEl.innerHTML = ladder.map(row => {
         const cnt = Number(row.count || 0);
@@ -1359,7 +1369,7 @@
         `;
       }).join("");
     } else {
-      ladderEl.innerHTML = `<div class="muted" style="font-size:11px">暂无连板梯队明细（盘后自动同步）</div>`;
+      ladderEl.innerHTML = `<div class="muted" style="font-size:11px">${selectedHistObj ? "历史归档不展示连板梯队明细" : "暂无连板梯队明细（盘后自动同步）"}</div>`;
     }
 
     const pills = past5.map(h => {
@@ -1451,6 +1461,9 @@
 
   async function fetchLiveMarketAuto() {
     const liveBadge = document.getElementById("liveTimeBadge");
+    const snapBreadth = SNAPSHOT_DATA.today?.breadth;
+    const hasValidSnapBreadth = snapBreadth && Number(snapBreadth.total || 0) >= 3000;
+
     loadTencentQtScript(["sh000001", "sz399001", "sh000852"], 6000)
       .then(qMap => {
         const list = [];
@@ -1474,11 +1487,27 @@
         }
       }).catch(() => {});
 
-    try {
+    if (isTradingHoursBJ()) {
       const emData = await tryEastmoneyBreadthJsonp().catch(() => null);
-      const liveData = emData || await tryTencentBasketBreadth();
-      LIVE_BREADTH = liveData;
-      liveBadge.textContent = `实时已同步 · ${liveData.sampled_at.slice(11)} · 涨${liveData.up_count}/跌${liveData.down_count}`;
+      if (emData) {
+        LIVE_BREADTH = emData;
+        liveBadge.textContent = `实时已同步 · ${emData.sampled_at.slice(11)} · 涨${emData.up_count}/跌${emData.down_count}`;
+        updateMarketPanels();
+        return;
+      }
+    }
+
+    if (hasValidSnapBreadth) {
+      LIVE_BREADTH = snapBreadth;
+      liveBadge.textContent = `全市场快照 · ${String(snapBreadth.sampled_at || "").slice(11)} · 涨${snapBreadth.up_count}/跌${snapBreadth.down_count}`;
+      updateMarketPanels();
+      return;
+    }
+
+    try {
+      const basketData = await tryTencentBasketBreadth();
+      LIVE_BREADTH = basketData;
+      liveBadge.textContent = `篮子估算 · ${basketData.sampled_at.slice(11)} · 涨${basketData.up_count}/跌${basketData.down_count}`;
       updateMarketPanels();
       return;
     } catch (_) {}
