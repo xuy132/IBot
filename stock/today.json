@@ -20,11 +20,11 @@
   },
   "weights": {
     "chg_zone": 1.0,
-    "amount": 1.0,
+    "amount": 0.92,
     "valuation": 1.0,
     "ma_trend": 1.0,
     "overnight_gap": 1.0,
-    "intraday_hold": 1.0,
+    "intraday_hold": 1.06,
     "vol_price": 1.0
   },
   "items": [
@@ -256,5 +256,46 @@
     "放量突破": 4,
     "缩量回踩": 16,
     "稳健价值": 37
+  },
+  "micro_sentiment": {
+    "date": "2026-12-10",
+    "regime_tag": "分歧",
+    "non_st_lu": 59,
+    "non_st_ld": 9,
+    "one_word_up": 0,
+    "one_word_dn": 0,
+    "seal_rate_pct": 66.3,
+    "total_amount_yi": 16776,
+    "zb_count": 30,
+    "max_board": 4,
+    "zr_sample": 0,
+    "zr_avg_pct": 0.0,
+    "zr_red_rate": 0.0,
+    "zr_open_avg_pct": 0.0,
+    "promoted_cnt": 0,
+    "promote_rate": 0.0,
+    "ladder": [
+      {
+        "board": 4,
+        "count": 2
+      },
+      {
+        "board": 3,
+        "count": 4
+      },
+      {
+        "board": 2,
+        "count": 7
+      }
+    ],
+    "recent_days": [
+      {
+        "date": "2026-12-10",
+        "mmdd": "12-10",
+        "tag": "分歧",
+        "lu": 59,
+        "ld": 9
+      }
+    ]
   }
 }

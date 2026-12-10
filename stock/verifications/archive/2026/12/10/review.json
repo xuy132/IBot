@@ -1,11 +1,11 @@
 {
   "date": "2026-12-10",
   "pred_date": "2026-12-10",
-  "updated_at": "2026-12-10 13:54:20",
+  "updated_at": "2026-12-10 19:30:41",
   "total": 5,
   "untradable_count": 0,
-  "correct": 1,
-  "winrate": 20.0,
+  "correct": 2,
+  "winrate": 40.0,
   "evolve_summary": "自适应进化完成：amount↓(1.0→0.92), intraday_hold↑(1.0→1.06)",
   "weights": {
     "chg_zone": 1.0,
@@ -16,76 +16,177 @@
     "intraday_hold": 1.06,
     "vol_price": 1.0
   },
+  "micro_sentiment": {
+    "date": "2026-12-10",
+    "regime_tag": "分歧",
+    "non_st_lu": 59,
+    "non_st_ld": 9,
+    "one_word_up": 0,
+    "one_word_dn": 0,
+    "seal_rate_pct": 66.3,
+    "total_amount_yi": 16776,
+    "zb_count": 30,
+    "max_board": 4,
+    "zr_sample": 0,
+    "zr_avg_pct": 0.0,
+    "zr_red_rate": 0.0,
+    "zr_open_avg_pct": 0.0,
+    "promoted_cnt": 0,
+    "promote_rate": 0.0,
+    "ladder": [
+      {
+        "board": 4,
+        "count": 2
+      },
+      {
+        "board": 3,
+        "count": 4
+      },
+      {
+        "board": 2,
+        "count": 7
+      }
+    ],
+    "recent_days": [
+      {
+        "date": "2026-12-10",
+        "mmdd": "12-10",
+        "tag": "分歧",
+        "lu": 59,
+        "ld": 9
+      }
+    ]
+  },
   "items": [
     {
       "pred_date": "2026-12-10",
       "review_date": "2026-12-10",
-      "code": "600031",
-      "name": "三一重工",
-      "ref_price": 18.5,
-      "pre_close": 18.43,
-      "prev_close": 18.43,
-      "close_price": 18.55,
-      "change_pct": 0.27,
+      "date": "2026-12-10",
+      "code": "600036",
+      "name": "招商银行",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "entry_price": 42.52,
+      "ref_price": 42.52,
+      "pre_close": 42.47,
+      "prev_close": 42.56,
+      "last_price": 42.47,
+      "close_price": 42.47,
+      "stop_price": 41.71,
+      "change_pct": -0.118,
+      "hit": false,
+      "untradable": false,
+      "actual": "未涨",
+      "action": "持有"
+    },
+    {
+      "pred_date": "2026-12-10",
+      "review_date": "2026-12-10",
+      "date": "2026-12-10",
+      "code": "600566",
+      "name": "济川药业",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "entry_price": 31.9,
+      "ref_price": 31.9,
+      "pre_close": 32.63,
+      "prev_close": 32.15,
+      "last_price": 32.63,
+      "close_price": 32.63,
+      "stop_price": 31.39,
+      "change_pct": 2.288,
       "hit": true,
       "untradable": false,
-      "actual": "上涨"
+      "actual": "上涨",
+      "action": "持有"
     },
     {
       "pred_date": "2026-12-10",
       "review_date": "2026-12-10",
-      "code": "688630",
-      "name": "芯碁微装",
-      "ref_price": 316.0,
-      "pre_close": 309.75,
-      "prev_close": 309.75,
-      "close_price": 304.29,
-      "change_pct": -3.706,
+      "date": "2026-12-10",
+      "code": "600690",
+      "name": "海尔智家",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "entry_price": 22.76,
+      "ref_price": 22.76,
+      "pre_close": 22.65,
+      "prev_close": 22.63,
+      "last_price": 22.65,
+      "close_price": 22.65,
+      "stop_price": 22.08,
+      "change_pct": -0.483,
       "hit": false,
       "untradable": false,
-      "actual": "未涨"
+      "actual": "未涨",
+      "action": "持有"
     },
     {
       "pred_date": "2026-12-10",
       "review_date": "2026-12-10",
-      "code": "688981",
-      "name": "中芯国际",
-      "ref_price": 131.2,
-      "pre_close": 130.5,
-      "prev_close": 130.5,
-      "close_price": 128.93,
-      "change_pct": -1.73,
-      "hit": false,
+      "date": "2026-12-10",
+      "code": "002371",
+      "name": "北方华创",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "顺势承接",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "entry_price": 538.11,
+      "ref_price": 538.11,
+      "pre_close": 553.49,
+      "prev_close": 530.98,
+      "last_price": 553.49,
+      "close_price": 553.49,
+      "stop_price": 532.46,
+      "change_pct": 2.858,
+      "hit": true,
       "untradable": false,
-      "actual": "未涨"
+      "actual": "上涨",
+      "action": "持有"
     },
     {
       "pred_date": "2026-12-10",
       "review_date": "2026-12-10",
-      "code": "002050",
-      "name": "三花智控",
-      "ref_price": 33.7,
-      "pre_close": 33.59,
-      "prev_close": 33.59,
-      "close_price": 33.51,
-      "change_pct": -0.564,
+      "date": "2026-12-10",
+      "code": "000100",
+      "name": "TCL科技",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "entry_price": 4.9,
+      "ref_price": 4.9,
+      "pre_close": 4.88,
+      "prev_close": 4.89,
+      "last_price": 4.88,
+      "close_price": 4.88,
+      "stop_price": 4.79,
+      "change_pct": -0.408,
       "hit": false,
       "untradable": false,
-      "actual": "未涨"
-    },
-    {
-      "pred_date": "2026-12-10",
-      "review_date": "2026-12-10",
-      "code": "688200",
-      "name": "华峰测控",
-      "ref_price": 276.59,
-      "pre_close": 271.6,
-      "prev_close": 271.6,
-      "close_price": 270.31,
-      "change_pct": -2.271,
-      "hit": false,
-      "untradable": false,
-      "actual": "未涨"
+      "actual": "未涨",
+      "action": "持有"
     }
   ]
 }
