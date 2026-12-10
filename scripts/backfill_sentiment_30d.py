@@ -1,26 +1,24 @@
-import datetime
 import json
 import os
 from pathlib import Path
-from zoneinfo import ZoneInfo
 import requests
 
-TZ_BJ = ZoneInfo("Asia/Shanghai")
 OUT_FILE = Path("stock/sentiment_history.json")
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-    "Referer": "https://finance.qq.com/",
+    "Referer": "https://quote.eastmoney.com/",
 }
 
-SAMPLE_STOCKS = [
-    "sh600519", "sh601318", "sh600036", "sh601166", "sh600900", "sh601088", "sh601857", "sh600028",
-    "sh601668", "sh600030", "sh601398", "sh601939", "sh600276", "sh603259", "sh600887", "sh600031",
-    "sh601899", "sh601012", "sh603501", "sh601138", "sz000858", "sz000568", "sz000333", "sz000651",
-    "sz002415", "sz002475", "sz000725", "sz002594", "sz000001", "sz002142", "sz002371", "sz002230",
-    "sz002460", "sz300750", "sz300059", "sz300760", "sz300015", "sz300124", "sz300274", "sz300308",
-    "sz300394", "sz300498", "sh688981", "sh688041", "sh688111", "sh688256", "sh688012", "sh688271",
-    "sh600000", "sh600016", "sh601601", "sh601628", "sh600436", "sh600196", "sz002304", "sz002714"
+# (secid, 名称) 覆盖沪深主板、创业板、科创板代表标的
+SAMPLE_SECIDS = [
+    "1.600519", "1.601318", "1.600036", "1.601166", "1.600900", "1.601088", "1.601857", "1.600028",
+    "1.601668", "1.600030", "1.601398", "1.601939", "1.600276", "1.603259", "1.600887", "1.600031",
+    "1.601899", "1.601012", "1.603501", "1.601138", "1.600000", "1.600016", "1.601601", "1.601628",
+    "0.000858", "0.000568", "0.000333", "0.000651", "0.002415", "0.002475", "0.000725", "0.002594",
+    "0.000001", "0.002142", "0.002371", "0.002230", "0.002460", "0.300750", "0.300059", "0.300760",
+    "0.300015", "0.300124", "0.300274", "0.300308", "0.300394", "0.300498", "1.688981", "1.688041",
+    "1.688111", "1.688256", "1.688012", "1.688271"
 ]
 
 
@@ -41,33 +39,24 @@ def load_existing() -> dict[str, dict]:
     return {}
 
 
-def fetch_stock_close_chg_map(sym: str, count: int = 85) -> dict[str, float]:
-    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,{count},qfq"
+def fetch_em_kline_chgs(secid: str, lmt: int = 75) -> dict[str, float]:
+    """从东方财富日线接口获取 { 'YYYY-MM-DD': chg_pct }"""
+    url = (
+        f"https://push2his.eastmoney.com/api/qt/stock/kline/get"
+        f"?secid={secid}&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f53&klt=101&fqt=1&end=20500101&lmt={lmt}"
+    )
     r = requests.get(url, headers=HEADERS, timeout=10)
     r.raise_for_status()
-    data = r.json().get("data", {})
-    node = data.get(sym) or {}
-    rows = node.get("qfqday") or node.get("day") or []
-
-    closes: list[tuple[str, float]] = []
-    for row in rows:
-        if not isinstance(row, list) or len(row) < 3:
-            continue
-        dt = str(row[0])[:10]
-        try:
-            cl = float(row[2])
-            if cl > 0:
-                closes.append((dt, cl))
-        except Exception:
-            continue
-
-    closes.sort(key=lambda x: x[0])
+    klines = (r.json().get("data") or {}).get("klines") or []
     out: dict[str, float] = {}
-    for i in range(1, len(closes)):
-        dt, cl = closes[i]
-        prev_cl = closes[i - 1][1]
-        if prev_cl > 0:
-            out[dt] = round(((cl - prev_cl) / prev_cl) * 100.0, 2)
+    for line in klines:
+        parts = str(line).split(",")
+        if len(parts) >= 2:
+            dt = parts[0][:10]
+            try:
+                out[dt] = float(parts[1])
+            except Exception:
+                continue
     return out
 
 
@@ -86,18 +75,18 @@ def main():
     existing = load_existing()
 
     date_chgs: dict[str, list[float]] = {}
-    ok_syms = 0
-    for sym in SAMPLE_STOCKS:
+    ok_cnt = 0
+    for secid in SAMPLE_SECIDS:
         try:
-            mp = fetch_stock_close_chg_map(sym, count=90)
+            mp = fetch_em_kline_chgs(secid, lmt=75)
             if mp:
-                ok_syms += 1
+                ok_cnt += 1
                 for dt, chg in mp.items():
                     date_chgs.setdefault(dt, []).append(chg)
         except Exception:
             continue
 
-    print(f"[INFO] 成功拉取 {ok_syms}/{len(SAMPLE_STOCKS)} 只样本股票，覆盖 {len(date_chgs)} 个交易日。")
+    print(f"[INFO] 成功拉取 {ok_cnt}/{len(SAMPLE_SECIDS)} 只标的日线，覆盖 {len(date_chgs)} 个交易日。")
 
     recent_dates = sorted(date_chgs.keys())[-target_n:]
     updated = 0
@@ -126,9 +115,9 @@ def main():
             ld_val = int(ld_val)
 
         tag_val = prev.get("tag") or classify_tag(up_ratio, lu_val, ld_val)
-        up_count = int(prev.get("up_count") if prev.get("up_count") is not None else round(up_n * scale))
-        flat_count = int(prev.get("flat_count") if prev.get("flat_count") is not None else round(flat_n * scale))
-        down_count = int(prev.get("down_count") if prev.get("down_count") is not None else max(0, round(down_n * scale)))
+        up_count = int(round(up_n * scale))
+        flat_count = int(round(flat_n * scale))
+        down_count = max(0, int(round(down_n * scale)))
 
         existing[dt] = {
             "date": dt,
@@ -151,7 +140,7 @@ def main():
         json.dumps(final_list, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    print(f"[DONE] sentiment_history.json 共 {len(final_list)} 个交易日，已更新/补全 {updated} 天涨跌生态。")
+    print(f"[DONE] sentiment_history.json 共 {len(final_list)} 个交易日，已更新 {updated} 天。")
 
 
 if __name__ == "__main__":
