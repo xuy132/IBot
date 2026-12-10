@@ -308,16 +308,15 @@
     "up_ratio_pct": 100.0
   },
   {
-    "date": "2026-12-09",
-    "mmdd": "12-09",
-    "tag": "分歧",
-    "lu": 49,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
+  "date": "2026-12-09",
+  "mmdd": "12-09",
+  "tag": "分歧",
+  "lu": 53,
+  "ld": 7,
+  "up_count": 1024,
+  "down_count": 4463,
+  "flat_count": 0
+},
   {
     "date": "2026-12-10",
     "mmdd": "12-10",
