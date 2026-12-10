@@ -15,6 +15,8 @@ import requests
 BJ_TZ = timezone(timedelta(hours=8))
 
 DATA_DIR = "stock"
+HISTORY_DIR = os.path.join(DATA_DIR, "history")
+HISTORY_INDEX_FILE = os.path.join(HISTORY_DIR, "index.json")
 TODAY_FILE = os.path.join(DATA_DIR, "today.json")
 REVIEW_FILE = os.path.join(DATA_DIR, "review.json")
 STATS_FILE = os.path.join(DATA_DIR, "stats.json")
@@ -77,8 +79,8 @@ def log(msg: str):
     print(f"[{now_bj().strftime('%Y-%m-%d %H:%M:%S')}] {msg}", flush=True)
 
 
-def ensure_dir():
-    os.makedirs(DATA_DIR, exist_ok=True)
+def ensure_dir(path: str = DATA_DIR):
+    os.makedirs(path, exist_ok=True)
 
 
 def load_json(path: str, default):
@@ -93,9 +95,27 @@ def load_json(path: str, default):
 
 
 def save_json(path: str, data):
-    ensure_dir()
+    parent = os.path.dirname(path) or DATA_DIR
+    ensure_dir(parent)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+def archive_review_history(rev_date: str, review_payload: dict):
+    """按日期归档收盘复盘快照 stock/history/review_YYYY-MM-DD.json 并更新索引"""
+    ensure_dir(HISTORY_DIR)
+    hist_path = os.path.join(HISTORY_DIR, f"review_{rev_date}.json")
+    save_json(hist_path, review_payload)
+
+    dates = set()
+    idx_data = load_json(HISTORY_INDEX_FILE, {"dates": []})
+    for d in (idx_data.get("dates", []) if isinstance(idx_data, dict) else idx_data):
+        if d:
+            dates.add(str(d)[:10])
+    dates.add(rev_date)
+    sorted_dates = sorted(dates, reverse=True)[:90]
+    save_json(HISTORY_INDEX_FILE, {"updated_at": now_bj().strftime("%Y-%m-%d %H:%M:%S"), "dates": sorted_dates})
+    log(f"已归档历史复盘至 {hist_path}")
 
 
 def to_prefixed(code: str) -> str:
@@ -197,7 +217,6 @@ def compute_market_regime(quotes: dict, strat_stats: dict) -> dict:
     total = max(1, len(valid))
     up_ratio = round(up / total * 100, 1)
 
-    # 缩放至全市场约 5300 只参考口径
     scale = 5300.0 / total if total < 1000 else 1.0
     sent = {
         "up_count": int(round(up * scale)),
@@ -244,7 +263,7 @@ def score_stock_multi_strategy(q: dict, klines: list, weights: dict, strat_bias:
     """
     price = q["price"]
     if price <= 0 or q["chg_pct"] >= 9.6 or q["chg_pct"] <= -9.5:
-        return None  # 过滤一字涨跌停不可成交标的
+        return None
 
     chg = q["chg_pct"]
     amt = q["amount_yi"]
@@ -256,7 +275,6 @@ def score_stock_multi_strategy(q: dict, klines: list, weights: dict, strat_bias:
     high_p = q["high"] or price
     low_p = q["low"] or price
 
-    # 1. 7 维底层因子（每项 0~10 分）
     f_chg_zone = 8.5 if 0.5 <= chg <= 4.5 else (7.0 if -1.5 <= chg < 0.5 else (6.2 if 4.5 < chg <= 7.5 else 4.0))
     f_amount = min(9.5, 4.5 + math.log1p(max(0.0, amt)) * 1.4)
     f_valuation = 8.5 if (0 < pe <= 22 and 0 < pb <= 3.0) else (6.8 if 0 < pe <= 40 else 5.2)
@@ -293,12 +311,10 @@ def score_stock_multi_strategy(q: dict, klines: list, weights: dict, strat_bias:
         "vol_price": round(f_vol_price, 2),
     }
 
-    # 加权基础分（映射到 55~92 区间）
     w_sum = sum(weights.get(k, 1.0) for k in DEFAULT_WEIGHTS)
     weighted_raw = sum(factor_scores[k] * weights.get(k, 1.0) for k in DEFAULT_WEIGHTS) / max(1e-6, w_sum)
     base_score = round(weighted_raw * 9.6, 2)
 
-    # 2. 六大独立子策略打分（叠加历史绩效偏置 strat_bias）
     s_scores = {
         "顺势承接": round((f_chg_zone * 0.30 + f_intraday_hold * 0.32 + f_overnight_gap * 0.20 + f_ma_trend * 0.18) * 9.6 + strat_bias.get("顺势承接", 0.0), 2),
         "均衡多因子": round(base_score + strat_bias.get("均衡多因子", 0.0), 2),
@@ -308,7 +324,6 @@ def score_stock_multi_strategy(q: dict, klines: list, weights: dict, strat_bias:
         "稳健价值": round((f_valuation * 0.45 + f_ma_trend * 0.25 + f_amount * 0.30) * 9.6 + (2.5 if (high20 - low20) / max(0.01, low20) <= 0.14 else 0.0) + strat_bias.get("稳健价值", 0.0), 2),
     }
 
-    # 触发的策略集合（得分 >= 69.5 视为命中该策略）
     matched_strategies = [k for k, v in sorted(s_scores.items(), key=lambda x: x[1], reverse=True) if v >= 69.5]
     if not matched_strategies:
         top_s = max(s_scores.items(), key=lambda x: x[1])[0]
@@ -317,7 +332,6 @@ def score_stock_multi_strategy(q: dict, klines: list, weights: dict, strat_bias:
     primary_strategy = matched_strategies[0]
     best_score = max(base_score, s_scores[primary_strategy])
 
-    # 3. 计算失效价（止损底线：参考 MA10 / 前低与 -3.8% 风控线取较高安全位，避免深套）
     support_ref = min(low_p, ma10) if ma10 > 0 else low_p
     hard_stop = round(price * 0.962, 2)
     stop_price = round(max(hard_stop, min(price * 0.982, support_ref * 0.992)), 2)
@@ -354,10 +368,6 @@ def score_stock_multi_strategy(q: dict, klines: list, weights: dict, strat_bias:
 
 
 def optional_ai_rerank(candidates: list, regime: dict) -> tuple[list, str]:
-    """
-    可选 AI 协同排雷与重排：
-    有密钥且接口正常时自动标注 AI 协同票与排雷点评；无密钥或超时则平滑降级为纯量化。
-    """
     if not LLM_API_KEY or not candidates:
         return candidates, "纯6策略量化模式（未配置外部AI密钥或已自动降级）"
 
@@ -423,7 +433,6 @@ def optional_ai_rerank(candidates: list, regime: dict) -> tuple[list, str]:
 
 
 def compute_strategy_bias(strat_stats: dict) -> dict:
-    """根据各策略历史累计收益，自动给强势策略正向偏置、弱势策略微幅降权"""
     bias = {}
     items = strat_stats.get("strategies", {})
     for s in STRATEGIES:
@@ -431,6 +440,39 @@ def compute_strategy_bias(strat_stats: dict) -> dict:
         cum = float(rec.get("cum_ret_pct", 0.0))
         bias[s] = max(-2.5, min(2.5, round(cum * 0.25, 2)))
     return bias
+
+
+def build_t_window_tag(pos: dict) -> dict | None:
+    """
+    生成 T+5 / T+10 标签（正收益红、亏损绿、卖出灰、超过10个交易日返回 None 不显示）
+    """
+    td = int(pos.get("trading_days", 0))
+    if td <= 0 or td > 10:
+        return None
+    window = "T+5" if td <= 5 else "T+10"
+    ret_pct = round(float(pos.get("cum_ret_pct", 0.0)), 2)
+    status = pos.get("status", "hold")
+
+    if status in ("sold", "expired") or td == 10:
+        reason = pos.get("exit_reason") or ("满10日到期结清" if td == 10 else "触发卖出")
+        return {
+            "window": window,
+            "days": td,
+            "ret_pct": ret_pct,
+            "color": "gray",
+            "action": "已卖出",
+            "label": f"{window}(第{td}日) {ret_pct:+.2f}% · {reason}",
+        }
+
+    color = "red" if ret_pct >= 0 else "green"
+    return {
+        "window": window,
+        "days": td,
+        "ret_pct": ret_pct,
+        "color": color,
+        "action": "继续持有",
+        "label": f"{window}(第{td}日) {ret_pct:+.2f}% · 继续持有",
+    }
 
 
 def run_premarket():
@@ -460,7 +502,6 @@ def run_premarket():
     target_cnt = regime["target_count"]
     selected = candidates[:target_cnt]
 
-    # 映射当前活跃 T+5 / T+10 标签（超过 10 个交易日自动不显示）
     active_tags_map = {}
     for pos in tracker.get("positions", []):
         td = int(pos.get("trading_days", 0))
@@ -513,39 +554,6 @@ def run_premarket():
     log(f"盘前选股完成：共 {len(items)} 只入选，写入 {TODAY_FILE}")
 
 
-def build_t_window_tag(pos: dict) -> dict | None:
-    """
-    生成 T+5 / T+10 标签（正收益红、亏损绿、卖出灰、超过10个交易日返回 None 不显示）
-    """
-    td = int(pos.get("trading_days", 0))
-    if td <= 0 or td > 10:
-        return None
-    window = "T+5" if td <= 5 else "T+10"
-    ret_pct = round(float(pos.get("cum_ret_pct", 0.0)), 2)
-    status = pos.get("status", "hold")  # hold / sold / expired
-
-    if status in ("sold", "expired") or td == 10:
-        reason = pos.get("exit_reason") or ("满10日到期结清" if td == 10 else "触发卖出")
-        return {
-            "window": window,
-            "days": td,
-            "ret_pct": ret_pct,
-            "color": "gray",
-            "action": "已卖出",
-            "label": f"{window}(第{td}日) {ret_pct:+.2f}% · {reason}",
-        }
-
-    color = "red" if ret_pct >= 0 else "green"
-    return {
-        "window": window,
-        "days": td,
-        "ret_pct": ret_pct,
-        "color": color,
-        "action": "继续持有",
-        "label": f"{window}(第{td}日) {ret_pct:+.2f}% · 继续持有",
-    }
-
-
 def run_review():
     log("开始执行收盘复盘验证、持有/卖出判决、T+5/T+10 跟踪更新与分策略收益结算...")
     today_data = load_json(TODAY_FILE, {})
@@ -558,7 +566,6 @@ def run_review():
     pred_date = today_data.get("date", rev_date)
     pred_items = today_data.get("items", [])
 
-    # 收集今日推荐池 + 历史未满10日追踪池的所有代码
     track_codes = {p["code"] for p in tracker.get("positions", []) if int(p.get("trading_days", 0)) < 10 and p.get("status") == "hold"}
     all_codes = list({it["code"] for it in pred_items} | track_codes)
     quotes = fetch_tencent_quotes(all_codes)
@@ -567,7 +574,6 @@ def run_review():
     day_rets = []
     hit_cnt = 0
 
-    # 1. 今日早盘选股盘后印证（给出：继续持有 / 逢高减仓 / 触发卖出 + 失效价对照）
     for it in pred_items:
         code = it["code"]
         q = quotes.get(code)
@@ -592,7 +598,6 @@ def run_review():
             status_code = "sold"
         else:
             action = "继续持有"
-            # 若浮盈超过 4%，将失效价上移至成本保本线
             new_stop = round(max(stop_p, buy_p * 1.002), 2) if chg_pct >= 4.0 else stop_p
             advice = f"收于失效价 {new_stop:.2f} 上方，继续持有观察（跌破 {new_stop:.2f} 卖出）"
             status_code = "hold"
@@ -614,7 +619,6 @@ def run_review():
             "actual": f"{action} · {'命中上涨' if is_hit else '未涨'}",
         })
 
-        # 加入/刷新跨日 T+5 / T+10 跟踪池
         existing = next((p for p in tracker["positions"] if p["code"] == code and p.get("entry_date") == pred_date), None)
         if not existing:
             tracker["positions"].append({
@@ -633,7 +637,6 @@ def run_review():
                 "ai_tag": bool(it.get("ai_tag")),
             })
 
-    # 2. 更新历史未到期（第 2~10 个交易日）的 T+5 / T+10 持仓状态
     active_t_rows = []
     for pos in tracker.get("positions", []):
         if pos.get("entry_date") == pred_date:
@@ -644,7 +647,6 @@ def run_review():
 
         td = int(pos.get("trading_days", 1))
         if td >= 10:
-            # 超过 10 个交易日：不再在界面展示活跃标签
             continue
 
         if pos.get("status") == "hold":
@@ -666,7 +668,6 @@ def run_review():
                 pos["status"] = "sold"
                 pos["exit_reason"] = f"跌破失效价{stop_p:.2f}卖出"
             elif td >= 10:
-                # 满 10 个交易日仍震荡未止损：按时间止损到期强制结清，置灰不再无限期挂单
                 pos["status"] = "expired"
                 pos["exit_reason"] = "满10日到期结清"
 
@@ -674,11 +675,9 @@ def run_review():
         if tag:
             active_t_rows.append({**pos, "t_tag": tag})
 
-    # 清理超过 15 个交易日的陈旧记录防止文件膨胀
     tracker["positions"] = [p for p in tracker["positions"] if int(p.get("trading_days", 0)) <= 15]
     save_json(TRACKER_FILE, tracker)
 
-    # 3. 更新分策略累计收益账本（用于分策略累计收益走势对比与次日反哺）
     strat_map = strat_stats.setdefault("strategies", {})
     for s in STRATEGIES:
         strat_map.setdefault(s, {"trades": 0, "wins": 0, "cum_ret_pct": 0.0, "series": []})
@@ -709,7 +708,6 @@ def run_review():
 
     save_json(STRAT_STATS_FILE, strat_stats)
 
-    # 4. 因子权重自适应微调 + 组合净值更新
     avg_day_ret = round(sum(day_rets) / len(day_rets), 2) if day_rets else 0.0
     winrate = round(hit_cnt / len(review_items) * 100, 1) if review_items else 0.0
 
@@ -744,7 +742,6 @@ def run_review():
     stats["max_drawdown_pct"] = round(max_dd, 2)
     save_json(STATS_FILE, stats)
 
-    # 根据当日胜负微调因子权重（保持在 0.75 ~ 1.35 安全区间）
     evolve_notes = []
     if avg_day_ret >= 0.5:
         old_v = weights["intraday_hold"]
@@ -770,13 +767,13 @@ def run_review():
         "t_window_tracker": active_t_rows,
     }
     save_json(REVIEW_FILE, review_payload)
+    archive_review_history(rev_date, review_payload)
     log(f"收盘复盘完成：均幅 {avg_day_ret:+.2f}%，胜率 {winrate:.1f}%，活跃 T+5/T+10 跟踪 {len(active_t_rows)} 条")
 
 
 if __name__ == "__main__":
     mode = (os.getenv("RUN_MODE") or "").strip().lower()
     if not mode:
-        # 北京时间 14:50 之后自动走盘后复盘，否则走盘前选股
         h = now_bj().hour
         mode = "review" if h >= 14 else "premarket"
     if mode == "review":
