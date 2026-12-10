@@ -1,8 +1,8 @@
 {
-  "updated_at": "2026-12-10 19:51:59",
+  "updated_at": "2026-12-10 21:51:50",
   "strategies": {
     "顺势承接": {
-      "trades": 72,
+      "trades": 75,
       "wins": 67,
       "cum_ret_pct": 37.24,
       "series": [
@@ -94,7 +94,7 @@
       ]
     },
     "均衡多因子": {
-      "trades": 25,
+      "trades": 28,
       "wins": 11,
       "cum_ret_pct": 3.65,
       "series": [
@@ -186,7 +186,7 @@
       ]
     },
     "资金热度": {
-      "trades": 59,
+      "trades": 60,
       "wins": 52,
       "cum_ret_pct": 39.37,
       "series": [
@@ -278,7 +278,7 @@
       ]
     },
     "放量突破": {
-      "trades": 62,
+      "trades": 63,
       "wins": 60,
       "cum_ret_pct": 47.69,
       "series": [
@@ -370,7 +370,7 @@
       ]
     },
     "缩量回踩": {
-      "trades": 70,
+      "trades": 74,
       "wins": 47,
       "cum_ret_pct": 23.31,
       "series": [
@@ -462,7 +462,7 @@
       ]
     },
     "稳健价值": {
-      "trades": 54,
+      "trades": 57,
       "wins": 30,
       "cum_ret_pct": 8.15,
       "series": [

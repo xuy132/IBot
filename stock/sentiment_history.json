@@ -1,203 +1,5 @@
 [
   {
-    "date": "2026-10-30",
-    "mmdd": "10-30",
-    "tag": "分歧",
-    "lu": 23,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-02",
-    "mmdd": "11-02",
-    "tag": "分歧",
-    "lu": 134,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-03",
-    "mmdd": "11-03",
-    "tag": "冰点",
-    "lu": 34,
-    "ld": 221,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-04",
-    "mmdd": "11-04",
-    "tag": "分歧",
-    "lu": 576,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-05",
-    "mmdd": "11-05",
-    "tag": "分歧",
-    "lu": 34,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-06",
-    "mmdd": "11-06",
-    "tag": "启动",
-    "lu": 36,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-09",
-    "mmdd": "11-09",
-    "tag": "分歧",
-    "lu": 20,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-10",
-    "mmdd": "11-10",
-    "tag": "分歧",
-    "lu": 16,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-11",
-    "mmdd": "11-11",
-    "tag": "分歧",
-    "lu": 235,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-12",
-    "mmdd": "11-12",
-    "tag": "分歧",
-    "lu": 23,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-13",
-    "mmdd": "11-13",
-    "tag": "冰点",
-    "lu": 26,
-    "ld": 221,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-16",
-    "mmdd": "11-16",
-    "tag": "冰点",
-    "lu": 29,
-    "ld": 110,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-17",
-    "mmdd": "11-17",
-    "tag": "分歧",
-    "lu": 30,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-18",
-    "mmdd": "11-18",
-    "tag": "分歧",
-    "lu": 23,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-19",
-    "mmdd": "11-19",
-    "tag": "分歧",
-    "lu": 29,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-20",
-    "mmdd": "11-20",
-    "tag": "分歧",
-    "lu": 27,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-23",
-    "mmdd": "11-23",
-    "tag": "分歧",
-    "lu": 134,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
-    "date": "2026-11-24",
-    "mmdd": "11-24",
-    "tag": "冰点",
-    "lu": 19,
-    "ld": 110,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
-  },
-  {
     "date": "2026-11-25",
     "mmdd": "11-25",
     "tag": "分歧",
@@ -308,24 +110,60 @@
     "up_ratio_pct": 100.0
   },
   {
-  "date": "2026-12-09",
-  "mmdd": "12-09",
-  "tag": "分歧",
-  "lu": 53,
-  "ld": 7,
-  "up_count": 1024,
-  "down_count": 4463,
-  "flat_count": 0
-},
+    "date": "2026-12-09",
+    "mmdd": "12-09",
+    "tag": "分歧",
+    "lu": 53,
+    "ld": 7,
+    "up_count": 1024,
+    "down_count": 4463,
+    "flat_count": 0
+  },
   {
     "date": "2026-12-10",
     "mmdd": "12-10",
     "tag": "分歧",
-    "lu": 55,
-    "ld": 0,
-    "up_count": 5300,
-    "flat_count": 0,
-    "down_count": 0,
-    "up_ratio_pct": 100.0
+    "lu": 61,
+    "ld": 1,
+    "up_count": 4670,
+    "down_count": 786,
+    "flat_count": 126,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 14,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 46,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 726,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 126,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 3853,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 696,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 121,
+        "color": "#f43f5e"
+      }
+    ]
   }
 ]

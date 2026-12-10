@@ -1,82 +1,177 @@
 {
   "date": "2026-12-10",
-  "updated_at": "2026-12-10 19:51:59",
+  "updated_at": "2026-12-10 21:51:50",
   "winrate_pct": 0.0,
   "pool_avg_pct": 0.0,
   "evolve_summary": "自适应进化完成：各因子表现均衡，权重维持稳态",
+  "breadth": {
+    "sampled_at": "2026-12-10 21:53:57",
+    "source": "全市场A股(5582只)",
+    "total": 5582,
+    "up_count": 4670,
+    "down_count": 786,
+    "flat_count": 126,
+    "up_ratio_pct": 83.7,
+    "limit_up": 62,
+    "limit_down": 6,
+    "median_chg": 1.28,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 14,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 46,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 726,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 126,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 3853,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 696,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 121,
+        "color": "#f43f5e"
+      }
+    ]
+  },
   "micro_sentiment": {
     "date": "2026-12-10",
     "regime_tag": "分歧",
-    "non_st_lu": 55,
-    "non_st_ld": 0,
-    "one_word_up": 0,
+    "non_st_lu": 61,
+    "non_st_ld": 1,
+    "one_word_up": 1,
     "one_word_dn": 0,
-    "seal_rate_pct": 68.8,
-    "total_amount_yi": 8649,
-    "zb_count": 25,
-    "max_board": 4,
+    "seal_rate_pct": 66.3,
+    "total_amount_yi": 16776,
+    "zb_count": 31,
+    "max_board": 1,
     "zr_sample": 0,
     "zr_avg_pct": 0.0,
     "zr_red_rate": 0.0,
     "zr_open_avg_pct": 0.0,
     "promoted_cnt": 0,
     "promote_rate": 0.0,
-    "ladder": [
-      {
-        "board": 4,
-        "count": 2
-      },
-      {
-        "board": 3,
-        "count": 4
-      },
-      {
-        "board": 2,
-        "count": 7
-      }
-    ],
+    "ladder": [],
     "recent_days": [
       {
         "date": "2026-12-03",
         "mmdd": "12-03",
         "tag": "分歧",
         "lu": 75,
-        "ld": 0
+        "ld": 0,
+        "up_count": 5300,
+        "flat_count": 0,
+        "down_count": 0,
+        "up_ratio_pct": 100.0
       },
       {
         "date": "2026-12-04",
         "mmdd": "12-04",
         "tag": "冰点",
         "lu": 32,
-        "ld": 0
+        "ld": 0,
+        "up_count": 5300,
+        "flat_count": 0,
+        "down_count": 0,
+        "up_ratio_pct": 100.0
       },
       {
         "date": "2026-12-07",
         "mmdd": "12-07",
         "tag": "分歧",
         "lu": 47,
-        "ld": 0
+        "ld": 0,
+        "up_count": 5300,
+        "flat_count": 0,
+        "down_count": 0,
+        "up_ratio_pct": 100.0
       },
       {
         "date": "2026-12-08",
         "mmdd": "12-08",
         "tag": "主升",
         "lu": 98,
-        "ld": 0
+        "ld": 0,
+        "up_count": 5300,
+        "flat_count": 0,
+        "down_count": 0,
+        "up_ratio_pct": 100.0
       },
       {
         "date": "2026-12-09",
         "mmdd": "12-09",
         "tag": "分歧",
-        "lu": 49,
-        "ld": 0
+        "lu": 53,
+        "ld": 7,
+        "up_count": 1024,
+        "down_count": 4463,
+        "flat_count": 0
       },
       {
         "date": "2026-12-10",
         "mmdd": "12-10",
         "tag": "分歧",
-        "lu": 55,
-        "ld": 0
+        "lu": 61,
+        "ld": 1,
+        "up_count": 4670,
+        "down_count": 786,
+        "flat_count": 126,
+        "buckets": [
+          {
+            "label": "≤-7%",
+            "count": 14,
+            "color": "#10b981"
+          },
+          {
+            "label": "-7~-3%",
+            "count": 46,
+            "color": "#10b981"
+          },
+          {
+            "label": "-3~0%",
+            "count": 726,
+            "color": "#10b981"
+          },
+          {
+            "label": "平",
+            "count": 126,
+            "color": "#64748b"
+          },
+          {
+            "label": "0~3%",
+            "count": 3853,
+            "color": "#f43f5e"
+          },
+          {
+            "label": "3~7%",
+            "count": 696,
+            "color": "#f43f5e"
+          },
+          {
+            "label": "≥7%",
+            "count": 121,
+            "color": "#f43f5e"
+          }
+        ]
       }
     ]
   },

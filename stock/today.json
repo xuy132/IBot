@@ -1,22 +1,24 @@
 {
   "date": "2026-12-10",
-  "snapshot_at": "2026-12-10 15:34:49",
+  "snapshot_at": "2026-12-10 21:51:50",
   "model": "6+1多策略协同量化 (AI接口暂不可用，已平滑降级为纯6策略量化输出)",
   "market_regime": {
-    "mode": "neutral",
-    "label": "🟡 常态均衡模式 · 样本上涨 52.4%",
-    "target_count": 5,
-    "max_position": "1.5%",
-    "summary": "市场结构性轮动，聚焦多策略共振与尾盘承接稳健标的，跌破失效价果断止损。",
-    "snapshot_at": "2026-12-10 15:34:14",
+    "label": "🔴 冰点防守模式 · 全市场上涨 83.7%",
+    "mode": "defensive",
+    "target_count": 3,
+    "max_position": "1.0%",
+    "above_ma20": false,
+    "summary": "大盘趋势或涨跌生态偏弱，控制单票仓位与追高冲动，严守止损纪律。",
+    "note": "大盘趋势或涨跌生态偏弱，控制单票仓位与追高冲动，严守止损纪律。",
     "sentiment": {
-      "up_count": 2776,
-      "down_count": 2398,
+      "up_count": 4670,
+      "down_count": 786,
       "flat_count": 126,
-      "limit_up": 0,
-      "limit_down": 0,
-      "median_chg": 0.06
-    }
+      "limit_up": 62,
+      "limit_down": 6,
+      "median_chg": 1.28
+    },
+    "snapshot_at": "2026-12-10 21:51:50"
   },
   "weights": {
     "chg_zone": 1.0,
@@ -260,76 +262,194 @@
   "micro_sentiment": {
     "date": "2026-12-10",
     "regime_tag": "分歧",
-    "non_st_lu": 55,
-    "non_st_ld": 0,
-    "one_word_up": 0,
+    "non_st_lu": 61,
+    "non_st_ld": 1,
+    "one_word_up": 1,
     "one_word_dn": 0,
-    "seal_rate_pct": 68.8,
-    "total_amount_yi": 8649,
-    "zb_count": 25,
-    "max_board": 4,
+    "seal_rate_pct": 66.3,
+    "total_amount_yi": 16776,
+    "zb_count": 31,
+    "max_board": 1,
     "zr_sample": 0,
     "zr_avg_pct": 0.0,
     "zr_red_rate": 0.0,
     "zr_open_avg_pct": 0.0,
     "promoted_cnt": 0,
     "promote_rate": 0.0,
-    "ladder": [
-      {
-        "board": 4,
-        "count": 2
-      },
-      {
-        "board": 3,
-        "count": 4
-      },
-      {
-        "board": 2,
-        "count": 7
-      }
-    ],
+    "ladder": [],
     "recent_days": [
       {
         "date": "2026-12-03",
         "mmdd": "12-03",
         "tag": "分歧",
         "lu": 75,
-        "ld": 0
+        "ld": 0,
+        "up_count": 5300,
+        "flat_count": 0,
+        "down_count": 0,
+        "up_ratio_pct": 100.0
       },
       {
         "date": "2026-12-04",
         "mmdd": "12-04",
         "tag": "冰点",
         "lu": 32,
-        "ld": 0
+        "ld": 0,
+        "up_count": 5300,
+        "flat_count": 0,
+        "down_count": 0,
+        "up_ratio_pct": 100.0
       },
       {
         "date": "2026-12-07",
         "mmdd": "12-07",
         "tag": "分歧",
         "lu": 47,
-        "ld": 0
+        "ld": 0,
+        "up_count": 5300,
+        "flat_count": 0,
+        "down_count": 0,
+        "up_ratio_pct": 100.0
       },
       {
         "date": "2026-12-08",
         "mmdd": "12-08",
         "tag": "主升",
         "lu": 98,
-        "ld": 0
+        "ld": 0,
+        "up_count": 5300,
+        "flat_count": 0,
+        "down_count": 0,
+        "up_ratio_pct": 100.0
       },
       {
         "date": "2026-12-09",
         "mmdd": "12-09",
         "tag": "分歧",
-        "lu": 49,
-        "ld": 0
+        "lu": 53,
+        "ld": 7,
+        "up_count": 1024,
+        "down_count": 4463,
+        "flat_count": 0
       },
       {
         "date": "2026-12-10",
         "mmdd": "12-10",
         "tag": "分歧",
-        "lu": 55,
-        "ld": 0
+        "lu": 61,
+        "ld": 1,
+        "up_count": 4670,
+        "down_count": 786,
+        "flat_count": 126,
+        "buckets": [
+          {
+            "label": "≤-7%",
+            "count": 14,
+            "color": "#10b981"
+          },
+          {
+            "label": "-7~-3%",
+            "count": 46,
+            "color": "#10b981"
+          },
+          {
+            "label": "-3~0%",
+            "count": 726,
+            "color": "#10b981"
+          },
+          {
+            "label": "平",
+            "count": 126,
+            "color": "#64748b"
+          },
+          {
+            "label": "0~3%",
+            "count": 3853,
+            "color": "#f43f5e"
+          },
+          {
+            "label": "3~7%",
+            "count": 696,
+            "color": "#f43f5e"
+          },
+          {
+            "label": "≥7%",
+            "count": 121,
+            "color": "#f43f5e"
+          }
+        ]
+      }
+    ]
+  },
+  "indices": {
+    "sh000001": {
+      "code": "000001",
+      "name": "上证指数",
+      "price": 12.09,
+      "chg_pct": 0.08,
+      "amount_yi": 13.58
+    },
+    "sz399001": {
+      "code": "399001",
+      "name": "深证成指",
+      "price": 10795.1,
+      "chg_pct": 1.2,
+      "amount_yi": 8634.95
+    },
+    "sh000852": {
+      "code": "000852",
+      "name": "中证1000",
+      "price": 4.68,
+      "chg_pct": 0.86,
+      "amount_yi": 0.25
+    }
+  },
+  "breadth": {
+    "sampled_at": "2026-12-10 21:53:57",
+    "source": "全市场A股(5582只)",
+    "total": 5582,
+    "up_count": 4670,
+    "down_count": 786,
+    "flat_count": 126,
+    "up_ratio_pct": 83.7,
+    "limit_up": 62,
+    "limit_down": 6,
+    "median_chg": 1.28,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 14,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 46,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 726,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 126,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 3853,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 696,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 121,
+        "color": "#f43f5e"
       }
     ]
   }
