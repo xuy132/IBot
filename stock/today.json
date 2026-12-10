@@ -1,0 +1,225 @@
+{
+  "date": "2026-12-10",
+  "snapshot_at": "2026-12-10 14:57:24",
+  "model": "6+1多策略协同量化 (AI接口暂不可用，已平滑降级为纯6策略量化输出)",
+  "market_regime": {
+    "mode": "neutral",
+    "label": "🟡 常态均衡模式 · 样本上涨 57.1%",
+    "target_count": 5,
+    "max_position": "1.5%",
+    "summary": "市场结构性轮动，聚焦多策略共振与尾盘承接稳健标的，跌破失效价果断止损。",
+    "snapshot_at": "2026-12-10 14:56:46",
+    "sentiment": {
+      "up_count": 3029,
+      "down_count": 2145,
+      "flat_count": 126,
+      "limit_up": 0,
+      "limit_down": 0,
+      "median_chg": 0.18
+    }
+  },
+  "weights": {
+    "chg_zone": 1.0,
+    "amount": 1.0,
+    "valuation": 1.0,
+    "ma_trend": 1.0,
+    "overnight_gap": 1.0,
+    "intraday_hold": 1.0,
+    "vol_price": 1.0
+  },
+  "items": [
+    {
+      "rank": 1,
+      "code": "600036",
+      "name": "招商银行",
+      "source": "稳健价值 · 缩量回踩",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "strategy_scores": {
+        "顺势承接": 73.08,
+        "均衡多因子": 74.8,
+        "资金热度": 73.05,
+        "放量突破": 66.07,
+        "缩量回踩": 80.79,
+        "稳健价值": 87.22
+      },
+      "ai_tag": false,
+      "price": 42.52,
+      "stop_price": 41.75,
+      "q_score": 87.22,
+      "position": "1.5%",
+      "confidence": "高",
+      "factor_scores": {
+        "chg_zone": 7.0,
+        "amount": 9.5,
+        "valuation": 8.5,
+        "ma_trend": 8.6,
+        "overnight_gap": 8.4,
+        "intraday_hold": 7.14,
+        "vol_price": 5.4
+      },
+      "t_tag": null,
+      "analysis": "【策略共振】稳健价值 + 缩量回踩 + 均衡多因子（主：稳健价值） · 【止损失效价】41.75（跌破不再持有） · 【量化特征】前日回踩-0.1% / 成交35.5亿 / 失效止损位41.75"
+    },
+    {
+      "rank": 2,
+      "code": "601318",
+      "name": "中国平安",
+      "source": "稳健价值 · 缩量回踩",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "strategy_scores": {
+        "顺势承接": 70.35,
+        "均衡多因子": 73.06,
+        "资金热度": 69.13,
+        "放量突破": 63.5,
+        "缩量回踩": 75.05,
+        "稳健价值": 86.13
+      },
+      "ai_tag": false,
+      "price": 55.16,
+      "stop_price": 54.17,
+      "q_score": 86.13,
+      "position": "1.5%",
+      "confidence": "高",
+      "factor_scores": {
+        "chg_zone": 7.0,
+        "amount": 9.12,
+        "valuation": 8.5,
+        "ma_trend": 8.6,
+        "overnight_gap": 8.4,
+        "intraday_hold": 6.25,
+        "vol_price": 5.4
+      },
+      "t_tag": null,
+      "analysis": "【策略共振】稳健价值 + 缩量回踩 + 均衡多因子（主：稳健价值） · 【止损失效价】54.17（跌破不再持有） · 【量化特征】前日+0.3% / 成交26.1亿 / 失效止损位54.17"
+    },
+    {
+      "rank": 3,
+      "code": "600566",
+      "name": "济川药业",
+      "source": "放量突破 · 缩量回踩",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "strategy_scores": {
+        "顺势承接": 79.58,
+        "均衡多因子": 78.73,
+        "资金热度": 73.72,
+        "放量突破": 84.37,
+        "缩量回踩": 79.97,
+        "稳健价值": 79.34
+      },
+      "ai_tag": false,
+      "price": 32.63,
+      "stop_price": 31.39,
+      "q_score": 84.37,
+      "position": "1.5%",
+      "confidence": "高",
+      "factor_scores": {
+        "chg_zone": 8.5,
+        "amount": 6.76,
+        "valuation": 8.5,
+        "ma_trend": 8.6,
+        "overnight_gap": 8.4,
+        "intraday_hold": 7.85,
+        "vol_price": 8.8
+      },
+      "t_tag": null,
+      "analysis": "【策略共振】放量突破 + 缩量回踩 + 顺势承接（主：放量突破） · 【止损失效价】31.39（跌破不再持有） · 【量化特征】前日+1.5% / 量比1.3倍 / 成交4.0亿 / 失效止损位31.39"
+    },
+    {
+      "rank": 4,
+      "code": "600690",
+      "name": "海尔智家",
+      "source": "稳健价值 · 缩量回踩",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "strategy_scores": {
+        "顺势承接": 72.41,
+        "均衡多因子": 73.77,
+        "资金热度": 68.69,
+        "放量突破": 70.81,
+        "缩量回踩": 80.11,
+        "稳健价值": 81.65
+      },
+      "ai_tag": false,
+      "price": 22.67,
+      "stop_price": 22.08,
+      "q_score": 81.65,
+      "position": "1.5%",
+      "confidence": "高",
+      "factor_scores": {
+        "chg_zone": 7.0,
+        "amount": 7.57,
+        "valuation": 8.5,
+        "ma_trend": 8.6,
+        "overnight_gap": 8.4,
+        "intraday_hold": 6.92,
+        "vol_price": 6.8
+      },
+      "t_tag": null,
+      "analysis": "【策略共振】稳健价值 + 缩量回踩 + 均衡多因子（主：稳健价值） · 【止损失效价】22.08（跌破不再持有） · 【量化特征】前日+0.2% / 缩量蓄势 / 成交7.9亿 / 失效止损位22.08"
+    },
+    {
+      "rank": 5,
+      "code": "000100",
+      "name": "TCL科技",
+      "source": "稳健价值 · 缩量回踩",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "strategy_scores": {
+        "顺势承接": 70.32,
+        "均衡多因子": 71.9,
+        "资金热度": 65.74,
+        "放量突破": 63.48,
+        "缩量回踩": 78.02,
+        "稳健价值": 81.23
+      },
+      "ai_tag": false,
+      "price": 4.89,
+      "stop_price": 4.8,
+      "q_score": 81.23,
+      "position": "1.5%",
+      "confidence": "高",
+      "factor_scores": {
+        "chg_zone": 7.0,
+        "amount": 8.29,
+        "valuation": 8.5,
+        "ma_trend": 8.6,
+        "overnight_gap": 8.4,
+        "intraday_hold": 6.24,
+        "vol_price": 5.4
+      },
+      "t_tag": null,
+      "analysis": "【策略共振】稳健价值 + 缩量回踩 + 均衡多因子（主：稳健价值） · 【止损失效价】4.80（跌破不再持有） · 【量化特征】前日+0.0% / 成交13.9亿 / 失效止损位4.80"
+    }
+  ],
+  "all_candidates_summary": {
+    "顺势承接": 15,
+    "均衡多因子": 14,
+    "资金热度": 15,
+    "放量突破": 4,
+    "缩量回踩": 14,
+    "稳健价值": 31
+  }
+}
