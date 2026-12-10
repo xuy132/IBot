@@ -1,0 +1,244 @@
+{
+  "date": "2026-11-23",
+  "pred_date": "2026-11-23",
+  "backfilled": true,
+  "total": 5,
+  "correct": 4,
+  "winrate": 80.0,
+  "avg_ret_pct": 2.71,
+  "evolve_summary": "历史回溯补齐（2026-11-23）· 池均幅 +2.71%",
+  "items": [
+    {
+      "code": "603259",
+      "name": "药明康德",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "顺势承接",
+        "放量突破"
+      ],
+      "ai_tag": false,
+      "ref_price": 139.4,
+      "close_price": 146.55,
+      "stop_price": 140.98,
+      "change_pct": 5.13,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 140.98（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "300308",
+      "name": "中际旭创",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "ref_price": 392.0,
+      "close_price": 417.2,
+      "stop_price": 401.35,
+      "change_pct": 6.43,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 401.35（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "300059",
+      "name": "东方财富",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 18.45,
+      "close_price": 18.62,
+      "stop_price": 18.23,
+      "change_pct": 0.92,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 18.23（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "ref_price": 43.73,
+      "close_price": 43.26,
+      "stop_price": 42.48,
+      "change_pct": -1.07,
+      "hit": false,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 42.48（回溯口径）",
+      "actual": "继续持有 · 未涨"
+    },
+    {
+      "code": "002475",
+      "name": "立讯精密",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "均衡多因子",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "ref_price": 45.3,
+      "close_price": 46.26,
+      "stop_price": 44.5,
+      "change_pct": 2.12,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 44.50（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    }
+  ],
+  "t_window_tracker": [
+    {
+      "code": "603259",
+      "name": "药明康德",
+      "entry_date": "2026-11-23",
+      "entry_price": 139.4,
+      "last_price": 152.56,
+      "stop_price": 140.98,
+      "cum_ret_pct": 9.44,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "顺势承接",
+        "放量突破"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 9.44,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +9.44% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "300308",
+      "name": "中际旭创",
+      "entry_date": "2026-11-23",
+      "entry_price": 392.0,
+      "last_price": 409.6,
+      "stop_price": 401.35,
+      "cum_ret_pct": 4.49,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 4.49,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +4.49% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "300059",
+      "name": "东方财富",
+      "entry_date": "2026-11-23",
+      "entry_price": 18.45,
+      "last_price": 18.24,
+      "stop_price": 18.23,
+      "cum_ret_pct": -1.14,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": -1.14,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) -1.14% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "entry_date": "2026-11-23",
+      "entry_price": 43.73,
+      "last_price": 42.44,
+      "stop_price": 42.48,
+      "cum_ret_pct": -2.95,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": -2.95,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) -2.95% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "002475",
+      "name": "立讯精密",
+      "entry_date": "2026-11-23",
+      "entry_price": 45.3,
+      "last_price": 46.93,
+      "stop_price": 44.5,
+      "cum_ret_pct": 3.6,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "均衡多因子",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 3.6,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +3.60% · 满10日到期结清"
+      }
+    }
+  ]
+}

@@ -1,0 +1,244 @@
+{
+  "date": "2026-12-07",
+  "pred_date": "2026-12-07",
+  "backfilled": true,
+  "total": 5,
+  "correct": 5,
+  "winrate": 100.0,
+  "avg_ret_pct": 3.16,
+  "evolve_summary": "历史回溯补齐（2026-12-07）· 池均幅 +3.16%",
+  "items": [
+    {
+      "code": "600887",
+      "name": "伊利股份",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "ref_price": 33.5,
+      "close_price": 34.95,
+      "stop_price": 33.62,
+      "change_pct": 4.33,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 33.62（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600060",
+      "name": "海信视像",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 27.2,
+      "close_price": 28.54,
+      "stop_price": 27.46,
+      "change_pct": 4.93,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 27.46（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "300760",
+      "name": "迈瑞医疗",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 183.99,
+      "close_price": 188.6,
+      "stop_price": 181.43,
+      "change_pct": 2.51,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 181.43（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 55.11,
+      "close_price": 55.61,
+      "stop_price": 54.38,
+      "change_pct": 0.91,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 54.38（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600398",
+      "name": "海澜之家",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 6.74,
+      "close_price": 6.95,
+      "stop_price": 6.69,
+      "change_pct": 3.12,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 6.69（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    }
+  ],
+  "t_window_tracker": [
+    {
+      "code": "600887",
+      "name": "伊利股份",
+      "entry_date": "2026-12-07",
+      "entry_price": 33.5,
+      "last_price": 34.55,
+      "stop_price": 33.62,
+      "cum_ret_pct": 3.13,
+      "trading_days": 3,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 3,
+        "ret_pct": 3.13,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第3日) +3.13% · 继续持有"
+      }
+    },
+    {
+      "code": "600060",
+      "name": "海信视像",
+      "entry_date": "2026-12-07",
+      "entry_price": 27.2,
+      "last_price": 29.5,
+      "stop_price": 27.46,
+      "cum_ret_pct": 8.46,
+      "trading_days": 3,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 3,
+        "ret_pct": 8.46,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第3日) +8.46% · 继续持有"
+      }
+    },
+    {
+      "code": "300760",
+      "name": "迈瑞医疗",
+      "entry_date": "2026-12-07",
+      "entry_price": 183.99,
+      "last_price": 184.98,
+      "stop_price": 181.43,
+      "cum_ret_pct": 0.54,
+      "trading_days": 3,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 3,
+        "ret_pct": 0.54,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第3日) +0.54% · 继续持有"
+      }
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-12-07",
+      "entry_price": 55.11,
+      "last_price": 55.0,
+      "stop_price": 54.38,
+      "cum_ret_pct": -0.2,
+      "trading_days": 3,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 3,
+        "ret_pct": -0.2,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+5(第3日) -0.20% · 继续持有"
+      }
+    },
+    {
+      "code": "600398",
+      "name": "海澜之家",
+      "entry_date": "2026-12-07",
+      "entry_price": 6.74,
+      "last_price": 6.89,
+      "stop_price": 6.69,
+      "cum_ret_pct": 2.23,
+      "trading_days": 3,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 3,
+        "ret_pct": 2.23,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第3日) +2.23% · 继续持有"
+      }
+    }
+  ]
+}

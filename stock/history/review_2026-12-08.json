@@ -1,0 +1,244 @@
+{
+  "date": "2026-12-08",
+  "pred_date": "2026-12-08",
+  "backfilled": true,
+  "total": 5,
+  "correct": 5,
+  "winrate": 100.0,
+  "avg_ret_pct": 2.43,
+  "evolve_summary": "历史回溯补齐（2026-12-08）· 池均幅 +2.43%",
+  "items": [
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 55.59,
+      "close_price": 55.9,
+      "stop_price": 54.7,
+      "change_pct": 0.56,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 54.70（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600566",
+      "name": "济川药业",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 31.25,
+      "close_price": 32.4,
+      "stop_price": 31.17,
+      "change_pct": 3.68,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 31.17（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "601899",
+      "name": "紫金矿业",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 24.35,
+      "close_price": 24.85,
+      "stop_price": 23.93,
+      "change_pct": 2.05,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 23.93（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "688041",
+      "name": "海光信息",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 195.94,
+      "close_price": 204.48,
+      "stop_price": 196.71,
+      "change_pct": 4.36,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 196.71（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "300012",
+      "name": "华测检测",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "ref_price": 16.04,
+      "close_price": 16.28,
+      "stop_price": 15.66,
+      "change_pct": 1.5,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 15.66（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    }
+  ],
+  "t_window_tracker": [
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-12-08",
+      "entry_price": 55.59,
+      "last_price": 55.0,
+      "stop_price": 54.7,
+      "cum_ret_pct": -1.06,
+      "trading_days": 2,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 2,
+        "ret_pct": -1.06,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+5(第2日) -1.06% · 继续持有"
+      }
+    },
+    {
+      "code": "600566",
+      "name": "济川药业",
+      "entry_date": "2026-12-08",
+      "entry_price": 31.25,
+      "last_price": 32.63,
+      "stop_price": 31.17,
+      "cum_ret_pct": 4.42,
+      "trading_days": 2,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 2,
+        "ret_pct": 4.42,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第2日) +4.42% · 继续持有"
+      }
+    },
+    {
+      "code": "601899",
+      "name": "紫金矿业",
+      "entry_date": "2026-12-08",
+      "entry_price": 24.35,
+      "last_price": 25.16,
+      "stop_price": 23.93,
+      "cum_ret_pct": 3.33,
+      "trading_days": 2,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 2,
+        "ret_pct": 3.33,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第2日) +3.33% · 继续持有"
+      }
+    },
+    {
+      "code": "688041",
+      "name": "海光信息",
+      "entry_date": "2026-12-08",
+      "entry_price": 195.94,
+      "last_price": 210.8,
+      "stop_price": 196.71,
+      "cum_ret_pct": 7.58,
+      "trading_days": 2,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 2,
+        "ret_pct": 7.58,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第2日) +7.58% · 继续持有"
+      }
+    },
+    {
+      "code": "300012",
+      "name": "华测检测",
+      "entry_date": "2026-12-08",
+      "entry_price": 16.04,
+      "last_price": 16.53,
+      "stop_price": 15.66,
+      "cum_ret_pct": 3.05,
+      "trading_days": 2,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 2,
+        "ret_pct": 3.05,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第2日) +3.05% · 继续持有"
+      }
+    }
+  ]
+}

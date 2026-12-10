@@ -1,0 +1,244 @@
+{
+  "date": "2026-12-01",
+  "pred_date": "2026-12-01",
+  "backfilled": true,
+  "total": 5,
+  "correct": 4,
+  "winrate": 80.0,
+  "avg_ret_pct": 0.55,
+  "evolve_summary": "历史回溯补齐（2026-12-01）· 池均幅 +0.55%",
+  "items": [
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 39.96,
+      "close_price": 40.12,
+      "stop_price": 39.15,
+      "change_pct": 0.4,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 39.15（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "300059",
+      "name": "东方财富",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "ref_price": 18.8,
+      "close_price": 18.51,
+      "stop_price": 18.18,
+      "change_pct": -1.54,
+      "hit": false,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 18.18（回溯口径）",
+      "actual": "继续持有 · 未涨"
+    },
+    {
+      "code": "600309",
+      "name": "万华化学",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 68.75,
+      "close_price": 70.02,
+      "stop_price": 67.79,
+      "change_pct": 1.85,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 67.79（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 55.74,
+      "close_price": 56.2,
+      "stop_price": 54.52,
+      "change_pct": 0.83,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 54.52（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600900",
+      "name": "长江电力",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "ref_price": 30.89,
+      "close_price": 31.26,
+      "stop_price": 30.55,
+      "change_pct": 1.2,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 30.55（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    }
+  ],
+  "t_window_tracker": [
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "entry_date": "2026-12-01",
+      "entry_price": 39.96,
+      "last_price": 39.16,
+      "stop_price": 39.15,
+      "cum_ret_pct": -2.0,
+      "trading_days": 7,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 7,
+        "ret_pct": -2.0,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+10(第7日) -2.00% · 继续持有"
+      }
+    },
+    {
+      "code": "300059",
+      "name": "东方财富",
+      "entry_date": "2026-12-01",
+      "entry_price": 18.8,
+      "last_price": 18.32,
+      "stop_price": 18.18,
+      "cum_ret_pct": -2.55,
+      "trading_days": 7,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 7,
+        "ret_pct": -2.55,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+10(第7日) -2.55% · 继续持有"
+      }
+    },
+    {
+      "code": "600309",
+      "name": "万华化学",
+      "entry_date": "2026-12-01",
+      "entry_price": 68.75,
+      "last_price": 69.9,
+      "stop_price": 67.79,
+      "cum_ret_pct": 1.67,
+      "trading_days": 7,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 7,
+        "ret_pct": 1.67,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+10(第7日) +1.67% · 继续持有"
+      }
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-12-01",
+      "entry_price": 55.74,
+      "last_price": 55.0,
+      "stop_price": 54.52,
+      "cum_ret_pct": -1.33,
+      "trading_days": 7,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 7,
+        "ret_pct": -1.33,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+10(第7日) -1.33% · 继续持有"
+      }
+    },
+    {
+      "code": "600900",
+      "name": "长江电力",
+      "entry_date": "2026-12-01",
+      "entry_price": 30.89,
+      "last_price": 30.3,
+      "stop_price": 30.55,
+      "cum_ret_pct": -1.91,
+      "trading_days": 7,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 7,
+        "ret_pct": -1.91,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+10(第7日) -1.91% · 继续持有"
+      }
+    }
+  ]
+}

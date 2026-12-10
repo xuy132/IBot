@@ -1,0 +1,244 @@
+{
+  "date": "2026-12-04",
+  "pred_date": "2026-12-04",
+  "backfilled": true,
+  "total": 5,
+  "correct": 4,
+  "winrate": 80.0,
+  "avg_ret_pct": 1.36,
+  "evolve_summary": "历史回溯补齐（2026-12-04）· 池均幅 +1.36%",
+  "items": [
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 1489.88,
+      "close_price": 1513.0,
+      "stop_price": 1461.02,
+      "change_pct": 1.55,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 1461.02（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "稳健价值",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "ref_price": 42.1,
+      "close_price": 42.18,
+      "stop_price": 41.1,
+      "change_pct": 0.19,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 41.10（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "603939",
+      "name": "益丰药房",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 25.92,
+      "close_price": 26.69,
+      "stop_price": 25.68,
+      "change_pct": 2.97,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 25.68（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "ref_price": 55.7,
+      "close_price": 55.13,
+      "stop_price": 54.13,
+      "change_pct": -1.02,
+      "hit": false,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 54.13（回溯口径）",
+      "actual": "继续持有 · 未涨"
+    },
+    {
+      "code": "000333",
+      "name": "美的集团",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 90.76,
+      "close_price": 93.56,
+      "stop_price": 90.0,
+      "change_pct": 3.09,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 90.00（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    }
+  ],
+  "t_window_tracker": [
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "entry_date": "2026-12-04",
+      "entry_price": 1489.88,
+      "last_price": 1525.52,
+      "stop_price": 1461.02,
+      "cum_ret_pct": 2.39,
+      "trading_days": 4,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 4,
+        "ret_pct": 2.39,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第4日) +2.39% · 继续持有"
+      }
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "entry_date": "2026-12-04",
+      "entry_price": 42.1,
+      "last_price": 42.47,
+      "stop_price": 41.1,
+      "cum_ret_pct": 0.88,
+      "trading_days": 4,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "稳健价值",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 4,
+        "ret_pct": 0.88,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第4日) +0.88% · 继续持有"
+      }
+    },
+    {
+      "code": "603939",
+      "name": "益丰药房",
+      "entry_date": "2026-12-04",
+      "entry_price": 25.92,
+      "last_price": 28.25,
+      "stop_price": 25.68,
+      "cum_ret_pct": 8.99,
+      "trading_days": 4,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 4,
+        "ret_pct": 8.99,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第4日) +8.99% · 继续持有"
+      }
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-12-04",
+      "entry_price": 55.7,
+      "last_price": 55.0,
+      "stop_price": 54.13,
+      "cum_ret_pct": -1.26,
+      "trading_days": 4,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 4,
+        "ret_pct": -1.26,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+5(第4日) -1.26% · 继续持有"
+      }
+    },
+    {
+      "code": "000333",
+      "name": "美的集团",
+      "entry_date": "2026-12-04",
+      "entry_price": 90.76,
+      "last_price": 92.78,
+      "stop_price": 90.0,
+      "cum_ret_pct": 2.23,
+      "trading_days": 4,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 4,
+        "ret_pct": 2.23,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第4日) +2.23% · 继续持有"
+      }
+    }
+  ]
+}

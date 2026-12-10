@@ -1,0 +1,244 @@
+{
+  "date": "2026-11-16",
+  "pred_date": "2026-11-16",
+  "backfilled": true,
+  "total": 5,
+  "correct": 5,
+  "winrate": 100.0,
+  "avg_ret_pct": 1.74,
+  "evolve_summary": "历史回溯补齐（2026-11-16）· 池均幅 +1.74%",
+  "items": [
+    {
+      "code": "600690",
+      "name": "海尔智家",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "ref_price": 21.22,
+      "close_price": 21.72,
+      "stop_price": 21.04,
+      "change_pct": 2.36,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 21.04（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "ref_price": 39.9,
+      "close_price": 40.15,
+      "stop_price": 38.86,
+      "change_pct": 0.63,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 38.86（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600900",
+      "name": "长江电力",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 29.86,
+      "close_price": 30.49,
+      "stop_price": 29.53,
+      "change_pct": 2.11,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 29.53（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600887",
+      "name": "伊利股份",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 31.68,
+      "close_price": 32.2,
+      "stop_price": 31.0,
+      "change_pct": 1.64,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 31.00（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 1426.3,
+      "close_price": 1453.9,
+      "stop_price": 1413.6,
+      "change_pct": 1.94,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 1413.60（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    }
+  ],
+  "t_window_tracker": [
+    {
+      "code": "600690",
+      "name": "海尔智家",
+      "entry_date": "2026-11-16",
+      "entry_price": 21.22,
+      "last_price": 21.9,
+      "stop_price": 21.04,
+      "cum_ret_pct": 3.2,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 3.2,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +3.20% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "entry_date": "2026-11-16",
+      "entry_price": 39.9,
+      "last_price": 40.0,
+      "stop_price": 38.86,
+      "cum_ret_pct": 0.25,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 0.25,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +0.25% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "600900",
+      "name": "长江电力",
+      "entry_date": "2026-11-16",
+      "entry_price": 29.86,
+      "last_price": 31.03,
+      "stop_price": 29.53,
+      "cum_ret_pct": 3.92,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 3.92,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +3.92% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "600887",
+      "name": "伊利股份",
+      "entry_date": "2026-11-16",
+      "entry_price": 31.68,
+      "last_price": 32.44,
+      "stop_price": 31.0,
+      "cum_ret_pct": 2.4,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 2.4,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +2.40% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "entry_date": "2026-11-16",
+      "entry_price": 1426.3,
+      "last_price": 1465.5,
+      "stop_price": 1413.6,
+      "cum_ret_pct": 2.75,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 2.75,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +2.75% · 满10日到期结清"
+      }
+    }
+  ]
+}

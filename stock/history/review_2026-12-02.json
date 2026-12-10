@@ -1,0 +1,244 @@
+{
+  "date": "2026-12-02",
+  "pred_date": "2026-12-02",
+  "backfilled": true,
+  "total": 5,
+  "correct": 2,
+  "winrate": 40.0,
+  "avg_ret_pct": 0.48,
+  "evolve_summary": "历史回溯补齐（2026-12-02）· 池均幅 +0.48%",
+  "items": [
+    {
+      "code": "603019",
+      "name": "中科曙光",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 79.37,
+      "close_price": 82.45,
+      "stop_price": 79.32,
+      "change_pct": 3.88,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 79.32（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "300059",
+      "name": "东方财富",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "ref_price": 18.5,
+      "close_price": 18.48,
+      "stop_price": 18.15,
+      "change_pct": -0.11,
+      "hit": false,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 18.15（回溯口径）",
+      "actual": "继续持有 · 未涨"
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "ref_price": 56.02,
+      "close_price": 55.56,
+      "stop_price": 54.56,
+      "change_pct": -0.82,
+      "hit": false,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 54.56（回溯口径）",
+      "actual": "继续持有 · 未涨"
+    },
+    {
+      "code": "002475",
+      "name": "立讯精密",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "ref_price": 50.53,
+      "close_price": 49.61,
+      "stop_price": 47.8,
+      "change_pct": -1.82,
+      "hit": false,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 47.80（回溯口径）",
+      "actual": "继续持有 · 未涨"
+    },
+    {
+      "code": "600887",
+      "name": "伊利股份",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "ref_price": 32.61,
+      "close_price": 33.03,
+      "stop_price": 32.0,
+      "change_pct": 1.29,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 32.00（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    }
+  ],
+  "t_window_tracker": [
+    {
+      "code": "603019",
+      "name": "中科曙光",
+      "entry_date": "2026-12-02",
+      "entry_price": 79.37,
+      "last_price": 85.52,
+      "stop_price": 79.32,
+      "cum_ret_pct": 7.75,
+      "trading_days": 6,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 6,
+        "ret_pct": 7.75,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+10(第6日) +7.75% · 继续持有"
+      }
+    },
+    {
+      "code": "300059",
+      "name": "东方财富",
+      "entry_date": "2026-12-02",
+      "entry_price": 18.5,
+      "last_price": 18.32,
+      "stop_price": 18.15,
+      "cum_ret_pct": -0.97,
+      "trading_days": 6,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 6,
+        "ret_pct": -0.97,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+10(第6日) -0.97% · 继续持有"
+      }
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-12-02",
+      "entry_price": 56.02,
+      "last_price": 55.0,
+      "stop_price": 54.56,
+      "cum_ret_pct": -1.82,
+      "trading_days": 6,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 6,
+        "ret_pct": -1.82,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+10(第6日) -1.82% · 继续持有"
+      }
+    },
+    {
+      "code": "002475",
+      "name": "立讯精密",
+      "entry_date": "2026-12-02",
+      "entry_price": 50.53,
+      "last_price": 45.66,
+      "stop_price": 47.8,
+      "cum_ret_pct": -9.64,
+      "trading_days": 6,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 6,
+        "ret_pct": -9.64,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+10(第6日) -9.64% · 继续持有"
+      }
+    },
+    {
+      "code": "600887",
+      "name": "伊利股份",
+      "entry_date": "2026-12-02",
+      "entry_price": 32.61,
+      "last_price": 34.55,
+      "stop_price": 32.0,
+      "cum_ret_pct": 5.95,
+      "trading_days": 6,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 6,
+        "ret_pct": 5.95,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+10(第6日) +5.95% · 继续持有"
+      }
+    }
+  ]
+}

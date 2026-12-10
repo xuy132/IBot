@@ -1,0 +1,244 @@
+{
+  "date": "2026-11-27",
+  "pred_date": "2026-11-27",
+  "backfilled": true,
+  "total": 5,
+  "correct": 5,
+  "winrate": 100.0,
+  "avg_ret_pct": 6.21,
+  "evolve_summary": "历史回溯补齐（2026-11-27）· 池均幅 +6.21%",
+  "items": [
+    {
+      "code": "002475",
+      "name": "立讯精密",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "ref_price": 46.5,
+      "close_price": 50.6,
+      "stop_price": 48.68,
+      "change_pct": 8.82,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 48.68（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "603259",
+      "name": "药明康德",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "ref_price": 146.0,
+      "close_price": 153.99,
+      "stop_price": 148.14,
+      "change_pct": 5.47,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 148.14（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600930",
+      "name": "华电新能",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 3.91,
+      "close_price": 4.07,
+      "stop_price": 3.92,
+      "change_pct": 4.09,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 3.92（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "601899",
+      "name": "紫金矿业",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "ref_price": 23.75,
+      "close_price": 24.85,
+      "stop_price": 23.91,
+      "change_pct": 4.63,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 23.91（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "300274",
+      "name": "阳光电源",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "ref_price": 71.5,
+      "close_price": 77.26,
+      "stop_price": 74.32,
+      "change_pct": 8.06,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 74.32（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    }
+  ],
+  "t_window_tracker": [
+    {
+      "code": "002475",
+      "name": "立讯精密",
+      "entry_date": "2026-11-27",
+      "entry_price": 46.5,
+      "last_price": 45.66,
+      "stop_price": 48.68,
+      "cum_ret_pct": -1.81,
+      "trading_days": 9,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 9,
+        "ret_pct": -1.81,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+10(第9日) -1.81% · 继续持有"
+      }
+    },
+    {
+      "code": "603259",
+      "name": "药明康德",
+      "entry_date": "2026-11-27",
+      "entry_price": 146.0,
+      "last_price": 147.18,
+      "stop_price": 148.14,
+      "cum_ret_pct": 0.81,
+      "trading_days": 9,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 9,
+        "ret_pct": 0.81,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+10(第9日) +0.81% · 继续持有"
+      }
+    },
+    {
+      "code": "600930",
+      "name": "华电新能",
+      "entry_date": "2026-11-27",
+      "entry_price": 3.91,
+      "last_price": 4.15,
+      "stop_price": 3.92,
+      "cum_ret_pct": 6.14,
+      "trading_days": 9,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 9,
+        "ret_pct": 6.14,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+10(第9日) +6.14% · 继续持有"
+      }
+    },
+    {
+      "code": "601899",
+      "name": "紫金矿业",
+      "entry_date": "2026-11-27",
+      "entry_price": 23.75,
+      "last_price": 25.16,
+      "stop_price": 23.91,
+      "cum_ret_pct": 5.94,
+      "trading_days": 9,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 9,
+        "ret_pct": 5.94,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+10(第9日) +5.94% · 继续持有"
+      }
+    },
+    {
+      "code": "300274",
+      "name": "阳光电源",
+      "entry_date": "2026-11-27",
+      "entry_price": 71.5,
+      "last_price": 67.49,
+      "stop_price": 74.32,
+      "cum_ret_pct": -5.61,
+      "trading_days": 9,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 9,
+        "ret_pct": -5.61,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+10(第9日) -5.61% · 继续持有"
+      }
+    }
+  ]
+}

@@ -1,0 +1,244 @@
+{
+  "date": "2026-11-26",
+  "pred_date": "2026-11-26",
+  "backfilled": true,
+  "total": 5,
+  "correct": 4,
+  "winrate": 80.0,
+  "avg_ret_pct": 0.91,
+  "evolve_summary": "历史回溯补齐（2026-11-26）· 池均幅 +0.91%",
+  "items": [
+    {
+      "code": "600428",
+      "name": "中远海特",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "顺势承接",
+        "放量突破"
+      ],
+      "ai_tag": false,
+      "ref_price": 10.81,
+      "close_price": 11.02,
+      "stop_price": 10.63,
+      "change_pct": 1.94,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 10.63（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "ref_price": 43.25,
+      "close_price": 43.38,
+      "stop_price": 42.6,
+      "change_pct": 0.3,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 42.60（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "601088",
+      "name": "中国神华",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "ref_price": 51.81,
+      "close_price": 53.0,
+      "stop_price": 50.99,
+      "change_pct": 2.3,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 50.99（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "ref_price": 54.7,
+      "close_price": 54.58,
+      "stop_price": 53.6,
+      "change_pct": -0.22,
+      "hit": false,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 53.60（回溯口径）",
+      "actual": "继续持有 · 未涨"
+    },
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "ref_price": 40.6,
+      "close_price": 40.7,
+      "stop_price": 39.97,
+      "change_pct": 0.25,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 39.97（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    }
+  ],
+  "t_window_tracker": [
+    {
+      "code": "600428",
+      "name": "中远海特",
+      "entry_date": "2026-11-26",
+      "entry_price": 10.81,
+      "last_price": 11.99,
+      "stop_price": 10.63,
+      "cum_ret_pct": 10.92,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "顺势承接",
+        "放量突破"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 10.92,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +10.92% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "entry_date": "2026-11-26",
+      "entry_price": 43.25,
+      "last_price": 42.47,
+      "stop_price": 42.6,
+      "cum_ret_pct": -1.8,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": -1.8,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) -1.80% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "601088",
+      "name": "中国神华",
+      "entry_date": "2026-11-26",
+      "entry_price": 51.81,
+      "last_price": 49.42,
+      "stop_price": 50.99,
+      "cum_ret_pct": -4.61,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": -4.61,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) -4.61% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-11-26",
+      "entry_price": 54.7,
+      "last_price": 55.0,
+      "stop_price": 53.6,
+      "cum_ret_pct": 0.55,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 0.55,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +0.55% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "entry_date": "2026-11-26",
+      "entry_price": 40.6,
+      "last_price": 39.16,
+      "stop_price": 39.97,
+      "cum_ret_pct": -3.55,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": -3.55,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) -3.55% · 满10日到期结清"
+      }
+    }
+  ]
+}

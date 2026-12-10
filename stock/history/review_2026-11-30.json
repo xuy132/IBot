@@ -1,0 +1,244 @@
+{
+  "date": "2026-11-30",
+  "pred_date": "2026-11-30",
+  "backfilled": true,
+  "total": 5,
+  "correct": 5,
+  "winrate": 100.0,
+  "avg_ret_pct": 4.75,
+  "evolve_summary": "历史回溯补齐（2026-11-30）· 池均幅 +4.75%",
+  "items": [
+    {
+      "code": "002050",
+      "name": "三花智控",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "ref_price": 33.5,
+      "close_price": 36.28,
+      "stop_price": 34.9,
+      "change_pct": 8.3,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 34.90（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "603019",
+      "name": "中科曙光",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 76.5,
+      "close_price": 79.73,
+      "stop_price": 76.7,
+      "change_pct": 4.22,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 76.70（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "300750",
+      "name": "宁德时代",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "均衡多因子",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 214.29,
+      "close_price": 218.8,
+      "stop_price": 210.49,
+      "change_pct": 2.1,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 210.49（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600428",
+      "name": "中远海特",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 11.2,
+      "close_price": 11.76,
+      "stop_price": 11.31,
+      "change_pct": 5.0,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 11.31（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "300308",
+      "name": "中际旭创",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 510.99,
+      "close_price": 532.19,
+      "stop_price": 511.97,
+      "change_pct": 4.15,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 511.97（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    }
+  ],
+  "t_window_tracker": [
+    {
+      "code": "002050",
+      "name": "三花智控",
+      "entry_date": "2026-11-30",
+      "entry_price": 33.5,
+      "last_price": 33.61,
+      "stop_price": 34.9,
+      "cum_ret_pct": 0.33,
+      "trading_days": 8,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 8,
+        "ret_pct": 0.33,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+10(第8日) +0.33% · 继续持有"
+      }
+    },
+    {
+      "code": "603019",
+      "name": "中科曙光",
+      "entry_date": "2026-11-30",
+      "entry_price": 76.5,
+      "last_price": 85.52,
+      "stop_price": 76.7,
+      "cum_ret_pct": 11.79,
+      "trading_days": 8,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 8,
+        "ret_pct": 11.79,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+10(第8日) +11.79% · 继续持有"
+      }
+    },
+    {
+      "code": "300750",
+      "name": "宁德时代",
+      "entry_date": "2026-11-30",
+      "entry_price": 214.29,
+      "last_price": 202.12,
+      "stop_price": 210.49,
+      "cum_ret_pct": -5.68,
+      "trading_days": 8,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "均衡多因子",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 8,
+        "ret_pct": -5.68,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+10(第8日) -5.68% · 继续持有"
+      }
+    },
+    {
+      "code": "600428",
+      "name": "中远海特",
+      "entry_date": "2026-11-30",
+      "entry_price": 11.2,
+      "last_price": 11.99,
+      "stop_price": 11.31,
+      "cum_ret_pct": 7.05,
+      "trading_days": 8,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 8,
+        "ret_pct": 7.05,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+10(第8日) +7.05% · 继续持有"
+      }
+    },
+    {
+      "code": "300308",
+      "name": "中际旭创",
+      "entry_date": "2026-11-30",
+      "entry_price": 510.99,
+      "last_price": 413.55,
+      "stop_price": 511.97,
+      "cum_ret_pct": -19.07,
+      "trading_days": 8,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 8,
+        "ret_pct": -19.07,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+10(第8日) -19.07% · 继续持有"
+      }
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "date": "2026-12-09",
+  "pred_date": "2026-12-09",
+  "backfilled": true,
+  "total": 5,
+  "correct": 4,
+  "winrate": 80.0,
+  "avg_ret_pct": 2.65,
+  "evolve_summary": "历史回溯补齐（2026-12-09）· 池均幅 +2.65%",
+  "items": [
+    {
+      "code": "688041",
+      "name": "海光信息",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "ref_price": 201.93,
+      "close_price": 216.17,
+      "stop_price": 207.96,
+      "change_pct": 7.05,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 207.96（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "603939",
+      "name": "益丰药房",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 27.5,
+      "close_price": 27.96,
+      "stop_price": 26.9,
+      "change_pct": 1.67,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 26.90（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "ref_price": 55.8,
+      "close_price": 55.0,
+      "stop_price": 54.01,
+      "change_pct": -1.43,
+      "hit": false,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 54.01（回溯口径）",
+      "actual": "继续持有 · 未涨"
+    },
+    {
+      "code": "603019",
+      "name": "中科曙光",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 84.5,
+      "close_price": 86.15,
+      "stop_price": 82.88,
+      "change_pct": 1.95,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 82.88（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600930",
+      "name": "华电新能",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "ref_price": 4.01,
+      "close_price": 4.17,
+      "stop_price": 4.01,
+      "change_pct": 3.99,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 4.01（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    }
+  ],
+  "t_window_tracker": [
+    {
+      "code": "688041",
+      "name": "海光信息",
+      "entry_date": "2026-12-09",
+      "entry_price": 201.93,
+      "last_price": 210.8,
+      "stop_price": 207.96,
+      "cum_ret_pct": 4.39,
+      "trading_days": 1,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 1,
+        "ret_pct": 4.39,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第1日) +4.39% · 继续持有"
+      }
+    },
+    {
+      "code": "603939",
+      "name": "益丰药房",
+      "entry_date": "2026-12-09",
+      "entry_price": 27.5,
+      "last_price": 28.25,
+      "stop_price": 26.9,
+      "cum_ret_pct": 2.73,
+      "trading_days": 1,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 1,
+        "ret_pct": 2.73,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第1日) +2.73% · 继续持有"
+      }
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-12-09",
+      "entry_price": 55.8,
+      "last_price": 55.0,
+      "stop_price": 54.01,
+      "cum_ret_pct": -1.43,
+      "trading_days": 1,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 1,
+        "ret_pct": -1.43,
+        "color": "green",
+        "action": "继续持有",
+        "label": "T+5(第1日) -1.43% · 继续持有"
+      }
+    },
+    {
+      "code": "603019",
+      "name": "中科曙光",
+      "entry_date": "2026-12-09",
+      "entry_price": 84.5,
+      "last_price": 85.52,
+      "stop_price": 82.88,
+      "cum_ret_pct": 1.21,
+      "trading_days": 1,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 1,
+        "ret_pct": 1.21,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第1日) +1.21% · 继续持有"
+      }
+    },
+    {
+      "code": "600930",
+      "name": "华电新能",
+      "entry_date": "2026-12-09",
+      "entry_price": 4.01,
+      "last_price": 4.15,
+      "stop_price": 4.01,
+      "cum_ret_pct": 3.49,
+      "trading_days": 1,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+5",
+        "days": 1,
+        "ret_pct": 3.49,
+        "color": "red",
+        "action": "继续持有",
+        "label": "T+5(第1日) +3.49% · 继续持有"
+      }
+    }
+  ]
+}

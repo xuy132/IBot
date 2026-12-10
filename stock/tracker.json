@@ -1,0 +1,1901 @@
+{
+  "positions": [
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-11-12",
+      "entry_price": 53.37,
+      "last_price": 54.58,
+      "stop_price": 52.37,
+      "cum_ret_pct": 2.27,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "entry_date": "2026-11-12",
+      "entry_price": 38.52,
+      "last_price": 40.7,
+      "stop_price": 38.04,
+      "cum_ret_pct": 5.66,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600930",
+      "name": "华电新能",
+      "entry_date": "2026-11-12",
+      "entry_price": 3.88,
+      "last_price": 3.91,
+      "stop_price": 3.84,
+      "cum_ret_pct": 0.77,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "002475",
+      "name": "立讯精密",
+      "entry_date": "2026-11-12",
+      "entry_price": 51.88,
+      "last_price": 46.4,
+      "stop_price": 48.89,
+      "cum_ret_pct": -10.56,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "entry_date": "2026-11-12",
+      "entry_price": 1395.13,
+      "last_price": 1469.0,
+      "stop_price": 1377.01,
+      "cum_ret_pct": 5.29,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600887",
+      "name": "伊利股份",
+      "entry_date": "2026-11-13",
+      "entry_price": 30.86,
+      "last_price": 32.63,
+      "stop_price": 30.53,
+      "cum_ret_pct": 5.74,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "entry_date": "2026-11-13",
+      "entry_price": 38.88,
+      "last_price": 40.26,
+      "stop_price": 38.47,
+      "cum_ret_pct": 3.55,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "entry_date": "2026-11-13",
+      "entry_price": 1404.0,
+      "last_price": 1472.36,
+      "stop_price": 1382.85,
+      "cum_ret_pct": 4.87,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "000333",
+      "name": "美的集团",
+      "entry_date": "2026-11-13",
+      "entry_price": 87.02,
+      "last_price": 92.5,
+      "stop_price": 86.64,
+      "cum_ret_pct": 6.31,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "entry_date": "2026-11-13",
+      "entry_price": 42.38,
+      "last_price": 42.58,
+      "stop_price": 41.86,
+      "cum_ret_pct": 0.47,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "稳健价值",
+        "放量突破"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600690",
+      "name": "海尔智家",
+      "entry_date": "2026-11-16",
+      "entry_price": 21.22,
+      "last_price": 21.9,
+      "stop_price": 21.04,
+      "cum_ret_pct": 3.2,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "entry_date": "2026-11-16",
+      "entry_price": 39.9,
+      "last_price": 40.0,
+      "stop_price": 38.86,
+      "cum_ret_pct": 0.25,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600900",
+      "name": "长江电力",
+      "entry_date": "2026-11-16",
+      "entry_price": 29.86,
+      "last_price": 31.03,
+      "stop_price": 29.53,
+      "cum_ret_pct": 3.92,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600887",
+      "name": "伊利股份",
+      "entry_date": "2026-11-16",
+      "entry_price": 31.68,
+      "last_price": 32.44,
+      "stop_price": 31.0,
+      "cum_ret_pct": 2.4,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "entry_date": "2026-11-16",
+      "entry_price": 1426.3,
+      "last_price": 1465.5,
+      "stop_price": 1413.6,
+      "cum_ret_pct": 2.75,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "entry_date": "2026-11-17",
+      "entry_price": 40.08,
+      "last_price": 40.12,
+      "stop_price": 39.11,
+      "cum_ret_pct": 0.1,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600690",
+      "name": "海尔智家",
+      "entry_date": "2026-11-17",
+      "entry_price": 21.71,
+      "last_price": 21.88,
+      "stop_price": 21.45,
+      "cum_ret_pct": 0.78,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "002371",
+      "name": "北方华创",
+      "entry_date": "2026-11-17",
+      "entry_price": 543.59,
+      "last_price": 564.08,
+      "stop_price": 547.14,
+      "cum_ret_pct": 3.77,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "000100",
+      "name": "TCL科技",
+      "entry_date": "2026-11-17",
+      "entry_price": 4.56,
+      "last_price": 4.81,
+      "stop_price": 4.57,
+      "cum_ret_pct": 5.48,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "稳健价值"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "entry_date": "2026-11-17",
+      "entry_price": 43.49,
+      "last_price": 42.34,
+      "stop_price": 42.55,
+      "cum_ret_pct": -2.64,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "稳健价值"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600566",
+      "name": "济川药业",
+      "entry_date": "2026-11-18",
+      "entry_price": 31.15,
+      "last_price": 29.93,
+      "stop_price": 30.38,
+      "cum_ret_pct": -3.92,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "entry_date": "2026-11-18",
+      "entry_price": 43.42,
+      "last_price": 41.99,
+      "stop_price": 42.34,
+      "cum_ret_pct": -3.29,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-11-18",
+      "entry_price": 54.68,
+      "last_price": 55.56,
+      "stop_price": 53.42,
+      "cum_ret_pct": 1.61,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600690",
+      "name": "海尔智家",
+      "entry_date": "2026-11-18",
+      "entry_price": 22.47,
+      "last_price": 21.68,
+      "stop_price": 21.74,
+      "cum_ret_pct": -3.52,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601088",
+      "name": "中国神华",
+      "entry_date": "2026-11-18",
+      "entry_price": 50.57,
+      "last_price": 49.7,
+      "stop_price": 49.06,
+      "cum_ret_pct": -1.72,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-11-19",
+      "entry_price": 54.59,
+      "last_price": 55.52,
+      "stop_price": 53.48,
+      "cum_ret_pct": 1.7,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600690",
+      "name": "海尔智家",
+      "entry_date": "2026-11-19",
+      "entry_price": 22.8,
+      "last_price": 21.81,
+      "stop_price": 22.27,
+      "cum_ret_pct": -4.34,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "688981",
+      "name": "中芯国际",
+      "entry_date": "2026-11-19",
+      "entry_price": 117.2,
+      "last_price": 130.0,
+      "stop_price": 117.6,
+      "cum_ret_pct": 10.92,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "entry_date": "2026-11-19",
+      "entry_price": 1442.0,
+      "last_price": 1485.0,
+      "stop_price": 1420.64,
+      "cum_ret_pct": 2.98,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600031",
+      "name": "三一重工",
+      "entry_date": "2026-11-19",
+      "entry_price": 18.6,
+      "last_price": 18.52,
+      "stop_price": 18.18,
+      "cum_ret_pct": -0.43,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-11-20",
+      "entry_price": 54.17,
+      "last_price": 55.13,
+      "stop_price": 53.35,
+      "cum_ret_pct": 1.77,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600930",
+      "name": "华电新能",
+      "entry_date": "2026-11-20",
+      "entry_price": 3.97,
+      "last_price": 4.03,
+      "stop_price": 3.93,
+      "cum_ret_pct": 1.51,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "资金热度"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601088",
+      "name": "中国神华",
+      "entry_date": "2026-11-20",
+      "entry_price": 50.55,
+      "last_price": 49.66,
+      "stop_price": 50.02,
+      "cum_ret_pct": -1.76,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "entry_date": "2026-11-20",
+      "entry_price": 1450.89,
+      "last_price": 1513.0,
+      "stop_price": 1429.29,
+      "cum_ret_pct": 4.28,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "entry_date": "2026-11-20",
+      "entry_price": 43.15,
+      "last_price": 42.18,
+      "stop_price": 42.36,
+      "cum_ret_pct": -2.25,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "603259",
+      "name": "药明康德",
+      "entry_date": "2026-11-23",
+      "entry_price": 139.4,
+      "last_price": 152.56,
+      "stop_price": 140.98,
+      "cum_ret_pct": 9.44,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "顺势承接",
+        "放量突破"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "300308",
+      "name": "中际旭创",
+      "entry_date": "2026-11-23",
+      "entry_price": 392.0,
+      "last_price": 409.6,
+      "stop_price": 401.35,
+      "cum_ret_pct": 4.49,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "300059",
+      "name": "东方财富",
+      "entry_date": "2026-11-23",
+      "entry_price": 18.45,
+      "last_price": 18.24,
+      "stop_price": 18.23,
+      "cum_ret_pct": -1.14,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "entry_date": "2026-11-23",
+      "entry_price": 43.73,
+      "last_price": 42.44,
+      "stop_price": 42.48,
+      "cum_ret_pct": -2.95,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "002475",
+      "name": "立讯精密",
+      "entry_date": "2026-11-23",
+      "entry_price": 45.3,
+      "last_price": 46.93,
+      "stop_price": 44.5,
+      "cum_ret_pct": 3.6,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "均衡多因子",
+        "稳健价值"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-11-24",
+      "entry_price": 53.5,
+      "last_price": 55.9,
+      "stop_price": 52.79,
+      "cum_ret_pct": 4.49,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600398",
+      "name": "海澜之家",
+      "entry_date": "2026-11-24",
+      "entry_price": 6.18,
+      "last_price": 6.96,
+      "stop_price": 6.12,
+      "cum_ret_pct": 12.62,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600690",
+      "name": "海尔智家",
+      "entry_date": "2026-11-24",
+      "entry_price": 22.5,
+      "last_price": 22.81,
+      "stop_price": 21.95,
+      "cum_ret_pct": 1.38,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "顺势承接",
+        "放量突破"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "entry_date": "2026-11-24",
+      "entry_price": 42.96,
+      "last_price": 42.27,
+      "stop_price": 42.36,
+      "cum_ret_pct": -1.61,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "顺势承接",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600900",
+      "name": "长江电力",
+      "entry_date": "2026-11-24",
+      "entry_price": 30.98,
+      "last_price": 30.5,
+      "stop_price": 30.44,
+      "cum_ret_pct": -1.55,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600398",
+      "name": "海澜之家",
+      "entry_date": "2026-11-25",
+      "entry_price": 6.35,
+      "last_price": 6.9,
+      "stop_price": 6.24,
+      "cum_ret_pct": 8.66,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "entry_date": "2026-11-25",
+      "entry_price": 43.6,
+      "last_price": 42.56,
+      "stop_price": 42.42,
+      "cum_ret_pct": -2.39,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-11-25",
+      "entry_price": 54.85,
+      "last_price": 55.0,
+      "stop_price": 53.89,
+      "cum_ret_pct": 0.27,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "entry_date": "2026-11-25",
+      "entry_price": 40.5,
+      "last_price": 38.98,
+      "stop_price": 39.94,
+      "cum_ret_pct": -3.75,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "688111",
+      "name": "金山办公",
+      "entry_date": "2026-11-25",
+      "entry_price": 218.66,
+      "last_price": 223.8,
+      "stop_price": 214.27,
+      "cum_ret_pct": 2.35,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600428",
+      "name": "中远海特",
+      "entry_date": "2026-11-26",
+      "entry_price": 10.81,
+      "last_price": 11.99,
+      "stop_price": 10.63,
+      "cum_ret_pct": 10.92,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "顺势承接",
+        "放量突破"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "entry_date": "2026-11-26",
+      "entry_price": 43.25,
+      "last_price": 42.47,
+      "stop_price": 42.6,
+      "cum_ret_pct": -1.8,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601088",
+      "name": "中国神华",
+      "entry_date": "2026-11-26",
+      "entry_price": 51.81,
+      "last_price": 49.42,
+      "stop_price": 50.99,
+      "cum_ret_pct": -4.61,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-11-26",
+      "entry_price": 54.7,
+      "last_price": 55.0,
+      "stop_price": 53.6,
+      "cum_ret_pct": 0.55,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "entry_date": "2026-11-26",
+      "entry_price": 40.6,
+      "last_price": 39.16,
+      "stop_price": 39.97,
+      "cum_ret_pct": -3.55,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "002475",
+      "name": "立讯精密",
+      "entry_date": "2026-11-27",
+      "entry_price": 46.5,
+      "last_price": 45.66,
+      "stop_price": 48.68,
+      "cum_ret_pct": -1.81,
+      "trading_days": 9,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "603259",
+      "name": "药明康德",
+      "entry_date": "2026-11-27",
+      "entry_price": 146.0,
+      "last_price": 147.18,
+      "stop_price": 148.14,
+      "cum_ret_pct": 0.81,
+      "trading_days": 9,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600930",
+      "name": "华电新能",
+      "entry_date": "2026-11-27",
+      "entry_price": 3.91,
+      "last_price": 4.15,
+      "stop_price": 3.92,
+      "cum_ret_pct": 6.14,
+      "trading_days": 9,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601899",
+      "name": "紫金矿业",
+      "entry_date": "2026-11-27",
+      "entry_price": 23.75,
+      "last_price": 25.16,
+      "stop_price": 23.91,
+      "cum_ret_pct": 5.94,
+      "trading_days": 9,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "300274",
+      "name": "阳光电源",
+      "entry_date": "2026-11-27",
+      "entry_price": 71.5,
+      "last_price": 67.49,
+      "stop_price": 74.32,
+      "cum_ret_pct": -5.61,
+      "trading_days": 9,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "稳健价值"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "002050",
+      "name": "三花智控",
+      "entry_date": "2026-11-30",
+      "entry_price": 33.5,
+      "last_price": 33.61,
+      "stop_price": 34.9,
+      "cum_ret_pct": 0.33,
+      "trading_days": 8,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "603019",
+      "name": "中科曙光",
+      "entry_date": "2026-11-30",
+      "entry_price": 76.5,
+      "last_price": 85.52,
+      "stop_price": 76.7,
+      "cum_ret_pct": 11.79,
+      "trading_days": 8,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "300750",
+      "name": "宁德时代",
+      "entry_date": "2026-11-30",
+      "entry_price": 214.29,
+      "last_price": 202.12,
+      "stop_price": 210.49,
+      "cum_ret_pct": -5.68,
+      "trading_days": 8,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "均衡多因子",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600428",
+      "name": "中远海特",
+      "entry_date": "2026-11-30",
+      "entry_price": 11.2,
+      "last_price": 11.99,
+      "stop_price": 11.31,
+      "cum_ret_pct": 7.05,
+      "trading_days": 8,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "300308",
+      "name": "中际旭创",
+      "entry_date": "2026-11-30",
+      "entry_price": 510.99,
+      "last_price": 413.55,
+      "stop_price": 511.97,
+      "cum_ret_pct": -19.07,
+      "trading_days": 8,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "entry_date": "2026-12-01",
+      "entry_price": 39.96,
+      "last_price": 39.16,
+      "stop_price": 39.15,
+      "cum_ret_pct": -2.0,
+      "trading_days": 7,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "300059",
+      "name": "东方财富",
+      "entry_date": "2026-12-01",
+      "entry_price": 18.8,
+      "last_price": 18.32,
+      "stop_price": 18.18,
+      "cum_ret_pct": -2.55,
+      "trading_days": 7,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600309",
+      "name": "万华化学",
+      "entry_date": "2026-12-01",
+      "entry_price": 68.75,
+      "last_price": 69.9,
+      "stop_price": 67.79,
+      "cum_ret_pct": 1.67,
+      "trading_days": 7,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-12-01",
+      "entry_price": 55.74,
+      "last_price": 55.0,
+      "stop_price": 54.52,
+      "cum_ret_pct": -1.33,
+      "trading_days": 7,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600900",
+      "name": "长江电力",
+      "entry_date": "2026-12-01",
+      "entry_price": 30.89,
+      "last_price": 30.3,
+      "stop_price": 30.55,
+      "cum_ret_pct": -1.91,
+      "trading_days": 7,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "603019",
+      "name": "中科曙光",
+      "entry_date": "2026-12-02",
+      "entry_price": 79.37,
+      "last_price": 85.52,
+      "stop_price": 79.32,
+      "cum_ret_pct": 7.75,
+      "trading_days": 6,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "300059",
+      "name": "东方财富",
+      "entry_date": "2026-12-02",
+      "entry_price": 18.5,
+      "last_price": 18.32,
+      "stop_price": 18.15,
+      "cum_ret_pct": -0.97,
+      "trading_days": 6,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-12-02",
+      "entry_price": 56.02,
+      "last_price": 55.0,
+      "stop_price": 54.56,
+      "cum_ret_pct": -1.82,
+      "trading_days": 6,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "002475",
+      "name": "立讯精密",
+      "entry_date": "2026-12-02",
+      "entry_price": 50.53,
+      "last_price": 45.66,
+      "stop_price": 47.8,
+      "cum_ret_pct": -9.64,
+      "trading_days": 6,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600887",
+      "name": "伊利股份",
+      "entry_date": "2026-12-02",
+      "entry_price": 32.61,
+      "last_price": 34.55,
+      "stop_price": 32.0,
+      "cum_ret_pct": 5.95,
+      "trading_days": 6,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "300059",
+      "name": "东方财富",
+      "entry_date": "2026-12-03",
+      "entry_price": 18.43,
+      "last_price": 18.32,
+      "stop_price": 18.11,
+      "cum_ret_pct": -0.6,
+      "trading_days": 5,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-12-03",
+      "entry_price": 55.56,
+      "last_price": 55.0,
+      "stop_price": 54.52,
+      "cum_ret_pct": -1.01,
+      "trading_days": 5,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "资金热度"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "002475",
+      "name": "立讯精密",
+      "entry_date": "2026-12-03",
+      "entry_price": 49.5,
+      "last_price": 45.66,
+      "stop_price": 48.14,
+      "cum_ret_pct": -7.76,
+      "trading_days": 5,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "entry_date": "2026-12-03",
+      "entry_price": 1477.02,
+      "last_price": 1525.52,
+      "stop_price": 1454.27,
+      "cum_ret_pct": 3.28,
+      "trading_days": 5,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "缩量回踩",
+        "放量突破"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "000100",
+      "name": "TCL科技",
+      "entry_date": "2026-12-03",
+      "entry_price": 4.77,
+      "last_price": 4.88,
+      "stop_price": 4.72,
+      "cum_ret_pct": 2.31,
+      "trading_days": 5,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600519",
+      "name": "贵州茅台",
+      "entry_date": "2026-12-04",
+      "entry_price": 1489.88,
+      "last_price": 1525.52,
+      "stop_price": 1461.02,
+      "cum_ret_pct": 2.39,
+      "trading_days": 4,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "entry_date": "2026-12-04",
+      "entry_price": 42.1,
+      "last_price": 42.47,
+      "stop_price": 41.1,
+      "cum_ret_pct": 0.88,
+      "trading_days": 4,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "稳健价值",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "603939",
+      "name": "益丰药房",
+      "entry_date": "2026-12-04",
+      "entry_price": 25.92,
+      "last_price": 28.25,
+      "stop_price": 25.68,
+      "cum_ret_pct": 8.99,
+      "trading_days": 4,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-12-04",
+      "entry_price": 55.7,
+      "last_price": 55.0,
+      "stop_price": 54.13,
+      "cum_ret_pct": -1.26,
+      "trading_days": 4,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩",
+        "均衡多因子"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "000333",
+      "name": "美的集团",
+      "entry_date": "2026-12-04",
+      "entry_price": 90.76,
+      "last_price": 92.78,
+      "stop_price": 90.0,
+      "cum_ret_pct": 2.23,
+      "trading_days": 4,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600887",
+      "name": "伊利股份",
+      "entry_date": "2026-12-07",
+      "entry_price": 33.5,
+      "last_price": 34.55,
+      "stop_price": 33.62,
+      "cum_ret_pct": 3.13,
+      "trading_days": 3,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600060",
+      "name": "海信视像",
+      "entry_date": "2026-12-07",
+      "entry_price": 27.2,
+      "last_price": 29.5,
+      "stop_price": 27.46,
+      "cum_ret_pct": 8.46,
+      "trading_days": 3,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "300760",
+      "name": "迈瑞医疗",
+      "entry_date": "2026-12-07",
+      "entry_price": 183.99,
+      "last_price": 184.98,
+      "stop_price": 181.43,
+      "cum_ret_pct": 0.54,
+      "trading_days": 3,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-12-07",
+      "entry_price": 55.11,
+      "last_price": 55.0,
+      "stop_price": 54.38,
+      "cum_ret_pct": -0.2,
+      "trading_days": 3,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600398",
+      "name": "海澜之家",
+      "entry_date": "2026-12-07",
+      "entry_price": 6.74,
+      "last_price": 6.89,
+      "stop_price": 6.69,
+      "cum_ret_pct": 2.23,
+      "trading_days": 3,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-12-08",
+      "entry_price": 55.59,
+      "last_price": 55.0,
+      "stop_price": 54.7,
+      "cum_ret_pct": -1.06,
+      "trading_days": 2,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "缩量回踩",
+      "strategies": [
+        "缩量回踩",
+        "稳健价值",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600566",
+      "name": "济川药业",
+      "entry_date": "2026-12-08",
+      "entry_price": 31.25,
+      "last_price": 32.63,
+      "stop_price": 31.17,
+      "cum_ret_pct": 4.42,
+      "trading_days": 2,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601899",
+      "name": "紫金矿业",
+      "entry_date": "2026-12-08",
+      "entry_price": 24.35,
+      "last_price": 25.16,
+      "stop_price": 23.93,
+      "cum_ret_pct": 3.33,
+      "trading_days": 2,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "688041",
+      "name": "海光信息",
+      "entry_date": "2026-12-08",
+      "entry_price": 195.94,
+      "last_price": 210.8,
+      "stop_price": 196.71,
+      "cum_ret_pct": 7.58,
+      "trading_days": 2,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "300012",
+      "name": "华测检测",
+      "entry_date": "2026-12-08",
+      "entry_price": 16.04,
+      "last_price": 16.53,
+      "stop_price": 15.66,
+      "cum_ret_pct": 3.05,
+      "trading_days": 2,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "资金热度"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "688041",
+      "name": "海光信息",
+      "entry_date": "2026-12-09",
+      "entry_price": 201.93,
+      "last_price": 210.8,
+      "stop_price": 207.96,
+      "cum_ret_pct": 4.39,
+      "trading_days": 1,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "603939",
+      "name": "益丰药房",
+      "entry_date": "2026-12-09",
+      "entry_price": 27.5,
+      "last_price": 28.25,
+      "stop_price": 26.9,
+      "cum_ret_pct": 2.73,
+      "trading_days": 1,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "缩量回踩",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "601318",
+      "name": "中国平安",
+      "entry_date": "2026-12-09",
+      "entry_price": 55.8,
+      "last_price": 55.0,
+      "stop_price": 54.01,
+      "cum_ret_pct": -1.43,
+      "trading_days": 1,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "稳健价值",
+      "strategies": [
+        "稳健价值",
+        "缩量回踩"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "603019",
+      "name": "中科曙光",
+      "entry_date": "2026-12-09",
+      "entry_price": 84.5,
+      "last_price": 85.52,
+      "stop_price": 82.88,
+      "cum_ret_pct": 1.21,
+      "trading_days": 1,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false
+    },
+    {
+      "code": "600930",
+      "name": "华电新能",
+      "entry_date": "2026-12-09",
+      "entry_price": 4.01,
+      "last_price": 4.15,
+      "stop_price": 4.01,
+      "cum_ret_pct": 3.49,
+      "trading_days": 1,
+      "status": "hold",
+      "exit_reason": "",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "ai_tag": false
+    }
+  ]
+}

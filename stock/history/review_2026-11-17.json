@@ -1,0 +1,244 @@
+{
+  "date": "2026-11-17",
+  "pred_date": "2026-11-17",
+  "backfilled": true,
+  "total": 5,
+  "correct": 4,
+  "winrate": 80.0,
+  "avg_ret_pct": 2.58,
+  "evolve_summary": "历史回溯补齐（2026-11-17）· 池均幅 +2.58%",
+  "items": [
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 40.08,
+      "close_price": 40.66,
+      "stop_price": 39.11,
+      "change_pct": 1.45,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 39.11（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600690",
+      "name": "海尔智家",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "ref_price": 21.71,
+      "close_price": 22.3,
+      "stop_price": 21.45,
+      "change_pct": 2.72,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 21.45（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "002371",
+      "name": "北方华创",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "ref_price": 543.59,
+      "close_price": 568.75,
+      "stop_price": 547.14,
+      "change_pct": 4.63,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 547.14（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "000100",
+      "name": "TCL科技",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "ref_price": 4.56,
+      "close_price": 4.75,
+      "stop_price": 4.57,
+      "change_pct": 4.17,
+      "hit": true,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 4.57（回溯口径）",
+      "actual": "继续持有 · 命中上涨"
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "ref_price": 43.49,
+      "close_price": 43.45,
+      "stop_price": 42.55,
+      "change_pct": -0.09,
+      "hit": false,
+      "action": "继续持有",
+      "advice": "继续持有 · 失效底线 42.55（回溯口径）",
+      "actual": "继续持有 · 未涨"
+    }
+  ],
+  "t_window_tracker": [
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "entry_date": "2026-11-17",
+      "entry_price": 40.08,
+      "last_price": 40.12,
+      "stop_price": 39.11,
+      "cum_ret_pct": 0.1,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "资金热度",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 0.1,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +0.10% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "600690",
+      "name": "海尔智家",
+      "entry_date": "2026-11-17",
+      "entry_price": 21.71,
+      "last_price": 21.88,
+      "stop_price": 21.45,
+      "cum_ret_pct": 0.78,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "缩量回踩"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 0.78,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +0.78% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "002371",
+      "name": "北方华创",
+      "entry_date": "2026-11-17",
+      "entry_price": 543.59,
+      "last_price": 564.08,
+      "stop_price": 547.14,
+      "cum_ret_pct": 3.77,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "顺势承接"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 3.77,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +3.77% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "000100",
+      "name": "TCL科技",
+      "entry_date": "2026-11-17",
+      "entry_price": 4.56,
+      "last_price": 4.81,
+      "stop_price": 4.57,
+      "cum_ret_pct": 5.48,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "放量突破",
+      "strategies": [
+        "放量突破",
+        "顺势承接",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": 5.48,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) +5.48% · 满10日到期结清"
+      }
+    },
+    {
+      "code": "600036",
+      "name": "招商银行",
+      "entry_date": "2026-11-17",
+      "entry_price": 43.49,
+      "last_price": 42.34,
+      "stop_price": 42.55,
+      "cum_ret_pct": -2.64,
+      "trading_days": 10,
+      "status": "expired",
+      "exit_reason": "满10日到期结清",
+      "strategy": "资金热度",
+      "strategies": [
+        "资金热度",
+        "放量突破",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "t_tag": {
+        "window": "T+10",
+        "days": 10,
+        "ret_pct": -2.64,
+        "color": "gray",
+        "action": "已卖出",
+        "label": "T+10(第10日) -2.64% · 满10日到期结清"
+      }
+    }
+  ]
+}
