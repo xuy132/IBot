@@ -4,7 +4,6 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>A股智能盘前预测与复盘进化终端</title>
-<script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <style>
   :root {
     --bg: #070b14;
@@ -204,15 +203,16 @@
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
   .chart-stage {
     position: relative; width: 100%; height: 390px;
-    background: #070b14; border-radius: 10px; border: 1px solid var(--border); overflow: hidden;
+    background: linear-gradient(180deg, #070c17 0%, #0a1120 100%);
+    border-radius: 10px; border: 1px solid var(--border); overflow: hidden;
+    user-select: none;
   }
-  #tvChartContainer { width: 100%; height: 100%; }
-  #fallbackCanvas { display: none; width: 100%; height: 100%; }
+  #chartSvg { width: 100%; height: 100%; display: block; cursor: crosshair; }
   .crosshair-hud {
-    position: absolute; top: 8px; left: 10px; z-index: 10;
-    background: rgba(7, 11, 20, 0.82); border: 1px solid var(--border);
-    padding: 4px 10px; border-radius: 7px; font-size: 11.5px; font-family: var(--mono);
-    color: #cbd5e1; pointer-events: none;
+    position: absolute; top: 10px; left: 12px; z-index: 10;
+    background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 5px 11px; border-radius: 7px; font-size: 11.5px; font-family: var(--mono);
+    color: #e2e8f0; pointer-events: none; backdrop-filter: blur(4px);
   }
 </style>
 </head>
@@ -237,7 +237,7 @@
     <div class="idx-box"><span class="idx-name">中证1000</span><span class="idx-num mono" id="idx_sh000852">--</span></div>
   </div>
 
-  <!-- 顶部双卡片：单排紧凑 + 实时/快照一键切换（已去掉浮窗对比按钮） -->
+  <!-- 顶部双卡片：单排紧凑 + 实时/快照一键切换 -->
   <div class="top-grid">
     <div class="card regime-card neutral" id="regimeCard">
       <div class="card-hd">
@@ -329,7 +329,7 @@
   <div class="card" style="margin-bottom:14px">
     <div class="card-hd">
       <span class="card-title" id="predTitle">🚀 今日早盘上涨推荐池</span>
-      <span class="sub-note">点击任意 6 位代码打开 TradingView 交互终端（分时含金色均价线 + 日/周/月 K 线）</span>
+      <span class="sub-note">点击任意 6 位代码查看实时行情终端（分时含金色均价线 + 日/周/月 K 线）</span>
     </div>
     <div style="overflow-x:auto">
       <table>
@@ -379,7 +379,7 @@
   </div>
 </div>
 
-<!-- TradingView 交互行情与 K 线终端弹窗 -->
+<!-- 个股交互行情与 K 线终端弹窗 -->
 <div class="modal-mask" id="klineModal">
   <div class="modal-box">
     <div class="card-hd">
@@ -408,12 +408,11 @@
         <button class="float-trigger" id="btnRefreshStock" type="button">刷新行情</button>
       </div>
     </div>
-    <div class="chart-stage">
+    <div class="chart-stage" id="chartStage">
       <div class="crosshair-hud" id="crosshairHud">移动鼠标查看精确价格 / 均价 / 涨跌</div>
-      <div id="tvChartContainer"></div>
-      <canvas id="fallbackCanvas" width="880" height="390"></canvas>
+      <svg id="chartSvg" viewBox="0 0 880 390" preserveAspectRatio="none"></svg>
     </div>
-    <div id="klineStatusNote" class="sub-note" style="margin-top:6px">引擎：TradingView Lightweight Charts · 滚轮缩放 / 拖拽平移</div>
+    <div id="klineStatusNote" class="sub-note" style="margin-top:6px">实时行情与交互走势 · 移动鼠标查看精准价位</div>
   </div>
 </div>
 
@@ -428,7 +427,6 @@ const FACTOR_LABELS = {
   vol_price: "量比与量价突破效率"
 };
 
-// 全市场跨行业与跨市值代表性样本池（覆盖沪深主板、创业板、科创板各行业龙头，100%走腾讯 <script> 秒出）
 const MARKET_BREADTH_BASKET = [
   "sh600519","sh601318","sh600036","sh601166","sh600900","sh601088","sh601857","sh600028","sh601668","sh600030",
   "sh601398","sh601939","sh601288","sh601988","sh600000","sh600016","sh601601","sh601628","sh601818","sh600050",
@@ -449,7 +447,6 @@ let LIVE_BREADTH = null;
 let LIVE_INDICES_TEXT = "";
 let REGIME_VIEW = "live";
 let BREADTH_VIEW = "live";
-let tvChartInstance = null;
 
 function fmtTimeBJ(d = new Date()) {
   return d.toLocaleString("zh-CN", {
@@ -622,7 +619,7 @@ function updateRegimeCard() {
       <span class="tag-chip">实时中位数 ${LIVE_BREADTH.median_chg >= 0 ? "+" : ""}${LIVE_BREADTH.median_chg}%</span>
       <span class="tag-chip snap-keep">快照选股纪律：上限 ${snapReg.target_count ?? "--"} 只 · 单票 ${snapReg.max_position ?? "--"}</span>
     `;
-    descEl.textContent = `${LIVE_INDICES_TEXT ? LIVE_INDICES_TEXT + " | " : ""}采样口径：${LIVE_BREADTH.source}（${LIVE_BREADTH.sampled_at}），与快照（${snapAt}）实时对照。`;
+    descEl.textContent = `${LIVE_INDICES_TEXT ? LIVE_INDICES_TEXT + " | " : ""}采样口径：${LIVE_BREADTH.source}（${LIVE_BREADTH.sampled_at}），与快照（${snapAt}）独立对照。`;
   } else {
     card.className = `card regime-card ${snapReg.mode || "neutral"}`;
     titleEl.textContent = snapReg.label || "🟡 快照风控模式";
@@ -695,7 +692,6 @@ function buildBreadthStatsFromChgs(chgs, sourceName, scaleToMarket = false) {
   };
 }
 
-// 源1：东财 JSONP 全市场涨跌
 async function tryEastmoneyBreadthJsonp() {
   const baseEmUrl =
     "https://push2.eastmoney.com/api/qt/clist/get?pz=3500&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281" +
@@ -715,7 +711,6 @@ async function tryEastmoneyBreadthJsonp() {
   return buildBreadthStatsFromChgs(chgs, "东财全市场实时", false);
 }
 
-// 源2：腾讯批量 <script> 核心宽基代表样本估算（100% 穿透防拦截，秒出真实实时盘面）
 async function tryTencentBasketBreadth() {
   const extraPredCodes = (SNAPSHOT_DATA.today?.items || []).map(it => toPrefixedSymbol(it.code));
   const pool = Array.from(new Set([...MARKET_BREADTH_BASKET, ...extraPredCodes]));
@@ -733,14 +728,13 @@ async function tryTencentBasketBreadth() {
     }
   }
   if (chgs.length < 50) throw new Error("腾讯样本不足");
-  return buildBreadthStatsFromChgs(chgs, `腾讯实时宽基映射(${chgs.length}样本)`, true);
+  return buildBreadthStatsFromChgs(chgs, `腾讯宽基映射(${chgs.length}样本)`, true);
 }
 
 async function fetchLiveMarketJsonp() {
   const liveBadge = document.getElementById("liveTimeBadge");
   liveBadge.textContent = "实时外载：同步中...";
 
-  // 1. 三大指数实时行情卡片
   loadTencentQtScript(["sh000001", "sz399001", "sh000852"], 6000)
     .then(qMap => {
       const syms = ["sh000001", "sz399001", "sh000852"];
@@ -762,7 +756,6 @@ async function fetchLiveMarketJsonp() {
     })
     .catch(() => {});
 
-  // 2. 全市场涨跌分布：东财全量 + 腾讯宽基映射双源竞速
   try {
     const liveData = await Promise.any([
       tryEastmoneyBreadthJsonp(),
@@ -878,269 +871,256 @@ function renderReviewAndStats() {
   }
 }
 
-// ================= TradingView Lightweight Charts 交互终端 =================
+// ================= 高清自适应 SVG 交互分时（蓝线+金线）与日/周/月 K 线终端 =================
 let curStockCode = "600031", curStockName = "三一重工", curChartMode = "intraday", curPrevClose = 0;
 
-function destroyTvChart() {
-  if (tvChartInstance) {
-    try { tvChartInstance.remove(); } catch (_) {}
-    tvChartInstance = null;
-  }
-  const box = document.getElementById("tvChartContainer");
-  if (box) box.innerHTML = "";
-}
-
 function showChartStatusMessage(msg) {
-  destroyTvChart();
-  const tvBox = document.getElementById("tvChartContainer");
-  const fb = document.getElementById("fallbackCanvas");
-  tvBox.style.display = "none";
-  fb.style.display = "block";
-  const ctx = fb.getContext("2d");
-  ctx.clearRect(0, 0, fb.width, fb.height);
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "14px sans-serif";
-  ctx.fillText(msg, 24, 48);
+  const svg = document.getElementById("chartSvg");
+  svg.innerHTML = `<text x="28" y="52" fill="#94a3b8" font-size="14" font-family="sans-serif">${msg}</text>`;
   document.getElementById("crosshairHud").textContent = msg;
 }
 
-function calcMA(candles, period) {
-  const out = [];
-  for (let i = period - 1; i < candles.length; i++) {
-    let sum = 0;
-    for (let j = i - period + 1; j <= i; j++) sum += candles[j].close;
-    out.push({ time: candles[i].time, value: Number((sum / period).toFixed(3)) });
-  }
-  return out;
-}
-
-function renderTvIntraday(pts, preClose) {
-  if (!pts.length) {
+function renderSvgIntraday(pts, preClose) {
+  if (!pts || !pts.length) {
     showChartStatusMessage("暂无分时数据");
     return;
   }
-  const tvBox = document.getElementById("tvChartContainer");
-  const fb = document.getElementById("fallbackCanvas");
+  const svg = document.getElementById("chartSvg");
   const hud = document.getElementById("crosshairHud");
+  const W = 880, H = 390;
+  const padL = 16, padR = 64, padT = 42, padB = 28;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
 
-  if (!window.LightweightCharts) {
-    showChartStatusMessage("TradingView 图表库未加载，请检查网络或刷新重试");
-    return;
+  const vals = [];
+  pts.forEach(p => {
+    vals.push(p.price);
+    if (p.avgPrice > 0) vals.push(p.avgPrice);
+  });
+  const firstP = pts[0].price;
+  const validPre = (preClose > 0 && Math.abs(firstP - preClose) / preClose <= 0.22) ? preClose : firstP;
+  vals.push(validPre);
+
+  let maxP = Math.max(...vals);
+  let minP = Math.min(...vals);
+  const margin = Math.max(0.02, (maxP - minP) * 0.14);
+  maxP += margin;
+  minP -= margin;
+  const span = Math.max(0.01, maxP - minP);
+
+  const toX = (i) => padL + (i / Math.max(1, pts.length - 1)) * plotW;
+  const toY = (v) => padT + (1 - (v - minP) / span) * plotH;
+
+  let gridHtml = "";
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + (g / 4) * plotH;
+    const pTick = maxP - (g / 4) * span;
+    gridHtml += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.1)" stroke-width="1"/>`;
+    gridHtml += `<text x="${padL + plotW + 6}" y="${(y + 4).toFixed(1)}" fill="#94a3b8" font-size="11" font-family="monospace">${pTick.toFixed(2)}</text>`;
   }
 
-  fb.style.display = "none";
-  tvBox.style.display = "block";
-  destroyTvChart();
+  const yPre = toY(validPre);
+  gridHtml += `<line x1="${padL}" y1="${yPre.toFixed(1)}" x2="${padL + plotW}" y2="${yPre.toFixed(1)}" stroke="rgba(148,163,184,0.5)" stroke-width="1" stroke-dasharray="4 4"/>`;
+  gridHtml += `<text x="${padL + plotW + 6}" y="${(yPre + 4).toFixed(1)}" fill="#cbd5e1" font-size="11" font-family="monospace">${validPre.toFixed(2)}</text>`;
 
-  const chart = LightweightCharts.createChart(tvBox, {
-    width: tvBox.clientWidth || 880,
-    height: tvBox.clientHeight || 390,
-    layout: {
-      background: { type: "solid", color: "#070b14" },
-      textColor: "#94a3b8",
-      attributionLogo: false,
-      fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-    },
-    grid: {
-      vertLines: { color: "rgba(148, 163, 184, 0.08)" },
-      horzLines: { color: "rgba(148, 163, 184, 0.08)" }
-    },
-    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
-    rightPriceScale: {
-      borderColor: "rgba(148, 163, 184, 0.2)",
-      scaleMargins: { top: 0.14, bottom: 0.12 }
-    },
-    timeScale: {
-      borderColor: "rgba(148, 163, 184, 0.2)",
-      timeVisible: true,
-      secondsVisible: false
-    }
-  });
-  tvChartInstance = chart;
+  const linePts = pts.map((p, i) => `${toX(i).toFixed(1)},${toY(p.price).toFixed(1)}`);
+  const areaPts = `${padL},${padT + plotH} ` + linePts.join(" ") + ` ${toX(pts.length - 1).toFixed(1)},${padT + plotH}`;
+  const goldPts = pts.map((p, i) => `${toX(i).toFixed(1)},${toY(p.avgPrice > 0 ? p.avgPrice : p.price).toFixed(1)}`);
 
-  const priceSeries = chart.addAreaSeries({
-    lineColor: "#38bdf8",
-    topColor: "rgba(56, 189, 248, 0.26)",
-    bottomColor: "rgba(56, 189, 248, 0.01)",
-    lineWidth: 2,
-    priceLineVisible: true
-  });
+  const fmtT = (t) => {
+    const s = String(t || "").replace(":", "").padStart(4, "0");
+    return `${s.slice(0, 2)}:${s.slice(2, 4)}`;
+  };
+  const midIdx = Math.floor(pts.length / 2);
+  const timeAxisHtml = `
+    <text x="${padL}" y="${H - 8}" fill="#64748b" font-size="11" font-family="monospace">${fmtT(pts[0].time)}</text>
+    <text x="${toX(midIdx).toFixed(1)}" y="${H - 8}" fill="#64748b" font-size="11" font-family="monospace" text-anchor="middle">${fmtT(pts[midIdx].time)}</text>
+    <text x="${padL + plotW}" y="${H - 8}" fill="#64748b" font-size="11" font-family="monospace" text-anchor="end">${fmtT(pts[pts.length - 1].time)}</text>
+  `;
 
-  const goldAvgSeries = chart.addLineSeries({
-    color: "#fbbf24",
-    lineWidth: 2,
-    title: "均价(金线)",
-    priceLineVisible: false
-  });
-
-  const baseDay = Math.floor(new Date("2026-12-10T00:00:00Z").getTime() / 1000);
-  const priceData = [];
-  const avgData = [];
-  const labelMap = new Map();
-
-  pts.forEach((p) => {
-    const rawT = String(p.time || "").replace(":", "").padStart(4, "0");
-    const hh = Number(rawT.slice(0, 2)) || 9;
-    const mm = Number(rawT.slice(2, 4)) || 30;
-    const tSec = Math.floor(baseDay + hh * 3600 + mm * 60);
-    if (!labelMap.has(tSec)) {
-      labelMap.set(tSec, `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`);
-      priceData.push({ time: tSec, value: p.price });
-      avgData.push({ time: tSec, value: p.avgPrice > 0 ? p.avgPrice : p.price });
-    }
-  });
-
-  priceSeries.setData(priceData);
-  goldAvgSeries.setData(avgData);
-
-  const firstPrice = priceData[0]?.value || 0;
-  if (preClose > 0 && firstPrice > 0 && Math.abs(firstPrice - preClose) / preClose <= 0.22) {
-    priceSeries.createPriceLine({
-      price: preClose,
-      color: "rgba(148, 163, 184, 0.55)",
-      lineWidth: 1,
-      lineStyle: LightweightCharts.LineStyle.Dashed,
-      axisLabelVisible: true,
-      title: "昨收"
-    });
-  }
-
-  chart.timeScale().fitContent();
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="intradayFill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.01"/>
+      </linearGradient>
+    </defs>
+    ${gridHtml}
+    ${timeAxisHtml}
+    <polygon points="${areaPts}" fill="url(#intradayFill)"/>
+    <polyline points="${linePts.join(" ")}" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/>
+    <polyline points="${goldPts.join(" ")}" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linejoin="round"/>
+    <g id="crosshairGroup" style="display:none">
+      <line id="chVLine" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="rgba(226,232,240,0.4)" stroke-width="1" stroke-dasharray="3 3"/>
+      <line id="chHLine" x1="${padL}" y1="0" x2="${padL + plotW}" y2="0" stroke="rgba(226,232,240,0.4)" stroke-width="1" stroke-dasharray="3 3"/>
+      <circle id="chDotBlue" cx="0" cy="0" r="4" fill="#38bdf8" stroke="#070b14" stroke-width="1.5"/>
+      <circle id="chDotGold" cx="0" cy="0" r="4" fill="#fbbf24" stroke="#070b14" stroke-width="1.5"/>
+    </g>
+  `;
 
   const lastPt = pts[pts.length - 1];
-  const lastTimeLabel = labelMap.get(priceData[priceData.length - 1].time) || lastPt.time;
-  const updateHud = (pVal, aVal, tStr) => {
-    const chgStr = preClose > 0 ? `${pVal >= preClose ? "+" : ""}${(((pVal - preClose) / preClose) * 100).toFixed(2)}%` : "--";
-    hud.innerHTML = `时间 <strong>${tStr}</strong> · 分时价 <strong style="color:#38bdf8">${pVal.toFixed(2)}</strong> (${chgStr}) · 金线均价 <strong style="color:#fbbf24">${aVal.toFixed(2)}</strong>`;
+  const updateHud = (p) => {
+    const chg = validPre > 0 ? `${p.price >= validPre ? "+" : ""}${(((p.price - validPre) / validPre) * 100).toFixed(2)}%` : "--";
+    const avg = p.avgPrice > 0 ? p.avgPrice : p.price;
+    hud.innerHTML = `时间 <strong>${fmtT(p.time)}</strong> · 分时价 <strong style="color:#38bdf8">${p.price.toFixed(2)}</strong> (${chg}) · 金线均价 <strong style="color:#fbbf24">${avg.toFixed(2)}</strong>`;
   };
-  updateHud(lastPt.price, lastPt.avgPrice || lastPt.price, lastTimeLabel);
+  updateHud(lastPt);
 
-  chart.subscribeCrosshairMove(param => {
-    if (!param || !param.time) {
-      updateHud(lastPt.price, lastPt.avgPrice || lastPt.price, lastTimeLabel);
-      return;
-    }
-    const pObj = param.seriesData.get(priceSeries);
-    const aObj = param.seriesData.get(goldAvgSeries);
-    if (pObj) {
-      updateHud(pObj.value, aObj ? aObj.value : pObj.value, labelMap.get(param.time) || "--:--");
-    }
-  });
+  const chGroup = document.getElementById("crosshairGroup");
+  const chV = document.getElementById("chVLine");
+  const chH = document.getElementById("chHLine");
+  const dotB = document.getElementById("chDotBlue");
+  const dotG = document.getElementById("chDotGold");
+
+  svg.onmousemove = (e) => {
+    const rect = svg.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const ratio = Math.max(0, Math.min(1, (mx - padL) / plotW));
+    const idx = Math.round(ratio * (pts.length - 1));
+    const p = pts[idx];
+    if (!p) return;
+    const cx = toX(idx);
+    const cyB = toY(p.price);
+    const cyG = toY(p.avgPrice > 0 ? p.avgPrice : p.price);
+    chGroup.style.display = "block";
+    chV.setAttribute("x1", cx); chV.setAttribute("x2", cx);
+    chH.setAttribute("y1", cyB); chH.setAttribute("y2", cyB);
+    dotB.setAttribute("cx", cx); dotB.setAttribute("cy", cyB);
+    dotG.setAttribute("cx", cx); dotG.setAttribute("cy", cyG);
+    updateHud(p);
+  };
+  svg.onmouseleave = () => {
+    chGroup.style.display = "none";
+    updateHud(lastPt);
+  };
 }
 
-function renderTvCandles(candles) {
-  if (!candles.length) {
+function renderSvgCandles(candles) {
+  if (!candles || !candles.length) {
     showChartStatusMessage("暂无 K 线数据");
     return;
   }
-  const tvBox = document.getElementById("tvChartContainer");
-  const fb = document.getElementById("fallbackCanvas");
+  const svg = document.getElementById("chartSvg");
   const hud = document.getElementById("crosshairHud");
+  const W = 880, H = 390;
+  const padL = 16, padR = 64, padT = 42, padB = 28;
+  const plotW = W - padL - padR;
+  const priceH = (H - padT - padB) * 0.74;
+  const volTop = padT + priceH + 10;
+  const volH = (H - padT - padB) * 0.22;
 
-  if (!window.LightweightCharts) {
-    showChartStatusMessage("TradingView 图表库未加载，请检查网络或刷新重试");
-    return;
+  const highs = candles.map(c => c.high || Math.max(c.open, c.close));
+  const lows = candles.map(c => c.low || Math.min(c.open, c.close));
+  const maxP = Math.max(...highs);
+  const minP = Math.min(...lows);
+  const span = Math.max(0.01, maxP - minP);
+  const maxVol = Math.max(1, ...candles.map(c => c.volume || 0));
+
+  const stepW = plotW / candles.length;
+  const toX = (i) => padL + i * stepW + stepW * 0.5;
+  const toY = (v) => padT + (1 - (v - minP) / span) * priceH;
+
+  let gridHtml = "";
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + (g / 4) * priceH;
+    const pTick = maxP - (g / 4) * span;
+    gridHtml += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.1)" stroke-width="1"/>`;
+    gridHtml += `<text x="${padL + plotW + 6}" y="${(y + 4).toFixed(1)}" fill="#94a3b8" font-size="11" font-family="monospace">${pTick.toFixed(2)}</text>`;
   }
 
-  fb.style.display = "none";
-  tvBox.style.display = "block";
-  destroyTvChart();
+  let barsHtml = "";
+  const bodyW = Math.max(3, Math.min(10, stepW * 0.64));
+  candles.forEach((c, i) => {
+    const isUp = c.close >= c.open;
+    const color = isUp ? "#ef4444" : "#22c55e";
+    const x = toX(i);
+    const yH = toY(c.high || Math.max(c.open, c.close));
+    const yL = toY(c.low || Math.min(c.open, c.close));
+    const yO = toY(c.open);
+    const yC = toY(c.close);
+    const bTop = Math.min(yO, yC);
+    const bH = Math.max(2, Math.abs(yC - yO));
 
-  const chart = LightweightCharts.createChart(tvBox, {
-    width: tvBox.clientWidth || 880,
-    height: tvBox.clientHeight || 390,
-    layout: {
-      background: { type: "solid", color: "#070b14" },
-      textColor: "#94a3b8",
-      attributionLogo: false,
-      fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-    },
-    grid: {
-      vertLines: { color: "rgba(148, 163, 184, 0.08)" },
-      horzLines: { color: "rgba(148, 163, 184, 0.08)" }
-    },
-    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
-    rightPriceScale: {
-      borderColor: "rgba(148, 163, 184, 0.2)",
-      scaleMargins: { top: 0.12, bottom: 0.24 }
-    },
-    timeScale: { borderColor: "rgba(148, 163, 184, 0.2)" }
-  });
-  tvChartInstance = chart;
+    barsHtml += `<line x1="${x.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${x.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${color}" stroke-width="1.2"/>`;
+    barsHtml += `<rect x="${(x - bodyW / 2).toFixed(1)}" y="${bTop.toFixed(1)}" width="${bodyW.toFixed(1)}" height="${bH.toFixed(1)}" fill="${color}"/>`;
 
-  const candleSeries = chart.addCandlestickSeries({
-    upColor: "#ef4444",
-    downColor: "#22c55e",
-    borderUpColor: "#ef4444",
-    borderDownColor: "#22c55e",
-    wickUpColor: "#ef4444",
-    wickDownColor: "#22c55e"
+    const vh = ((c.volume || 0) / maxVol) * volH;
+    barsHtml += `<rect x="${(x - bodyW / 2).toFixed(1)}" y="${(volTop + volH - vh).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${Math.max(1, vh).toFixed(1)}" fill="${color}" opacity="0.45"/>`;
   });
 
-  const volSeries = chart.addHistogramSeries({
-    priceFormat: { type: "volume" },
-    priceScaleId: ""
-  });
-  volSeries.priceScale().applyOptions({
-    scaleMargins: { top: 0.8, bottom: 0 }
-  });
-
-  const ma5Series = chart.addLineSeries({ color: "#f8fafc", lineWidth: 1.4, priceLineVisible: false });
-  const ma10Series = chart.addLineSeries({ color: "#fbbf24", lineWidth: 1.4, priceLineVisible: false });
-  const ma20Series = chart.addLineSeries({ color: "#c084fc", lineWidth: 1.4, priceLineVisible: false });
-
-  const seenDates = new Set();
-  const clean = [];
-  for (const r of candles) {
-    const dStr = String(r.date || "").slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dStr) || seenDates.has(dStr)) continue;
-    seenDates.add(dStr);
-    clean.push({
-      time: dStr,
-      open: r.open,
-      high: r.high || Math.max(r.open, r.close),
-      low: r.low || Math.min(r.open, r.close),
-      close: r.close,
-      volume: r.volume || 0
-    });
-  }
-  clean.sort((a, b) => (a.time < b.time ? -1 : 1));
-
-  candleSeries.setData(clean.map(c => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
-  volSeries.setData(clean.map(c => ({
-    time: c.time,
-    value: c.volume,
-    color: c.close >= c.open ? "rgba(239, 68, 68, 0.35)" : "rgba(34, 197, 94, 0.35)"
-  })));
-  ma5Series.setData(calcMA(clean, 5));
-  ma10Series.setData(calcMA(clean, 10));
-  ma20Series.setData(calcMA(clean, 20));
-
-  chart.timeScale().fitContent();
-
-  const lastC = clean[clean.length - 1];
-  const updateKlineHud = (bar) => {
-    if (!bar) return;
-    const color = bar.close >= bar.open ? "#ef4444" : "#22c55e";
-    hud.innerHTML = `${bar.time} · 开 ${bar.open.toFixed(2)} · 高 ${bar.high.toFixed(2)} · 低 ${bar.low.toFixed(2)} · 收 <strong style="color:${color}">${bar.close.toFixed(2)}</strong>`;
-  };
-  updateKlineHud(lastC);
-
-  chart.subscribeCrosshairMove(param => {
-    if (!param || !param.time) {
-      updateKlineHud(lastC);
-      return;
+  const maCfgs = [
+    { p: 5, color: "#f8fafc" },
+    { p: 10, color: "#fbbf24" },
+    { p: 20, color: "#c084fc" }
+  ];
+  let maHtml = "";
+  for (const cfg of maCfgs) {
+    const pts = [];
+    for (let i = cfg.p - 1; i < candles.length; i++) {
+      let sum = 0;
+      for (let j = i - cfg.p + 1; j <= i; j++) sum += candles[j].close;
+      pts.push(`${toX(i).toFixed(1)},${toY(sum / cfg.p).toFixed(1)}`);
     }
-    const bar = param.seriesData.get(candleSeries);
-    if (bar) updateKlineHud(bar);
-  });
+    if (pts.length > 1) {
+      maHtml += `<polyline points="${pts.join(" ")}" fill="none" stroke="${cfg.color}" stroke-width="1.4"/>`;
+    }
+  }
+
+  const midIdx = Math.floor(candles.length / 2);
+  const timeAxisHtml = `
+    <text x="${padL}" y="${H - 8}" fill="#64748b" font-size="11" font-family="monospace">${candles[0].date}</text>
+    <text x="${toX(midIdx).toFixed(1)}" y="${H - 8}" fill="#64748b" font-size="11" font-family="monospace" text-anchor="middle">${candles[midIdx].date}</text>
+    <text x="${padL + plotW}" y="${H - 8}" fill="#64748b" font-size="11" font-family="monospace" text-anchor="end">${candles[candles.length - 1].date}</text>
+  `;
+
+  svg.innerHTML = `
+    ${gridHtml}
+    ${timeAxisHtml}
+    ${barsHtml}
+    ${maHtml}
+    <g id="kCrossGroup" style="display:none">
+      <line id="kChV" x1="0" y1="${padT}" x2="0" y2="${volTop + volH}" stroke="rgba(226,232,240,0.4)" stroke-width="1" stroke-dasharray="3 3"/>
+      <line id="kChH" x1="${padL}" y1="0" x2="${padL + plotW}" y2="0" stroke="rgba(226,232,240,0.4)" stroke-width="1" stroke-dasharray="3 3"/>
+    </g>
+  `;
+
+  const lastBar = candles[candles.length - 1];
+  const updateKHud = (b) => {
+    const col = b.close >= b.open ? "#ef4444" : "#22c55e";
+    hud.innerHTML = `${b.date} · 开 ${b.open.toFixed(2)} · 高 ${b.high.toFixed(2)} · 低 ${b.low.toFixed(2)} · 收 <strong style="color:${col}">${b.close.toFixed(2)}</strong>`;
+  };
+  updateKHud(lastBar);
+
+  const kGroup = document.getElementById("kCrossGroup");
+  const kV = document.getElementById("kChV");
+  const kH = document.getElementById("kChH");
+
+  svg.onmousemove = (e) => {
+    const rect = svg.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const idx = Math.max(0, Math.min(candles.length - 1, Math.floor((mx - padL) / stepW)));
+    const b = candles[idx];
+    if (!b) return;
+    const cx = toX(idx);
+    const cy = toY(b.close);
+    kGroup.style.display = "block";
+    kV.setAttribute("x1", cx); kV.setAttribute("x2", cx);
+    kH.setAttribute("y1", cy); kH.setAttribute("y2", cy);
+    updateKHud(b);
+  };
+  svg.onmouseleave = () => {
+    kGroup.style.display = "none";
+    updateKHud(lastBar);
+  };
 }
 
 async function openKline(code, name) {
   curStockCode = String(code || "").replace(/\D/g, "").padStart(6, "0");
   curStockName = name || curStockCode;
   curPrevClose = 0;
-  document.getElementById("klineTitle").textContent = `${curStockName}（${curStockCode}）TradingView 交互终端`;
+  document.getElementById("klineTitle").textContent = `${curStockName}（${curStockCode}）实时行情终端`;
   document.getElementById("klineModal").classList.add("open");
   await refreshStockModal();
 }
@@ -1217,8 +1197,8 @@ async function loadAndDrawChart() {
 
         if (pts.length > 0) {
           if (realPreClose > 0) curPrevClose = realPreClose;
-          renderTvIntraday(pts, curPrevClose);
-          noteEl.textContent = `引擎：TradingView · 腾讯实时分时 ${tradeDate}（共 ${pts.length} 分钟 · 精准成交额均价）`;
+          renderSvgIntraday(pts, curPrevClose);
+          noteEl.textContent = `腾讯实时分时 ${tradeDate}（共 ${pts.length} 分钟 · 精准成交额均价）`;
           return;
         }
       }
@@ -1237,8 +1217,8 @@ async function loadAndDrawChart() {
           const sp = String(line).split(",");
           return { time: (sp[0] || "").slice(-5), price: Number(sp[2] || 0), avgPrice: Number(sp[7] || sp[2] || 0) };
         }).filter(p => p.price > 0);
-        renderTvIntraday(pts, preClose);
-        noteEl.textContent = `引擎：TradingView · 东财分时 JSONP（共 ${pts.length} 分钟）`;
+        renderSvgIntraday(pts, preClose);
+        noteEl.textContent = `东财实时分时（共 ${pts.length} 分钟）`;
         return;
       }
     } catch (_) {}
@@ -1274,8 +1254,8 @@ async function loadAndDrawChart() {
         low: Number(r[4] || 0),
         volume: Number(r[5] || 0)
       })).filter(x => x.close > 0);
-      renderTvCandles(candles);
-      noteEl.textContent = `引擎：TradingView · 腾讯前复权 ${labelMap[pKey]}（支持滚轮缩放 / 拖拽）`;
+      renderSvgCandles(candles);
+      noteEl.textContent = `腾讯前复权 ${labelMap[pKey]}（共 ${candles.length} 根 · 鼠标悬停查看 OHLC）`;
       return;
     }
   } catch (_) {}
@@ -1300,23 +1280,14 @@ async function loadAndDrawChart() {
           volume: Number(sp[5] || 0)
         };
       }).filter(x => x.close > 0);
-      renderTvCandles(candles);
-      noteEl.textContent = `引擎：TradingView · 东财前复权 ${labelMap[pKey]}`;
+      renderSvgCandles(candles);
+      noteEl.textContent = `东财前复权 ${labelMap[pKey]}（共 ${candles.length} 根）`;
       return;
     }
   } catch (_) {}
 
   showChartStatusMessage(`暂无 ${labelMap[pKey]} 数据（请点击“刷新行情”重试）`);
 }
-
-window.addEventListener("resize", () => {
-  if (tvChartInstance) {
-    const tvBox = document.getElementById("tvChartContainer");
-    if (tvBox && tvBox.clientWidth > 0) {
-      tvChartInstance.applyOptions({ width: tvBox.clientWidth, height: tvBox.clientHeight || 390 });
-    }
-  }
-});
 
 document.querySelectorAll("#regimeModeSwitch .seg-btn").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -1347,7 +1318,6 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 
 document.getElementById("btnCloseModal").addEventListener("click", () => {
   document.getElementById("klineModal").classList.remove("open");
-  destroyTvChart();
 });
 document.getElementById("btnRefreshLive").addEventListener("click", fetchLiveMarketJsonp);
 
