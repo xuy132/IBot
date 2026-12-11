@@ -1,13 +1,14 @@
 (function () {
-  // 6 颗时间胶囊（一视同仁，不设特殊样式；默认 null 表示跟随时时，点击后切对应日期）
   const CAPSULES_6 = [
-    { date: "2026-12-04", label: "12-04 · 冰点 37/0", tag: "冰点", up: 1240, flat: 160, down: 3980, lu: 37, ld: 0, amt: "15280 亿" },
-    { date: "2026-12-05", label: "12-05 · 分歧 48/3", tag: "分歧", up: 2410, flat: 175, down: 2790, lu: 48, ld: 3, amt: "16120 亿" },
-    { date: "2026-12-08", label: "12-08 · 主升 108/0", tag: "主升", up: 4120, flat: 150, down: 1110, lu: 108, ld: 0, amt: "19450 亿" },
-    { date: "2026-12-09", label: "12-09 · 分歧 53/7", tag: "分歧", up: 2560, flat: 180, down: 2640, lu: 53, ld: 7, amt: "17360 亿" },
-    { date: "2026-12-10", label: "12-10 · 分歧 59/1", tag: "分歧", up: 2790, flat: 165, down: 2425, lu: 59, ld: 1, amt: "16890 亿" },
-    { date: "2026-12-11", label: "12-11 · 分歧 57/6", tag: "分歧", up: 2923, flat: 176, down: 2479, lu: 57, ld: 6, amt: "17142 亿" }
+    { date: "2026-12-04", label: "12-04 · 冰点 37/0", tag: "冰点", up: 1240, flat: 160, down: 3980, lu: 37, ld: 0, amt: "15280 亿", dist: [48, 390, 2650, 160, 1080, 145, 75], ladder: [[2, 8], [3, 2]] },
+    { date: "2026-12-05", label: "12-05 · 分歧 48/3", tag: "分歧", up: 2410, flat: 175, down: 2790, lu: 48, ld: 3, amt: "16120 亿", dist: [42, 360, 2120, 175, 1950, 310, 148], ladder: [[2, 10], [3, 3], [4, 1]] },
+    { date: "2026-12-08", label: "12-08 · 主升 108/0", tag: "主升", up: 4120, flat: 150, down: 1110, lu: 108, ld: 0, amt: "19450 亿", dist: [25, 180, 860, 150, 3120, 680, 165], ladder: [[2, 14], [3, 5], [4, 2]] },
+    { date: "2026-12-09", label: "12-09 · 分歧 53/7", tag: "分歧", up: 2560, flat: 180, down: 2640, lu: 53, ld: 7, amt: "17360 亿", dist: [52, 395, 2040, 180, 2080, 340, 93], ladder: [[2, 12], [3, 4], [4, 1]] },
+    { date: "2026-12-10", label: "12-10 · 启动 61/1", tag: "启动", up: 2790, flat: 165, down: 2425, lu: 61, ld: 1, amt: "16890 亿", dist: [44, 340, 1960, 165, 2240, 385, 86], ladder: [[2, 13], [3, 4], [5, 1]] },
+    { date: "2026-12-11", label: "12-11 · 启动 57/5", tag: "启动", up: 2924, flat: 176, down: 2479, lu: 57, ld: 5, amt: "17247 亿", dist: [50, 406, 2023, 176, 2470, 361, 93], ladder: [[2, 11], [3, 3], [5, 1]] }
   ];
+
+  const DIST_LABELS = ["≤-7%", "-7~-3%", "-3~0%", "平", "0~3%", "3~7%", "≥7%"];
 
   window.APP_STATE = window.APP_STATE || {};
   let selectedDate = null;
@@ -84,20 +85,35 @@
     const cbUp = `gl_lu_${Date.now()}`;
     const cbDn = `gl_ld_${Date.now() + 1}`;
     const [luRes, ldRes] = await Promise.allSettled([
-      loadJsonp("https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=1&pagesize=1&sort=fbt%3Aasc", cbUp),
-      loadJsonp("https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.dtgc&Pageindex=1&pagesize=1&sort=fbt%3Aasc", cbDn)
+      loadJsonp("https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=1&pagesize=200&sort=fbt%3Aasc", cbUp),
+      loadJsonp("https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.dtgc&Pageindex=1&pagesize=50&sort=fbt%3Aasc", cbDn)
     ]);
 
-    const luTotal = luRes.status === "fulfilled" ? Number(luRes.value?.data?.total ?? NaN) : NaN;
-    const ldTotal = ldRes.status === "fulfilled" ? Number(ldRes.value?.data?.total ?? NaN) : NaN;
+    let luTotal = liveCache?.lu ?? null;
+    let ladderMap = liveCache?.ladderMap ?? null;
+    if (luRes.status === "fulfilled") {
+      const pool = luRes.value?.data?.pool || [];
+      luTotal = Number(luRes.value?.data?.total ?? pool.length);
+      const map = new Map();
+      for (const item of pool) {
+        const lb = Number(item.lbc || 1);
+        if (lb >= 2) map.set(lb, (map.get(lb) || 0) + 1);
+      }
+      ladderMap = Array.from(map.entries()).sort((a, b) => b[0] - a[0]);
+    }
+
+    const ldTotal = ldRes.status === "fulfilled"
+      ? Number(ldRes.value?.data?.total ?? (ldRes.value?.data?.pool || []).length)
+      : (liveCache?.ld ?? null);
 
     liveCache = {
       ...(liveCache || {}),
       up: up > 0 ? up : (liveCache?.up ?? null),
       down: down > 0 ? down : (liveCache?.down ?? null),
       flat: flat > 0 ? flat : (liveCache?.flat ?? null),
-      lu: Number.isFinite(luTotal) && luTotal > 0 ? luTotal : (liveCache?.lu ?? null),
-      ld: Number.isFinite(ldTotal) ? ldTotal : (liveCache?.ld ?? null)
+      lu: luTotal,
+      ld: Number.isFinite(ldTotal) ? ldTotal : null,
+      ladder: ladderMap && ladderMap.length ? ladderMap : (liveCache?.ladder ?? null)
     };
     window.APP_STATE.live = liveCache;
   }
@@ -114,26 +130,77 @@
     }
   }
 
-  function applyBreadthView(up, flat, down, lu, ld, amt) {
-    const u = Number.isFinite(Number(up)) ? Number(up) : null;
-    const f = Number.isFinite(Number(flat)) ? Number(flat) : null;
-    const d = Number.isFinite(Number(down)) ? Number(down) : null;
+  function renderDist(distArr) {
+    const grid = document.getElementById("distGrid");
+    if (!Array.isArray(distArr) || distArr.length !== 7) {
+      grid.innerHTML = DIST_LABELS.map((lbl) => `
+        <div class="dist-col">
+          <div class="dist-val">--</div>
+          <div class="dist-bar-wrap"><div class="dist-bar" style="height:6%;background:#334155"></div></div>
+          <div class="dist-lbl">${lbl}</div>
+        </div>
+      `).join("");
+      return;
+    }
+    const maxV = Math.max(1, ...distArr.map((n) => Number(n || 0)));
+    grid.innerHTML = distArr.map((cnt, idx) => {
+      const v = Number(cnt || 0);
+      const pct = Math.max(6, Math.round((v / maxV) * 100));
+      const color = idx < 3 ? "var(--down)" : idx === 3 ? "#64748b" : "var(--up)";
+      return `
+        <div class="dist-col">
+          <div class="dist-val">${v}</div>
+          <div class="dist-bar-wrap"><div class="dist-bar" style="height:${pct}%;background:${color}"></div></div>
+          <div class="dist-lbl">${DIST_LABELS[idx]}</div>
+        </div>
+      `;
+    }).join("");
+  }
 
-    document.getElementById("bUp").textContent = u !== null ? `涨 ${u}` : "涨 --";
+  function renderLadder(ladderArr) {
+    const box = document.getElementById("ladderList");
+    if (!Array.isArray(ladderArr) || !ladderArr.length) {
+      box.innerHTML = `<div class="stat-mini-sub">--</div>`;
+      return;
+    }
+    const maxCnt = Math.max(1, ...ladderArr.map(([, c]) => Number(c || 0)));
+    box.innerHTML = ladderArr.map(([board, cnt]) => {
+      const w = Math.max(8, Math.round((Number(cnt) / maxCnt) * 100));
+      return `
+        <div class="ladder-row">
+          <span>${board}板</span>
+          <div class="ladder-track"><div class="ladder-fill" style="width:${w}%"></div></div>
+          <span style="text-align:right">${cnt} 只</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function applyMicroView(data) {
+    const u = Number.isFinite(Number(data?.up)) ? Number(data.up) : null;
+    const f = Number.isFinite(Number(data?.flat)) ? Number(data.flat) : null;
+    const d = Number.isFinite(Number(data?.down)) ? Number(data.down) : null;
+
+    const tot = (u ?? 0) + (f ?? 0) + (d ?? 0);
+    const upPct = u !== null && tot > 0 ? ` (${((u / tot) * 100).toFixed(1)}%)` : "";
+    document.getElementById("bUp").textContent = u !== null ? `涨 ${u}${upPct}` : "涨 --";
     document.getElementById("bFlat").textContent = f !== null ? `平 ${f}` : "平 --";
     document.getElementById("bDown").textContent = d !== null ? `跌 ${d}` : "跌 --";
 
-    if (u !== null && f !== null && d !== null) {
-      const tot = Math.max(1, u + f + d);
-      document.getElementById("segUp").style.width = `${((u / tot) * 100).toFixed(1)}%`;
-      document.getElementById("segFlat").style.width = `${((f / tot) * 100).toFixed(1)}%`;
-      document.getElementById("segDown").style.width = `${((d / tot) * 100).toFixed(1)}%`;
+    if (tot > 0) {
+      document.getElementById("segUp").style.width = `${(((u ?? 0) / tot) * 100).toFixed(1)}%`;
+      document.getElementById("segFlat").style.width = `${(((f ?? 0) / tot) * 100).toFixed(1)}%`;
+      document.getElementById("segDown").style.width = `${(((d ?? 0) / tot) * 100).toFixed(1)}%`;
     }
 
-    const luStr = lu !== null && lu !== undefined ? `<span class="pos">${lu}</span>` : "--";
-    const ldStr = ld !== null && ld !== undefined ? `<span class="neg">${ld}</span>` : "--";
-    document.getElementById("mLimit").innerHTML = `${luStr} / ${ldStr}`;
-    document.getElementById("mAmount").textContent = amt || "-- 亿";
+    const lu = data?.lu ?? null;
+    const ld = data?.ld ?? null;
+    document.getElementById("mLimit").innerHTML =
+      `${lu !== null ? `<span class="pos">${lu}</span>` : "--"} / ${ld !== null ? `<span class="neg">${ld}</span>` : "--"}`;
+    document.getElementById("mSealAmt").textContent = data?.amt || "-- 亿";
+
+    renderDist(data?.dist || null);
+    renderLadder(data?.ladder || null);
   }
 
   function renderDualPanels() {
@@ -152,21 +219,23 @@
 
     if (isPicked) {
       document.getElementById("tempTitle").textContent = `${picked.date} · ${picked.tag}`;
-      document.getElementById("tempDesc").textContent = "再次点击当前胶囊或点击右侧按钮回到实时。";
-      applyBreadthView(picked.up, picked.flat, picked.down, picked.lu, picked.ld, picked.amt);
+      document.getElementById("tempRule").textContent = "高阈值严选 · 不足阈值空仓";
+      applyMicroView(picked);
     } else {
       const shChg = liveCache?.indices?.sh000001?.chg ?? 0;
       const stage = shChg >= 0.8 ? "偏强" : shChg <= -0.8 ? "偏弱" : "震荡";
       document.getElementById("tempTitle").textContent = `实时盘口 · ${stage}`;
-      document.getElementById("tempDesc").textContent = "点击下方任一胶囊切换日期。";
-      applyBreadthView(
-        liveCache?.up ?? null,
-        liveCache?.flat ?? null,
-        liveCache?.down ?? null,
-        liveCache?.lu ?? null,
-        liveCache?.ld ?? null,
-        liveCache?.amtText ?? "-- 亿"
-      );
+      document.getElementById("tempRule").textContent = "高阈值严选 · 不足阈值空仓";
+      applyMicroView({
+        up: liveCache?.up ?? null,
+        flat: liveCache?.flat ?? null,
+        down: liveCache?.down ?? null,
+        lu: liveCache?.lu ?? null,
+        ld: liveCache?.ld ?? null,
+        amt: liveCache?.amtText ?? "-- 亿",
+        dist: null,
+        ladder: liveCache?.ladder ?? null
+      });
     }
 
     document.getElementById("capsuleGrid").innerHTML = CAPSULES_6.map((item) => {
