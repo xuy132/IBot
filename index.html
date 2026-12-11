@@ -4,11 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>观澜 · 量化终端 · GUANLAN QUANT</title>
-  <link rel="stylesheet" href="./style.css?v=1" />
+  <link rel="stylesheet" href="./style.css?v=2" />
 </head>
 <body>
   <div class="wrap">
-    <!-- 门面顶栏 -->
     <header class="masthead">
       <div class="brand-block">
         <div class="emblem">GL</div>
@@ -28,14 +27,12 @@
       </div>
     </header>
 
-    <!-- 三大指数门面卡 -->
     <section class="indices-grid">
       <div class="idx-card"><span class="idx-label">上证指数</span><span class="idx-metric" id="q_sh000001">--</span></div>
       <div class="idx-card"><span class="idx-label">深证成指</span><span class="idx-metric" id="q_sz399001">--</span></div>
       <div class="idx-card"><span class="idx-label">中证1000</span><span class="idx-metric" id="q_sh000852">--</span></div>
     </section>
 
-    <!-- 动态双联区：左侧温度与风控 + 6 颗胶囊，右侧微观盘面 -->
     <section class="split-panel">
       <div class="panel-card">
         <div>
@@ -44,13 +41,13 @@
             <span class="chip" id="leftModeChip">实时</span>
           </div>
           <div class="temp-box" id="tempBox">
-            <div class="temp-main" id="tempTitle">正在连接实时盘口...</div>
-            <div class="temp-sub" id="tempDesc">默认跟随时时行情；点击下方任一胶囊切换对应日期。</div>
+            <div class="temp-main" id="tempTitle">--</div>
+            <div class="temp-sub" id="tempRule">--</div>
           </div>
           <div class="capsules-grid" id="capsuleGrid"></div>
         </div>
         <div class="panel-foot">
-          <span id="capsuleHint">当前为实时状态</span>
+          <span id="capsuleHint">实时</span>
           <button type="button" class="ghost-btn" id="btnReleaseCapsule" style="display:none">切回实时</button>
         </div>
       </div>
@@ -58,38 +55,57 @@
       <div class="panel-card">
         <div>
           <div class="panel-hd">
-            <span class="panel-title">微观盘面与涨跌生态</span>
+            <span class="panel-title">A股微观盘面与情绪分布</span>
             <span class="chip" id="rightModeChip">实时</span>
+          </div>
+          <div class="breadth-bar">
+            <div id="segUp" style="width:50%;background:var(--up)"></div>
+            <div id="segFlat" style="width:4%;background:#475569"></div>
+            <div id="segDown" style="width:46%;background:var(--down)"></div>
           </div>
           <div class="breadth-line">
             <span class="pos" id="bUp">涨 --</span>
             <span style="color:var(--text-3)" id="bFlat">平 --</span>
             <span class="neg" id="bDown">跌 --</span>
           </div>
-          <div class="breadth-bar">
-            <div id="segUp" style="width:33%;background:var(--up)"></div>
-            <div id="segFlat" style="width:4%;background:#475569"></div>
-            <div id="segDown" style="width:63%;background:var(--down)"></div>
-          </div>
-          <div class="stat-mini-grid">
+
+          <div class="dist-grid" id="distGrid"></div>
+
+          <div class="stat-4-grid">
             <div class="stat-mini">
               <div class="stat-mini-k">非 ST 涨停 / 跌停</div>
               <div class="stat-mini-v" id="mLimit">-- / --</div>
+              <div class="stat-mini-sub" id="mLimitSub">--</div>
             </div>
             <div class="stat-mini">
-              <div class="stat-mini-k">两市成交额</div>
-              <div class="stat-mini-v" id="mAmount">-- 亿</div>
+              <div class="stat-mini-k">封板率 / 两市成交额</div>
+              <div class="stat-mini-v" id="mSealAmt">-- · -- 亿</div>
+              <div class="stat-mini-sub" id="mSealSub">--</div>
             </div>
+            <div class="stat-mini">
+              <div class="stat-mini-k">昨涨停今日均表现</div>
+              <div class="stat-mini-v" id="mPrevZt">--</div>
+              <div class="stat-mini-sub" id="mPrevZtSub">--</div>
+            </div>
+            <div class="stat-mini">
+              <div class="stat-mini-k">昨涨停早盘 / 晋级率</div>
+              <div class="stat-mini-v" id="mPromo">--</div>
+              <div class="stat-mini-sub" id="mPromoSub">--</div>
+            </div>
+          </div>
+
+          <div class="ladder-block">
+            <div class="ladder-title">连板梯队分布（仅观察，不调权重）</div>
+            <div id="ladderList"></div>
           </div>
         </div>
         <div class="panel-foot">
-          <span id="rightSourceNote">数据源：实时脚本</span>
+          <span>实时脚本</span>
           <span class="mono" id="refreshClock">10s</span>
         </div>
       </div>
     </section>
 
-    <!-- 静态快照区：绩效、6+1 策略裁判席、推荐池、复盘与模拟账本 -->
     <section class="stack-section">
       <div class="panel-card">
         <div class="panel-hd">
@@ -135,7 +151,7 @@
             <span class="panel-title">收盘复盘归档</span>
             <select class="date-select" id="archiveSelect"></select>
           </div>
-          <div id="reviewSummary" class="muted-box">等待归档快照数据...</div>
+          <div id="reviewSummary" class="muted-box">--</div>
         </div>
 
         <div class="panel-card">
@@ -143,13 +159,12 @@
             <span class="panel-title">10万人民币实盘模拟账本</span>
             <span class="chip" id="ledgerEquityChip">权益 100,000</span>
           </div>
-          <div id="ledgerSummary" class="muted-box">等待模拟账本快照...</div>
+          <div id="ledgerSummary" class="muted-box">--</div>
         </div>
       </div>
     </section>
   </div>
 
-  <!-- 点击股票弹出的分时与 K 线弹窗 -->
   <div class="modal-backdrop" id="chartModal" style="display:none">
     <div class="modal-card">
       <div class="modal-hd">
@@ -166,12 +181,12 @@
         </div>
       </div>
       <div class="chart-stage" id="chartStage"></div>
-      <div class="chart-hud" id="chartHud">移动鼠标查看分时或 K 线详情</div>
+      <div class="chart-hud" id="chartHud">--</div>
     </div>
   </div>
 
-  <script src="./realtime.js?v=1"></script>
-  <script src="./snapshot.js?v=1"></script>
-  <script src="./chart.js?v=1"></script>
+  <script src="./realtime.js?v=2"></script>
+  <script src="./snapshot.js?v=2"></script>
+  <script src="./chart.js?v=2"></script>
 </body>
 </html>
