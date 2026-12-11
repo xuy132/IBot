@@ -1,11 +1,11 @@
 {
   "date": "2026-12-11",
-  "updated_at": "2026-12-11 19:14:59",
+  "updated_at": "2026-12-11 19:35:26",
   "winrate_pct": 66.7,
   "pool_avg_pct": 0.01,
   "evolve_summary": "自适应进化完成：各因子表现均衡，权重维持稳态",
   "breadth": {
-    "sampled_at": "2026-12-11 19:16:48",
+    "sampled_at": "2026-12-11 19:38:28",
     "source": "全市场A股(5578只)",
     "total": 5578,
     "up_count": 2923,
@@ -371,53 +371,6 @@
         "limit_up_ladder": null,
         "up_ratio_pct": 33.3,
         "turnover_yi": null
-      },
-      {
-        "date": "2026-12-11",
-        "mmdd": "12-11",
-        "tag": "分歧",
-        "lu": 58,
-        "ld": 6,
-        "up_count": 2923,
-        "down_count": 2479,
-        "flat_count": 176,
-        "buckets": [
-          {
-            "label": "≤-7%",
-            "count": 50,
-            "color": "#10b981"
-          },
-          {
-            "label": "-7~-3%",
-            "count": 404,
-            "color": "#10b981"
-          },
-          {
-            "label": "-3~0%",
-            "count": 2025,
-            "color": "#10b981"
-          },
-          {
-            "label": "平",
-            "count": 176,
-            "color": "#64748b"
-          },
-          {
-            "label": "0~3%",
-            "count": 2472,
-            "color": "#f43f5e"
-          },
-          {
-            "label": "3~7%",
-            "count": 359,
-            "color": "#f43f5e"
-          },
-          {
-            "label": "≥7%",
-            "count": 92,
-            "color": "#f43f5e"
-          }
-        ]
       }
     ]
   },
