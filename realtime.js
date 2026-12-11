@@ -11,7 +11,7 @@
 
   window.APP_STATE = window.APP_STATE || {};
   let selectedDate = null;
-  let liveMemoryCache = null;
+  let liveCache = null;
 
   function loadScript(url, timeoutMs = 5500) {
     return new Promise((resolve, reject) => {
@@ -28,34 +28,82 @@
     });
   }
 
-  async function fetchRealtimeIndices() {
+  function loadJsonp(url, cbName, timeoutMs = 6000) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      const timer = setTimeout(() => { cleanup(); reject(new Error("timeout")); }, timeoutMs);
+      function cleanup() {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (s.parentNode) s.parentNode.removeChild(s);
+      }
+      window[cbName] = (data) => { cleanup(); resolve(data); };
+      s.onerror = () => { cleanup(); reject(new Error("error")); };
+      s.src = `${url}${url.includes("?") ? "&" : "?"}cb=${cbName}&_=${Date.now()}`;
+      document.body.appendChild(s);
+    });
+  }
+
+  async function fetchIndices() {
     await loadScript("https://qt.gtimg.cn/q=sh000001,sz399001,sh000852,sz399106");
     const indices = {};
     for (const sym of ["sh000001", "sz399001", "sh000852"]) {
       const raw = window["v_" + sym];
       if (typeof raw === "string" && raw.includes("~")) {
-        const parts = raw.split("~");
-        indices[sym] = {
-          price: Number(parts[3] || 0),
-          chg: Number(parts[32] || 0)
-        };
+        const p = raw.split("~");
+        indices[sym] = { price: Number(p[3] || 0), chg: Number(p[32] || 0) };
       }
     }
     const shAmt = Number((window["v_sh000001"] || "").split("~")[37] || 0);
     const szAmt = Number((window["v_sz399106"] || "").split("~")[37] || 0);
-    const totalAmt = shAmt + szAmt;
+    const sumAmt = shAmt + szAmt;
 
     if (indices.sh000001 && indices.sh000001.price > 0) {
-      liveMemoryCache = {
+      liveCache = {
+        ...(liveCache || {}),
         indices,
-        amtText: totalAmt > 0 ? `${Math.round(totalAmt / 10000)} 亿` : (liveMemoryCache?.amtText || "-- 亿")
+        amtText: sumAmt > 0 ? `${Math.round(sumAmt / 10000)} 亿` : (liveCache?.amtText || "-- 亿")
       };
-      window.APP_STATE.live = liveMemoryCache;
     }
   }
 
+  async function fetchMarketBreadthAndLimit() {
+    const cbName = `gl_breadth_${Date.now()}`;
+    const res = await loadJsonp(
+      "https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&invt=2&fields=f104,f105,f106,f152&secids=1.000001,0.399001",
+      cbName
+    );
+    const diff = res?.data?.diff || [];
+    let up = 0, down = 0, flat = 0;
+    for (const row of diff) {
+      up += Number(row.f104 || 0);
+      down += Number(row.f105 || 0);
+      flat += Number(row.f106 || 0);
+    }
+
+    const cbUp = `gl_lu_${Date.now()}`;
+    const cbDn = `gl_ld_${Date.now() + 1}`;
+    const [luRes, ldRes] = await Promise.allSettled([
+      loadJsonp("https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=1&pagesize=1&sort=fbt%3Aasc", cbUp),
+      loadJsonp("https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.dtgc&Pageindex=1&pagesize=1&sort=fbt%3Aasc", cbDn)
+    ]);
+
+    const luTotal = luRes.status === "fulfilled" ? Number(luRes.value?.data?.total ?? NaN) : NaN;
+    const ldTotal = ldRes.status === "fulfilled" ? Number(ldRes.value?.data?.total ?? NaN) : NaN;
+
+    liveCache = {
+      ...(liveCache || {}),
+      up: up > 0 ? up : (liveCache?.up ?? null),
+      down: down > 0 ? down : (liveCache?.down ?? null),
+      flat: flat > 0 ? flat : (liveCache?.flat ?? null),
+      lu: Number.isFinite(luTotal) && luTotal > 0 ? luTotal : (liveCache?.lu ?? null),
+      ld: Number.isFinite(ldTotal) ? ldTotal : (liveCache?.ld ?? null)
+    };
+    window.APP_STATE.live = liveCache;
+  }
+
   function renderIndices() {
-    const indices = liveMemoryCache?.indices;
+    const indices = liveCache?.indices;
     if (!indices) return;
     for (const [sym, item] of Object.entries(indices)) {
       const el = document.getElementById("q_" + sym);
@@ -64,6 +112,28 @@
       el.className = `idx-metric ${item.chg >= 0 ? "pos" : "neg"}`;
       el.textContent = `${item.price.toFixed(2)} ${sign}${item.chg.toFixed(2)}%`;
     }
+  }
+
+  function applyBreadthView(up, flat, down, lu, ld, amt) {
+    const u = Number.isFinite(Number(up)) ? Number(up) : null;
+    const f = Number.isFinite(Number(flat)) ? Number(flat) : null;
+    const d = Number.isFinite(Number(down)) ? Number(down) : null;
+
+    document.getElementById("bUp").textContent = u !== null ? `涨 ${u}` : "涨 --";
+    document.getElementById("bFlat").textContent = f !== null ? `平 ${f}` : "平 --";
+    document.getElementById("bDown").textContent = d !== null ? `跌 ${d}` : "跌 --";
+
+    if (u !== null && f !== null && d !== null) {
+      const tot = Math.max(1, u + f + d);
+      document.getElementById("segUp").style.width = `${((u / tot) * 100).toFixed(1)}%`;
+      document.getElementById("segFlat").style.width = `${((f / tot) * 100).toFixed(1)}%`;
+      document.getElementById("segDown").style.width = `${((d / tot) * 100).toFixed(1)}%`;
+    }
+
+    const luStr = lu !== null && lu !== undefined ? `<span class="pos">${lu}</span>` : "--";
+    const ldStr = ld !== null && ld !== undefined ? `<span class="neg">${ld}</span>` : "--";
+    document.getElementById("mLimit").innerHTML = `${luStr} / ${ldStr}`;
+    document.getElementById("mAmount").textContent = amt || "-- 亿";
   }
 
   function renderDualPanels() {
@@ -78,27 +148,25 @@
     rightChip.className = `chip ${isPicked ? "active-date" : ""}`;
 
     document.getElementById("btnReleaseCapsule").style.display = isPicked ? "inline-block" : "none";
-    document.getElementById("capsuleHint").textContent = isPicked ? `当前日期：${picked.date}` : "当前为实时状态";
+    document.getElementById("capsuleHint").textContent = isPicked ? picked.date : "实时";
 
     if (isPicked) {
       document.getElementById("tempTitle").textContent = `${picked.date} · ${picked.tag}`;
-      document.getElementById("tempDesc").textContent = "再次点击当前胶囊或点击右侧按钮可回到实时状态。";
-
-      const total = Math.max(1, picked.up + picked.flat + picked.down);
-      document.getElementById("bUp").textContent = `涨 ${picked.up}`;
-      document.getElementById("bFlat").textContent = `平 ${picked.flat}`;
-      document.getElementById("bDown").textContent = `跌 ${picked.down}`;
-      document.getElementById("segUp").style.width = `${((picked.up / total) * 100).toFixed(1)}%`;
-      document.getElementById("segFlat").style.width = `${((picked.flat / total) * 100).toFixed(1)}%`;
-      document.getElementById("segDown").style.width = `${((picked.down / total) * 100).toFixed(1)}%`;
-      document.getElementById("mLimit").innerHTML = `<span class="pos">${picked.lu}</span> / <span class="neg">${picked.ld}</span>`;
-      document.getElementById("mAmount").textContent = picked.amt;
+      document.getElementById("tempDesc").textContent = "再次点击当前胶囊或点击右侧按钮回到实时。";
+      applyBreadthView(picked.up, picked.flat, picked.down, picked.lu, picked.ld, picked.amt);
     } else {
-      const shChg = liveMemoryCache?.indices?.sh000001?.chg ?? 0;
+      const shChg = liveCache?.indices?.sh000001?.chg ?? 0;
       const stage = shChg >= 0.8 ? "偏强" : shChg <= -0.8 ? "偏弱" : "震荡";
-      document.getElementById("tempTitle").textContent = `观澜实时盘口 · ${stage}`;
-      document.getElementById("tempDesc").textContent = "随实时行情脚本刷新；点击下方任一胶囊切至对应日期。";
-      document.getElementById("mAmount").textContent = liveMemoryCache?.amtText || "-- 亿";
+      document.getElementById("tempTitle").textContent = `实时盘口 · ${stage}`;
+      document.getElementById("tempDesc").textContent = "点击下方任一胶囊切换日期。";
+      applyBreadthView(
+        liveCache?.up ?? null,
+        liveCache?.flat ?? null,
+        liveCache?.down ?? null,
+        liveCache?.lu ?? null,
+        liveCache?.ld ?? null,
+        liveCache?.amtText ?? "-- 亿"
+      );
     }
 
     document.getElementById("capsuleGrid").innerHTML = CAPSULES_6.map((item) => {
@@ -117,15 +185,24 @@
     renderDualPanels();
   });
 
-  async function tick() {
+  async function tickFast() {
     try {
-      await fetchRealtimeIndices();
+      await fetchIndices();
       renderIndices();
       if (!selectedDate) renderDualPanels();
     } catch (_) {}
   }
 
+  async function tickSlow() {
+    try {
+      await fetchMarketBreadthAndLimit();
+      if (!selectedDate) renderDualPanels();
+    } catch (_) {}
+  }
+
   renderDualPanels();
-  tick();
-  setInterval(tick, 10000);
+  tickFast();
+  tickSlow();
+  setInterval(tickFast, 10000);
+  setInterval(tickSlow, 30000);
 })();
