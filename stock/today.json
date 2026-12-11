@@ -1,24 +1,25 @@
 {
   "date": "2026-12-11",
-  "snapshot_at": "2026-12-11 19:35:26",
-  "model": "6+1多策略协同量化 (AI接口暂不可用，已平滑降级为纯6策略量化输出)",
+  "snapshot_at": "2026-12-11 22:40:58",
+  "report_generated_at": "2026-12-11 22:40:58",
+  "report_session": "盘后",
+  "model": "6策略实测盘口量化引擎（纯实测口径，无虚构兜底）",
   "market_regime": {
     "label": "🟡 常态均衡模式 · 全市场上涨 52.4%",
     "mode": "neutral",
     "target_count": 5,
     "max_position": "1.5%",
-    "above_ma20": true,
-    "summary": "市场结构性轮动，聚焦多策略共振与尾盘承接稳健标的，跌破失效价果断止损。",
-    "note": "市场结构性轮动，聚焦多策略共振与尾盘承接稳健标的，跌破失效价果断止损。",
+    "summary": "仅基于实测行情与多策略共振筛选，跌破失效价严格止损。",
+    "note": "缺失字段按实留空，不合成假分布。",
     "sentiment": {
       "up_count": 2923,
       "down_count": 2479,
-      "flat_count": 176,
-      "limit_up": 62,
+      "flat_count": 177,
+      "limit_up": 66,
       "limit_down": 12,
       "median_chg": 0.17
     },
-    "snapshot_at": "2026-12-11 19:35:26"
+    "snapshot_at": "2026-12-11 22:40:58"
   },
   "indices": {
     "sh000001": {
@@ -26,32 +27,35 @@
       "name": "上证指数",
       "price": 3629.1,
       "chg_pct": -0.65,
-      "amount_yi": 8518.78
+      "amount_yi": 8518.78,
+      "trade_date": "2026-12-11"
     },
     "sz399001": {
       "code": "399001",
       "name": "深证成指",
       "price": 10684.36,
       "chg_pct": -1.03,
-      "amount_yi": 8623.35
+      "amount_yi": 8623.35,
+      "trade_date": "2026-12-11"
     },
     "sh000852": {
       "code": "000852",
       "name": "中证1000",
       "price": 6135.91,
       "chg_pct": -0.84,
-      "amount_yi": 3144.57
+      "amount_yi": 3144.57,
+      "trade_date": "2026-12-11"
     }
   },
   "breadth": {
-    "sampled_at": "2026-12-11 19:38:28",
-    "source": "全市场A股(5578只)",
-    "total": 5578,
+    "sampled_at": "2026-12-11 22:40:58",
+    "source": "全市场A股(5579只)",
+    "total": 5579,
     "up_count": 2923,
     "down_count": 2479,
-    "flat_count": 176,
+    "flat_count": 177,
     "up_ratio_pct": 52.4,
-    "limit_up": 62,
+    "limit_up": 66,
     "limit_down": 12,
     "median_chg": 0.17,
     "buckets": [
@@ -72,17 +76,17 @@
       },
       {
         "label": "平",
-        "count": 176,
+        "count": 177,
         "color": "#64748b"
       },
       {
         "label": "0~3%",
-        "count": 2472,
+        "count": 2468,
         "color": "#f43f5e"
       },
       {
         "label": "3~7%",
-        "count": 359,
+        "count": 363,
         "color": "#f43f5e"
       },
       {
@@ -99,32 +103,50 @@
     "non_st_ld": 6,
     "one_word_up": 3,
     "one_word_dn": 1,
-    "seal_rate_pct": 73.4,
-    "total_amount_yi": 17229,
-    "zb_count": 21,
-    "max_board": 2,
-    "zr_sample": 61,
-    "zr_avg_pct": 2.14,
-    "zr_red_rate": 60.7,
-    "zr_open_avg_pct": 1.46,
-    "promoted_cnt": 15,
-    "promote_rate": 24.6,
-    "ladder": [
-      {
-        "board": 2,
-        "count": 15
-      }
-    ],
+    "seal_rate_pct": 67.4,
+    "total_amount_yi": 17228,
+    "zb_count": 28,
+    "max_board": null,
+    "zr_sample": null,
+    "zr_avg_pct": null,
+    "zr_red_rate": null,
+    "zr_open_avg_pct": null,
+    "promoted_cnt": null,
+    "promote_rate": null,
+    "ladder": [],
     "recent_days": [
+      {
+        "date": "2026-12-03",
+        "mmdd": "12-03",
+        "tag": "分歧",
+        "lu": 88,
+        "ld": 0,
+        "up_count": null,
+        "flat_count": null,
+        "down_count": null,
+        "up_ratio_pct": 50.0,
+        "seal_rate_pct": 76.5,
+        "broken_limit_count": 27,
+        "max_limit_up_boards": 6,
+        "zr_avg_pct": null,
+        "zr_open_avg_pct": null,
+        "zr_sample_count": null,
+        "zr_red_rate_pct": null,
+        "promoted_count": null,
+        "promote_rate_pct": null,
+        "limit_up_ladder": null,
+        "turnover_yi": null,
+        "buckets": null
+      },
       {
         "date": "2026-12-04",
         "mmdd": "12-04",
         "tag": "冰点",
         "lu": 37,
         "ld": 0,
-        "up_count": 5300,
-        "flat_count": 0,
-        "down_count": 0,
+        "up_count": null,
+        "flat_count": null,
+        "down_count": null,
         "up_ratio_pct": 66.7,
         "seal_rate_pct": 57.8,
         "broken_limit_count": 27,
@@ -137,43 +159,7 @@
         "promote_rate_pct": null,
         "limit_up_ladder": null,
         "turnover_yi": null,
-        "buckets": [
-          {
-            "label": "≤-7%",
-            "count": 0,
-            "color": "#10b981"
-          },
-          {
-            "label": "-7~-3%",
-            "count": 0,
-            "color": "#10b981"
-          },
-          {
-            "label": "-3~0%",
-            "count": 0,
-            "color": "#10b981"
-          },
-          {
-            "label": "平",
-            "count": 0,
-            "color": "#64748b"
-          },
-          {
-            "label": "0~3%",
-            "count": 3975,
-            "color": "#f43f5e"
-          },
-          {
-            "label": "3~7%",
-            "count": 1060,
-            "color": "#f43f5e"
-          },
-          {
-            "label": "≥7%",
-            "count": 265,
-            "color": "#f43f5e"
-          }
-        ]
+        "buckets": null
       },
       {
         "date": "2026-12-07",
@@ -181,9 +167,9 @@
         "tag": "分歧",
         "lu": 51,
         "ld": 0,
-        "up_count": 5300,
-        "flat_count": 0,
-        "down_count": 0,
+        "up_count": null,
+        "flat_count": null,
+        "down_count": null,
         "up_ratio_pct": 66.7,
         "seal_rate_pct": 68.9,
         "broken_limit_count": 23,
@@ -196,43 +182,7 @@
         "promote_rate_pct": null,
         "limit_up_ladder": null,
         "turnover_yi": null,
-        "buckets": [
-          {
-            "label": "≤-7%",
-            "count": 0,
-            "color": "#10b981"
-          },
-          {
-            "label": "-7~-3%",
-            "count": 0,
-            "color": "#10b981"
-          },
-          {
-            "label": "-3~0%",
-            "count": 0,
-            "color": "#10b981"
-          },
-          {
-            "label": "平",
-            "count": 0,
-            "color": "#64748b"
-          },
-          {
-            "label": "0~3%",
-            "count": 3975,
-            "color": "#f43f5e"
-          },
-          {
-            "label": "3~7%",
-            "count": 1060,
-            "color": "#f43f5e"
-          },
-          {
-            "label": "≥7%",
-            "count": 265,
-            "color": "#f43f5e"
-          }
-        ]
+        "buckets": null
       },
       {
         "date": "2026-12-08",
@@ -240,9 +190,9 @@
         "tag": "主升",
         "lu": 108,
         "ld": 0,
-        "up_count": 5300,
-        "flat_count": 0,
-        "down_count": 0,
+        "up_count": null,
+        "flat_count": null,
+        "down_count": null,
         "up_ratio_pct": 16.7,
         "seal_rate_pct": 81.2,
         "broken_limit_count": 25,
@@ -255,43 +205,7 @@
         "promote_rate_pct": null,
         "limit_up_ladder": null,
         "turnover_yi": null,
-        "buckets": [
-          {
-            "label": "≤-7%",
-            "count": 0,
-            "color": "#10b981"
-          },
-          {
-            "label": "-7~-3%",
-            "count": 0,
-            "color": "#10b981"
-          },
-          {
-            "label": "-3~0%",
-            "count": 0,
-            "color": "#10b981"
-          },
-          {
-            "label": "平",
-            "count": 0,
-            "color": "#64748b"
-          },
-          {
-            "label": "0~3%",
-            "count": 3975,
-            "color": "#f43f5e"
-          },
-          {
-            "label": "3~7%",
-            "count": 1060,
-            "color": "#f43f5e"
-          },
-          {
-            "label": "≥7%",
-            "count": 265,
-            "color": "#f43f5e"
-          }
-        ]
+        "buckets": null
       },
       {
         "date": "2026-12-09",
@@ -300,8 +214,9 @@
         "lu": 53,
         "ld": 7,
         "up_count": 1024,
-        "down_count": 4463,
         "flat_count": 0,
+        "down_count": 4463,
+        "up_ratio_pct": 50.0,
         "seal_rate_pct": 71.6,
         "broken_limit_count": 21,
         "max_limit_up_boards": 5,
@@ -312,7 +227,6 @@
         "promoted_count": null,
         "promote_rate_pct": null,
         "limit_up_ladder": null,
-        "up_ratio_pct": 50.0,
         "turnover_yi": null,
         "buckets": [
           {
@@ -359,8 +273,20 @@
         "lu": 59,
         "ld": 1,
         "up_count": 4670,
-        "down_count": 786,
         "flat_count": 126,
+        "down_count": 786,
+        "up_ratio_pct": 33.3,
+        "seal_rate_pct": 66.3,
+        "broken_limit_count": 30,
+        "max_limit_up_boards": 4,
+        "zr_avg_pct": null,
+        "zr_open_avg_pct": null,
+        "zr_sample_count": null,
+        "zr_red_rate_pct": null,
+        "promoted_count": null,
+        "promote_rate_pct": null,
+        "limit_up_ladder": null,
+        "turnover_yi": null,
         "buckets": [
           {
             "label": "≤-7%",
@@ -397,19 +323,66 @@
             "count": 121,
             "color": "#f43f5e"
           }
-        ],
-        "seal_rate_pct": 66.3,
-        "broken_limit_count": 30,
-        "max_limit_up_boards": 4,
+        ]
+      },
+      {
+        "date": "2026-12-11",
+        "mmdd": "12-11",
+        "tag": "分歧",
+        "lu": 58,
+        "ld": 6,
+        "up_count": 2923,
+        "flat_count": 177,
+        "down_count": 2479,
+        "up_ratio_pct": 52.4,
+        "seal_rate_pct": 67.4,
+        "broken_limit_count": 28,
+        "max_limit_up_boards": null,
         "zr_avg_pct": null,
         "zr_open_avg_pct": null,
         "zr_sample_count": null,
         "zr_red_rate_pct": null,
         "promoted_count": null,
         "promote_rate_pct": null,
-        "limit_up_ladder": null,
-        "up_ratio_pct": 33.3,
-        "turnover_yi": null
+        "limit_up_ladder": [],
+        "turnover_yi": 17228.0,
+        "buckets": [
+          {
+            "label": "≤-7%",
+            "count": 50,
+            "color": "#10b981"
+          },
+          {
+            "label": "-7~-3%",
+            "count": 404,
+            "color": "#10b981"
+          },
+          {
+            "label": "-3~0%",
+            "count": 2025,
+            "color": "#10b981"
+          },
+          {
+            "label": "平",
+            "count": 177,
+            "color": "#64748b"
+          },
+          {
+            "label": "0~3%",
+            "count": 2468,
+            "color": "#f43f5e"
+          },
+          {
+            "label": "3~7%",
+            "count": 363,
+            "color": "#f43f5e"
+          },
+          {
+            "label": "≥7%",
+            "count": 92,
+            "color": "#f43f5e"
+          }
+        ]
       }
     ]
   },
@@ -423,275 +396,509 @@
     "vol_price": 1.0
   },
   "all_candidates_summary": {
-    "顺势承接": 78,
-    "均衡多因子": 92,
-    "资金热度": 34,
-    "放量突破": 0,
-    "缩量回踩": 40,
-    "稳健价值": 51
+    "顺势承接": 1161,
+    "均衡多因子": 1018,
+    "资金热度": 704,
+    "放量突破": 401,
+    "缩量回踩": 819,
+    "稳健价值": 797
   },
   "items": [
     {
-      "code": "601398",
-      "name": "工商银行",
-      "strategy": "顺势承接",
+      "code": "600519",
+      "name": "贵州茅台",
+      "strategy": "资金热度",
       "strategies": [
         "顺势承接",
         "均衡多因子",
         "资金热度",
+        "放量突破",
+        "缩量回踩",
         "稳健价值"
       ],
       "strategy_scores": {
-        "顺势承接": 89.89,
-        "均衡多因子": 99.2,
-        "资金热度": 85.8,
-        "放量突破": 82.3,
-        "缩量回踩": 83.2,
-        "稳健价值": 89.2
+        "顺势承接": 96.64,
+        "均衡多因子": 94.86,
+        "资金热度": 97.86,
+        "放量突破": 91.36,
+        "缩量回踩": 92.36,
+        "稳健价值": 96.86
       },
       "source": "顺势承接 · 均衡多因子",
-      "ai_tag": true,
-      "price": 8.92,
-      "stop_price": 8.59,
-      "q_score": 99.2,
+      "ai_tag": false,
+      "price": 1542.0,
+      "stop_price": 1484.95,
+      "q_score": 97.86,
       "position": "2.0%",
       "confidence": "高",
-      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 稳健价值（主：顺势承接） · 【止损失效价】8.59（跌破不再持有） · 【量化特征】现价8.92(+1.25%) / 量比1.00倍 / 成交34.1亿 / MA20=8.92",
-      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 稳健价值（主：顺势承接） · 【止损失效价】8.59（跌破不再持有） · 【量化特征】现价8.92(+1.25%) / 量比1.00倍 / 成交34.1亿 / MA20=8.92",
+      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：资金热度） · 【止损失效价】1484.95 · 【实测盘口】现价1542.00(+1.08%) / 成交76.3亿 / 日内承接80%",
+      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：资金热度） · 【止损失效价】1484.95 · 【实测盘口】现价1542.00(+1.08%) / 成交76.3亿 / 日内承接80%",
       "factor_scores": {
-        "chg_zone": 16.0,
+        "chg_zone": 14.49,
         "amount": 15.0,
-        "valuation": 14.0,
-        "ma_trend": 16.0,
-        "overnight_gap": 13.0,
-        "intraday_hold": 14.7,
-        "vol_price": 10.5
+        "valuation": 12.5,
+        "ma_trend": 15.0,
+        "overnight_gap": 12.19,
+        "intraday_hold": 13.17,
+        "vol_price": 12.5
       },
       "rank": 1
     },
     {
-      "code": "000858",
-      "name": "五 粮 液",
+      "code": "603259",
+      "name": "药明康德",
       "strategy": "顺势承接",
       "strategies": [
         "顺势承接",
         "均衡多因子",
         "资金热度",
+        "放量突破",
+        "缩量回踩",
         "稳健价值"
       ],
       "strategy_scores": {
-        "顺势承接": 89.82,
-        "均衡多因子": 99.1,
-        "资金热度": 85.8,
-        "放量突破": 82.3,
-        "缩量回踩": 83.2,
-        "稳健价值": 89.2
+        "顺势承接": 97.84,
+        "均衡多因子": 94.94,
+        "资金热度": 96.78,
+        "放量突破": 91.44,
+        "缩量回踩": 97.14,
+        "稳健价值": 96.94
       },
       "source": "顺势承接 · 均衡多因子",
-      "ai_tag": true,
-      "price": 79.24,
-      "stop_price": 75.43,
-      "q_score": 99.1,
+      "ai_tag": false,
+      "price": 148.12,
+      "stop_price": 142.64,
+      "q_score": 97.84,
       "position": "2.0%",
       "confidence": "高",
-      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 稳健价值（主：顺势承接） · 【止损失效价】75.43（跌破不再持有） · 【量化特征】现价79.24(+2.91%) / 量比1.00倍 / 成交35.9亿 / MA20=79.24",
-      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 稳健价值（主：顺势承接） · 【止损失效价】75.43（跌破不再持有） · 【量化特征】现价79.24(+2.91%) / 量比1.00倍 / 成交35.9亿 / MA20=79.24",
+      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】142.64 · 【实测盘口】现价148.12(+0.64%) / 成交57.5亿 / 日内承接98%",
+      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】142.64 · 【实测盘口】现价148.12(+0.64%) / 成交57.5亿 / 日内承接98%",
       "factor_scores": {
-        "chg_zone": 16.0,
-        "amount": 15.0,
-        "valuation": 14.0,
-        "ma_trend": 16.0,
-        "overnight_gap": 13.0,
-        "intraday_hold": 14.6,
-        "vol_price": 10.5
+        "chg_zone": 13.88,
+        "amount": 14.69,
+        "valuation": 12.5,
+        "ma_trend": 15.0,
+        "overnight_gap": 11.52,
+        "intraday_hold": 14.84,
+        "vol_price": 12.5
       },
       "rank": 2
     },
     {
-      "code": "601288",
-      "name": "农业银行",
-      "strategy": "顺势承接",
+      "code": "300750",
+      "name": "宁德时代",
+      "strategy": "资金热度",
       "strategies": [
         "顺势承接",
         "均衡多因子",
         "资金热度",
+        "放量突破",
+        "缩量回踩",
         "稳健价值"
       ],
       "strategy_scores": {
-        "顺势承接": 89.75,
-        "均衡多因子": 99.0,
-        "资金热度": 85.8,
-        "放量突破": 82.3,
-        "缩量回踩": 83.2,
-        "稳健价值": 89.2
+        "顺势承接": 96.52,
+        "均衡多因子": 94.23,
+        "资金热度": 97.23,
+        "放量突破": 90.73,
+        "缩量回踩": 91.73,
+        "稳健价值": 96.23
       },
       "source": "顺势承接 · 均衡多因子",
-      "ai_tag": true,
-      "price": 7.46,
-      "stop_price": 7.2,
-      "q_score": 99.0,
+      "ai_tag": false,
+      "price": 206.34,
+      "stop_price": 198.71,
+      "q_score": 97.23,
       "position": "2.0%",
       "confidence": "高",
-      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 稳健价值（主：顺势承接） · 【止损失效价】7.20（跌破不再持有） · 【量化特征】现价7.46(+0.95%) / 量比1.00倍 / 成交24.3亿 / MA20=7.46",
-      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 稳健价值（主：顺势承接） · 【止损失效价】7.20（跌破不再持有） · 【量化特征】现价7.46(+0.95%) / 量比1.00倍 / 成交24.3亿 / MA20=7.46",
+      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：资金热度） · 【止损失效价】198.71 · 【实测盘口】现价206.34(+2.09%) / 成交112.3亿 / 日内承接88%",
+      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：资金热度） · 【止损失效价】198.71 · 【实测盘口】现价206.34(+2.09%) / 成交112.3亿 / 日内承接88%",
       "factor_scores": {
-        "chg_zone": 16.0,
+        "chg_zone": 15.09,
         "amount": 15.0,
-        "valuation": 14.0,
-        "ma_trend": 16.0,
-        "overnight_gap": 13.0,
-        "intraday_hold": 14.5,
-        "vol_price": 10.5
+        "valuation": 12.5,
+        "ma_trend": 15.0,
+        "overnight_gap": 10.19,
+        "intraday_hold": 13.94,
+        "vol_price": 12.5
       },
       "rank": 3
     },
     {
-      "code": "601988",
-      "name": "中国银行",
+      "code": "600570",
+      "name": "恒生电子",
       "strategy": "顺势承接",
       "strategies": [
         "顺势承接",
         "均衡多因子",
         "资金热度",
+        "放量突破",
+        "缩量回踩",
         "稳健价值"
       ],
       "strategy_scores": {
-        "顺势承接": 89.75,
-        "均衡多因子": 99.0,
-        "资金热度": 85.8,
-        "放量突破": 82.3,
-        "缩量回踩": 83.2,
-        "稳健价值": 89.2
+        "顺势承接": 96.45,
+        "均衡多因子": 93.45,
+        "资金热度": 92.56,
+        "放量突破": 89.95,
+        "缩量回踩": 90.95,
+        "稳健价值": 95.45
       },
       "source": "顺势承接 · 均衡多因子",
-      "ai_tag": true,
-      "price": 7.16,
-      "stop_price": 6.91,
-      "q_score": 99.0,
+      "ai_tag": false,
+      "price": 23.9,
+      "stop_price": 23.02,
+      "q_score": 96.45,
       "position": "2.0%",
       "confidence": "高",
-      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 稳健价值（主：顺势承接） · 【止损失效价】6.91（跌破不再持有） · 【量化特征】现价7.16(+0.56%) / 量比1.00倍 / 成交16.9亿 / MA20=7.16",
-      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 稳健价值（主：顺势承接） · 【止损失效价】6.91（跌破不再持有） · 【量化特征】现价7.16(+0.56%) / 量比1.00倍 / 成交16.9亿 / MA20=7.16",
+      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】23.02 · 【实测盘口】现价23.90(+1.23%) / 成交16.7亿 / 日内承接100%",
+      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】23.02 · 【实测盘口】现价23.90(+1.23%) / 成交16.7亿 / 日内承接100%",
       "factor_scores": {
-        "chg_zone": 16.0,
-        "amount": 15.0,
-        "valuation": 14.0,
-        "ma_trend": 16.0,
-        "overnight_gap": 13.0,
-        "intraday_hold": 14.5,
-        "vol_price": 10.5
+        "chg_zone": 14.7,
+        "amount": 12.65,
+        "valuation": 12.5,
+        "ma_trend": 15.0,
+        "overnight_gap": 11.09,
+        "intraday_hold": 15.0,
+        "vol_price": 12.5
       },
       "rank": 4
     },
     {
-      "code": "000651",
-      "name": "格力电器",
+      "code": "002268",
+      "name": "电科网安",
       "strategy": "顺势承接",
       "strategies": [
         "顺势承接",
         "均衡多因子",
         "资金热度",
+        "放量突破",
         "缩量回踩",
         "稳健价值"
       ],
       "strategy_scores": {
-        "顺势承接": 89.12,
-        "均衡多因子": 98.1,
-        "资金热度": 85.8,
-        "放量突破": 82.3,
-        "缩量回踩": 88.0,
-        "稳健价值": 89.2
+        "顺势承接": 96.0,
+        "均衡多因子": 93.27,
+        "资金热度": 93.4,
+        "放量突破": 95.77,
+        "缩量回踩": 90.77,
+        "稳健价值": 91.77
       },
       "source": "顺势承接 · 均衡多因子",
-      "ai_tag": true,
-      "price": 39.16,
-      "stop_price": 37.79,
-      "q_score": 98.1,
+      "ai_tag": false,
+      "price": 24.58,
+      "stop_price": 23.67,
+      "q_score": 96.0,
       "position": "2.0%",
       "confidence": "高",
-      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】37.79（跌破不再持有） · 【量化特征】现价39.16(+0.46%) / 量比1.00倍 / 成交21.5亿 / MA20=39.16",
-      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】37.79（跌破不再持有） · 【量化特征】现价39.16(+0.46%) / 量比1.00倍 / 成交21.5亿 / MA20=39.16",
+      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】23.67 · 【实测盘口】现价24.58(+5.04%) / 成交31.9亿 / 日内承接95%",
+      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】23.67 · 【实测盘口】现价24.58(+5.04%) / 成交31.9亿 / 日内承接95%",
       "factor_scores": {
-        "chg_zone": 16.0,
-        "amount": 15.0,
-        "valuation": 14.0,
-        "ma_trend": 16.0,
-        "overnight_gap": 13.0,
-        "intraday_hold": 13.6,
-        "vol_price": 10.5
+        "chg_zone": 10.96,
+        "amount": 13.71,
+        "valuation": 12.5,
+        "ma_trend": 15.0,
+        "overnight_gap": 14.0,
+        "intraday_hold": 14.59,
+        "vol_price": 12.5
       },
       "rank": 5
     },
     {
-      "code": "601088",
-      "name": "中国神华",
+      "code": "600660",
+      "name": "福耀玻璃",
       "strategy": "顺势承接",
-      "strategies": [
-        "顺势承接",
-        "均衡多因子",
-        "缩量回踩",
-        "稳健价值"
-      ],
-      "strategy_scores": {
-        "顺势承接": 89.05,
-        "均衡多因子": 98.0,
-        "资金热度": 85.8,
-        "放量突破": 82.3,
-        "缩量回踩": 88.0,
-        "稳健价值": 89.2
-      },
-      "source": "顺势承接 · 均衡多因子",
-      "ai_tag": true,
-      "price": 49.42,
-      "stop_price": 47.69,
-      "q_score": 98.0,
-      "position": "2.0%",
-      "confidence": "高",
-      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】47.69（跌破不再持有） · 【量化特征】现价49.42(-0.94%) / 量比1.00倍 / 成交16.5亿 / MA20=49.42",
-      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】47.69（跌破不再持有） · 【量化特征】现价49.42(-0.94%) / 量比1.00倍 / 成交16.5亿 / MA20=49.42",
-      "factor_scores": {
-        "chg_zone": 16.0,
-        "amount": 15.0,
-        "valuation": 14.0,
-        "ma_trend": 16.0,
-        "overnight_gap": 13.0,
-        "intraday_hold": 13.5,
-        "vol_price": 10.5
-      },
-      "rank": 6
-    }
-  ],
-  "report_generated_at": "2026-12-11 12:54:18",
-  "report_session": "盘前",
-  "single_shot_signal": {
-    "date": "2026-12-11",
-    "report_generated_at": "2026-12-11 12:54:18",
-    "is_practice_mode": true,
-    "mode_label": "20天观察演练期",
-    "decision": "ATTACK",
-    "decision_label": "🔥 达标出击 · 集中单做 工商银行(601398)",
-    "score_threshold": 99.0,
-    "available_cash": 100000.0,
-    "target": {
-      "code": "601398",
-      "name": "工商银行",
-      "rank": 1,
-      "q_score": 99.2,
       "strategies": [
         "顺势承接",
         "均衡多因子",
         "资金热度",
+        "放量突破",
+        "缩量回踩",
         "稳健价值"
       ],
-      "strategy": "顺势承接",
-      "price": 8.92,
-      "stop_price": 8.59,
-      "lots": 109,
-      "shares": 10900,
-      "invest_amount": 97228.0,
-      "remain_cash": 2772.0,
-      "position_pct": 97.2
+      "strategy_scores": {
+        "顺势承接": 95.89,
+        "均衡多因子": 93.33,
+        "资金热度": 91.9,
+        "放量突破": 89.83,
+        "缩量回踩": 90.83,
+        "稳健价值": 91.83
+      },
+      "source": "顺势承接 · 均衡多因子",
+      "ai_tag": false,
+      "price": 55.56,
+      "stop_price": 53.5,
+      "q_score": 95.89,
+      "position": "2.0%",
+      "confidence": "高",
+      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】53.50 · 【实测盘口】现价55.56(+2.11%) / 成交8.5亿 / 日内承接93%",
+      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】53.50 · 【实测盘口】现价55.56(+2.11%) / 成交8.5亿 / 日内承接93%",
+      "factor_scores": {
+        "chg_zone": 15.07,
+        "amount": 11.54,
+        "valuation": 12.5,
+        "ma_trend": 15.0,
+        "overnight_gap": 12.37,
+        "intraday_hold": 14.34,
+        "vol_price": 12.5
+      },
+      "rank": 6
     },
-    "reason": "综合得分 99.2 ≥ 门槛 99.0，命中 4 策略共振，集中资金买入 10900 股（109 手，约 ¥97,228.00，占可用资金 97.2%）。"
+    {
+      "code": "300628",
+      "name": "亿联网络",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "放量突破",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "strategy_scores": {
+        "顺势承接": 95.81,
+        "均衡多因子": 92.81,
+        "资金热度": 91.46,
+        "放量突破": 89.31,
+        "缩量回踩": 90.31,
+        "稳健价值": 91.31
+      },
+      "source": "顺势承接 · 均衡多因子",
+      "ai_tag": false,
+      "price": 42.4,
+      "stop_price": 40.83,
+      "q_score": 95.81,
+      "position": "2.0%",
+      "confidence": "高",
+      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】40.83 · 【实测盘口】现价42.40(+1.51%) / 成交9.7亿 / 日内承接100%",
+      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】40.83 · 【实测盘口】现价42.40(+1.51%) / 成交9.7亿 / 日内承接100%",
+      "factor_scores": {
+        "chg_zone": 15.09,
+        "amount": 11.75,
+        "valuation": 12.5,
+        "ma_trend": 15.0,
+        "overnight_gap": 10.96,
+        "intraday_hold": 15.0,
+        "vol_price": 12.5
+      },
+      "rank": 7
+    },
+    {
+      "code": "605499",
+      "name": "东鹏饮料",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "放量突破",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "strategy_scores": {
+        "顺势承接": 95.76,
+        "均衡多因子": 92.96,
+        "资金热度": 91.75,
+        "放量突破": 89.46,
+        "缩量回踩": 90.46,
+        "稳健价值": 91.46
+      },
+      "source": "顺势承接 · 均衡多因子",
+      "ai_tag": false,
+      "price": 125.85,
+      "stop_price": 121.19,
+      "q_score": 95.76,
+      "position": "2.0%",
+      "confidence": "高",
+      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】121.19 · 【实测盘口】现价125.85(+2.27%) / 成交11.8亿 / 日内承接97%",
+      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】121.19 · 【实测盘口】现价125.85(+2.27%) / 成交11.8亿 / 日内承接97%",
+      "factor_scores": {
+        "chg_zone": 14.84,
+        "amount": 12.07,
+        "valuation": 12.5,
+        "ma_trend": 15.0,
+        "overnight_gap": 11.33,
+        "intraday_hold": 14.71,
+        "vol_price": 12.5
+      },
+      "rank": 8
+    },
+    {
+      "code": "601088",
+      "name": "中国神华",
+      "strategy": "稳健价值",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "放量突破",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "strategy_scores": {
+        "顺势承接": 95.55,
+        "均衡多因子": 93.72,
+        "资金热度": 93.6,
+        "放量突破": 90.22,
+        "缩量回踩": 91.22,
+        "稳健价值": 95.72
+      },
+      "source": "顺势承接 · 均衡多因子",
+      "ai_tag": false,
+      "price": 50.44,
+      "stop_price": 48.57,
+      "q_score": 95.72,
+      "position": "2.0%",
+      "confidence": "高",
+      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：稳健价值） · 【止损失效价】48.57 · 【实测盘口】现价50.44(+2.06%) / 成交28.2亿 / 日内承接80%",
+      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：稳健价值） · 【止损失效价】48.57 · 【实测盘口】现价50.44(+2.06%) / 成交28.2亿 / 日内承接80%",
+      "factor_scores": {
+        "chg_zone": 15.14,
+        "amount": 13.51,
+        "valuation": 12.5,
+        "ma_trend": 15.0,
+        "overnight_gap": 11.82,
+        "intraday_hold": 13.24,
+        "vol_price": 12.5
+      },
+      "rank": 9
+    },
+    {
+      "code": "600895",
+      "name": "张江高科",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "放量突破",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "strategy_scores": {
+        "顺势承接": 95.49,
+        "均衡多因子": 92.52,
+        "资金热度": 91.96,
+        "放量突破": 95.02,
+        "缩量回踩": 90.02,
+        "稳健价值": 91.02
+      },
+      "source": "顺势承接 · 均衡多因子",
+      "ai_tag": false,
+      "price": 30.27,
+      "stop_price": 29.15,
+      "q_score": 95.49,
+      "position": "2.0%",
+      "confidence": "高",
+      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】29.15 · 【实测盘口】现价30.27(+3.27%) / 成交21.6亿 / 日内承接100%",
+      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】29.15 · 【实测盘口】现价30.27(+3.27%) / 成交21.6亿 / 日内承接100%",
+      "factor_scores": {
+        "chg_zone": 13.44,
+        "amount": 13.07,
+        "valuation": 12.5,
+        "ma_trend": 15.0,
+        "overnight_gap": 11.04,
+        "intraday_hold": 14.96,
+        "vol_price": 12.5
+      },
+      "rank": 10
+    },
+    {
+      "code": "601933",
+      "name": "永辉超市",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "放量突破",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "strategy_scores": {
+        "顺势承接": 95.48,
+        "均衡多因子": 93.03,
+        "资金热度": 91.72,
+        "放量突破": 89.53,
+        "缩量回踩": 90.53,
+        "稳健价值": 95.03
+      },
+      "source": "顺势承接 · 均衡多因子",
+      "ai_tag": false,
+      "price": 3.15,
+      "stop_price": 3.03,
+      "q_score": 95.48,
+      "position": "2.0%",
+      "confidence": "高",
+      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】3.03 · 【实测盘口】现价3.15(+1.61%) / 成交10.3亿 / 日内承接91%",
+      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】3.03 · 【实测盘口】现价3.15(+1.61%) / 成交10.3亿 / 日内承接91%",
+      "factor_scores": {
+        "chg_zone": 15.23,
+        "amount": 11.85,
+        "valuation": 12.5,
+        "ma_trend": 15.0,
+        "overnight_gap": 11.76,
+        "intraday_hold": 14.18,
+        "vol_price": 12.5
+      },
+      "rank": 11
+    },
+    {
+      "code": "600715",
+      "name": "文投控股",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "放量突破",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "strategy_scores": {
+        "顺势承接": 95.19,
+        "均衡多因子": 92.19,
+        "资金热度": 90.7,
+        "放量突破": 88.69,
+        "缩量回踩": 89.69,
+        "稳健价值": 90.69
+      },
+      "source": "顺势承接 · 均衡多因子",
+      "ai_tag": false,
+      "price": 2.16,
+      "stop_price": 2.08,
+      "q_score": 95.19,
+      "position": "2.0%",
+      "confidence": "高",
+      "analysis": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】2.08 · 【实测盘口】现价2.16(+2.37%) / 成交7.6亿 / 日内承接100%",
+      "trend_info": "【策略共振】顺势承接 + 均衡多因子 + 资金热度 + 放量突破 + 缩量回踩 + 稳健价值（主：顺势承接） · 【止损失效价】2.08 · 【实测盘口】现价2.16(+2.37%) / 成交7.6亿 / 日内承接100%",
+      "factor_scores": {
+        "chg_zone": 14.7,
+        "amount": 11.36,
+        "valuation": 12.5,
+        "ma_trend": 15.0,
+        "overnight_gap": 11.12,
+        "intraday_hold": 15.0,
+        "vol_price": 12.5
+      },
+      "rank": 12
+    }
+  ],
+  "single_shot_signal": {
+    "mode_label": "10万模拟账本",
+    "available_cash": 100000.0,
+    "score_threshold": 92.0,
+    "decision": "BUY",
+    "decision_label": "高分达标 · 建议单笔出击",
+    "target": {
+      "code": "600519",
+      "name": "贵州茅台",
+      "q_score": 97.86,
+      "price": 1542.0,
+      "stop_price": 1484.95,
+      "position_pct": 100
+    },
+    "reason": "候选最高分 97.86 达到门槛 92.0，执行集中单票纪律。"
   }
 }

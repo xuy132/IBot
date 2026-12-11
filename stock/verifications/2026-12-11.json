@@ -1,0 +1,475 @@
+{
+  "date": "2026-12-11",
+  "updated_at": "2026-12-11 22:40:58",
+  "winrate_pct": 66.7,
+  "pool_avg_pct": 0.01,
+  "evolve_summary": "盘后实测复盘完成：权重基于真实盘口表现稳态维持",
+  "breadth": {
+    "sampled_at": "2026-12-11 22:40:58",
+    "source": "全市场A股(5579只)",
+    "total": 5579,
+    "up_count": 2923,
+    "down_count": 2479,
+    "flat_count": 177,
+    "up_ratio_pct": 52.4,
+    "limit_up": 66,
+    "limit_down": 12,
+    "median_chg": 0.17,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 50,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 404,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 2025,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 177,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 2468,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 363,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 92,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  "micro_sentiment": {
+    "date": "2026-12-11",
+    "regime_tag": "分歧",
+    "non_st_lu": 58,
+    "non_st_ld": 6,
+    "one_word_up": 3,
+    "one_word_dn": 1,
+    "seal_rate_pct": 67.4,
+    "total_amount_yi": 17228,
+    "zb_count": 28,
+    "max_board": null,
+    "zr_sample": null,
+    "zr_avg_pct": null,
+    "zr_red_rate": null,
+    "zr_open_avg_pct": null,
+    "promoted_cnt": null,
+    "promote_rate": null,
+    "ladder": [],
+    "recent_days": [
+      {
+        "date": "2026-12-03",
+        "mmdd": "12-03",
+        "tag": "分歧",
+        "lu": 88,
+        "ld": 0,
+        "up_count": null,
+        "flat_count": null,
+        "down_count": null,
+        "up_ratio_pct": 50.0,
+        "seal_rate_pct": 76.5,
+        "broken_limit_count": 27,
+        "max_limit_up_boards": 6,
+        "zr_avg_pct": null,
+        "zr_open_avg_pct": null,
+        "zr_sample_count": null,
+        "zr_red_rate_pct": null,
+        "promoted_count": null,
+        "promote_rate_pct": null,
+        "limit_up_ladder": null,
+        "turnover_yi": null,
+        "buckets": null
+      },
+      {
+        "date": "2026-12-04",
+        "mmdd": "12-04",
+        "tag": "冰点",
+        "lu": 37,
+        "ld": 0,
+        "up_count": null,
+        "flat_count": null,
+        "down_count": null,
+        "up_ratio_pct": 66.7,
+        "seal_rate_pct": 57.8,
+        "broken_limit_count": 27,
+        "max_limit_up_boards": 3,
+        "zr_avg_pct": null,
+        "zr_open_avg_pct": null,
+        "zr_sample_count": null,
+        "zr_red_rate_pct": null,
+        "promoted_count": null,
+        "promote_rate_pct": null,
+        "limit_up_ladder": null,
+        "turnover_yi": null,
+        "buckets": null
+      },
+      {
+        "date": "2026-12-07",
+        "mmdd": "12-07",
+        "tag": "分歧",
+        "lu": 51,
+        "ld": 0,
+        "up_count": null,
+        "flat_count": null,
+        "down_count": null,
+        "up_ratio_pct": 66.7,
+        "seal_rate_pct": 68.9,
+        "broken_limit_count": 23,
+        "max_limit_up_boards": 4,
+        "zr_avg_pct": null,
+        "zr_open_avg_pct": null,
+        "zr_sample_count": null,
+        "zr_red_rate_pct": null,
+        "promoted_count": null,
+        "promote_rate_pct": null,
+        "limit_up_ladder": null,
+        "turnover_yi": null,
+        "buckets": null
+      },
+      {
+        "date": "2026-12-08",
+        "mmdd": "12-08",
+        "tag": "主升",
+        "lu": 108,
+        "ld": 0,
+        "up_count": null,
+        "flat_count": null,
+        "down_count": null,
+        "up_ratio_pct": 16.7,
+        "seal_rate_pct": 81.2,
+        "broken_limit_count": 25,
+        "max_limit_up_boards": 4,
+        "zr_avg_pct": null,
+        "zr_open_avg_pct": null,
+        "zr_sample_count": null,
+        "zr_red_rate_pct": null,
+        "promoted_count": null,
+        "promote_rate_pct": null,
+        "limit_up_ladder": null,
+        "turnover_yi": null,
+        "buckets": null
+      },
+      {
+        "date": "2026-12-09",
+        "mmdd": "12-09",
+        "tag": "分歧",
+        "lu": 53,
+        "ld": 7,
+        "up_count": 1024,
+        "flat_count": 0,
+        "down_count": 4463,
+        "up_ratio_pct": 50.0,
+        "seal_rate_pct": 71.6,
+        "broken_limit_count": 21,
+        "max_limit_up_boards": 5,
+        "zr_avg_pct": null,
+        "zr_open_avg_pct": null,
+        "zr_sample_count": null,
+        "zr_red_rate_pct": null,
+        "promoted_count": null,
+        "promote_rate_pct": null,
+        "limit_up_ladder": null,
+        "turnover_yi": null,
+        "buckets": [
+          {
+            "label": "≤-7%",
+            "count": 536,
+            "color": "#10b981"
+          },
+          {
+            "label": "-7~-3%",
+            "count": 1250,
+            "color": "#10b981"
+          },
+          {
+            "label": "-3~0%",
+            "count": 2677,
+            "color": "#10b981"
+          },
+          {
+            "label": "平",
+            "count": 0,
+            "color": "#64748b"
+          },
+          {
+            "label": "0~3%",
+            "count": 768,
+            "color": "#f43f5e"
+          },
+          {
+            "label": "3~7%",
+            "count": 205,
+            "color": "#f43f5e"
+          },
+          {
+            "label": "≥7%",
+            "count": 51,
+            "color": "#f43f5e"
+          }
+        ]
+      },
+      {
+        "date": "2026-12-10",
+        "mmdd": "12-10",
+        "tag": "分歧",
+        "lu": 59,
+        "ld": 1,
+        "up_count": 4670,
+        "flat_count": 126,
+        "down_count": 786,
+        "up_ratio_pct": 33.3,
+        "seal_rate_pct": 66.3,
+        "broken_limit_count": 30,
+        "max_limit_up_boards": 4,
+        "zr_avg_pct": null,
+        "zr_open_avg_pct": null,
+        "zr_sample_count": null,
+        "zr_red_rate_pct": null,
+        "promoted_count": null,
+        "promote_rate_pct": null,
+        "limit_up_ladder": null,
+        "turnover_yi": null,
+        "buckets": [
+          {
+            "label": "≤-7%",
+            "count": 14,
+            "color": "#10b981"
+          },
+          {
+            "label": "-7~-3%",
+            "count": 46,
+            "color": "#10b981"
+          },
+          {
+            "label": "-3~0%",
+            "count": 726,
+            "color": "#10b981"
+          },
+          {
+            "label": "平",
+            "count": 126,
+            "color": "#64748b"
+          },
+          {
+            "label": "0~3%",
+            "count": 3853,
+            "color": "#f43f5e"
+          },
+          {
+            "label": "3~7%",
+            "count": 696,
+            "color": "#f43f5e"
+          },
+          {
+            "label": "≥7%",
+            "count": 121,
+            "color": "#f43f5e"
+          }
+        ]
+      },
+      {
+        "date": "2026-12-11",
+        "mmdd": "12-11",
+        "tag": "分歧",
+        "lu": 58,
+        "ld": 6,
+        "up_count": 2923,
+        "flat_count": 177,
+        "down_count": 2479,
+        "up_ratio_pct": 52.4,
+        "seal_rate_pct": 67.4,
+        "broken_limit_count": 28,
+        "max_limit_up_boards": null,
+        "zr_avg_pct": null,
+        "zr_open_avg_pct": null,
+        "zr_sample_count": null,
+        "zr_red_rate_pct": null,
+        "promoted_count": null,
+        "promote_rate_pct": null,
+        "limit_up_ladder": [],
+        "turnover_yi": 17228.0,
+        "buckets": [
+          {
+            "label": "≤-7%",
+            "count": 50,
+            "color": "#10b981"
+          },
+          {
+            "label": "-7~-3%",
+            "count": 404,
+            "color": "#10b981"
+          },
+          {
+            "label": "-3~0%",
+            "count": 2025,
+            "color": "#10b981"
+          },
+          {
+            "label": "平",
+            "count": 177,
+            "color": "#64748b"
+          },
+          {
+            "label": "0~3%",
+            "count": 2468,
+            "color": "#f43f5e"
+          },
+          {
+            "label": "3~7%",
+            "count": 363,
+            "color": "#f43f5e"
+          },
+          {
+            "label": "≥7%",
+            "count": 92,
+            "color": "#f43f5e"
+          }
+        ]
+      }
+    ]
+  },
+  "items": [
+    {
+      "code": "601398",
+      "name": "工商银行",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "entry_date": "2026-12-11",
+      "date": "2026-12-11",
+      "entry_price": 8.92,
+      "close_price": 8.93,
+      "last_price": 8.93,
+      "stop_price": 8.59,
+      "change_pct": 0.11,
+      "cum_ret_pct": 0.11,
+      "action": "持有"
+    },
+    {
+      "code": "000858",
+      "name": "五 粮 液",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "entry_date": "2026-12-11",
+      "date": "2026-12-11",
+      "entry_price": 79.24,
+      "close_price": 77.61,
+      "last_price": 77.61,
+      "stop_price": 75.43,
+      "change_pct": -2.06,
+      "cum_ret_pct": -2.06,
+      "action": "持有"
+    },
+    {
+      "code": "601288",
+      "name": "农业银行",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "entry_date": "2026-12-11",
+      "date": "2026-12-11",
+      "entry_price": 7.46,
+      "close_price": 7.47,
+      "last_price": 7.47,
+      "stop_price": 7.2,
+      "change_pct": 0.13,
+      "cum_ret_pct": 0.13,
+      "action": "持有"
+    },
+    {
+      "code": "601988",
+      "name": "中国银行",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "entry_date": "2026-12-11",
+      "date": "2026-12-11",
+      "entry_price": 7.16,
+      "close_price": 7.04,
+      "last_price": 7.04,
+      "stop_price": 6.91,
+      "change_pct": -1.68,
+      "cum_ret_pct": -1.68,
+      "action": "持有"
+    },
+    {
+      "code": "000651",
+      "name": "格力电器",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "entry_date": "2026-12-11",
+      "date": "2026-12-11",
+      "entry_price": 39.16,
+      "close_price": 39.75,
+      "last_price": 39.75,
+      "stop_price": 37.79,
+      "change_pct": 1.51,
+      "cum_ret_pct": 1.51,
+      "action": "持有"
+    },
+    {
+      "code": "601088",
+      "name": "中国神华",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "缩量回踩",
+        "稳健价值"
+      ],
+      "ai_tag": false,
+      "entry_date": "2026-12-11",
+      "date": "2026-12-11",
+      "entry_price": 49.42,
+      "close_price": 50.44,
+      "last_price": 50.44,
+      "stop_price": 47.69,
+      "change_pct": 2.06,
+      "cum_ret_pct": 2.06,
+      "action": "持有"
+    }
+  ]
+}
