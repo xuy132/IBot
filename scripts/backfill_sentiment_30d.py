@@ -86,30 +86,62 @@ def fetch_em_kline_data(secid: str, lmt: int = 75) -> dict[str, dict]:
     return out
 
 
+def html_to_clean_text(html: str) -> str:
+    no_script = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", html, flags=re.S | re.I)
+    text = re.sub(r"<[^>]+>", " ", no_script)
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def parse_lianban_day(date_str: str) -> dict:
-    """从 https://lianban.net/days/YYYY-MM-DD.html 解析真实盘后指标，解析不到返回 None"""
+    """从 https://lianban.net/days/YYYY-MM-DD.html 解析盘后指标"""
     url = f"https://lianban.net/days/{date_str}.html"
     r = requests.get(url, headers=LIANBAN_HEADERS, timeout=12)
     r.raise_for_status()
 
-    text = re.sub(r"<[^>]+>", " ", r.text)
-    text = re.sub(r"\s+", " ", text)
+    text = html_to_clean_text(r.text)
 
-    def pick_int(pattern: str) -> int | None:
-        m = re.search(pattern, text)
-        return int(m.group(1).replace(",", "")) if m else None
+    def pick_int(patterns: list[str]) -> int | None:
+        for pat in patterns:
+            m = re.search(pat, text)
+            if m:
+                try:
+                    return int(m.group(1).replace(",", ""))
+                except Exception:
+                    continue
+        return None
 
-    def pick_float(pattern: str) -> float | None:
-        m = re.search(pattern, text)
-        return float(m.group(1).replace(",", "")) if m else None
+    def pick_float(patterns: list[str]) -> float | None:
+        for pat in patterns:
+            m = re.search(pat, text)
+            if m:
+                try:
+                    return float(m.group(1).replace(",", ""))
+                except Exception:
+                    continue
+        return None
 
-    lu = pick_int(r"涨停\s*(\d+)\s*较前值")
-    ld = pick_int(r"跌停\s*(\d+)\s*较前值")
-    max_boards = pick_int(r"最高板\s*(\d+)\s*板")
-    seal_rate = pick_float(r"封板率\s*(\d+(?:\.\d+)?)\s*%")
-    broken_cnt = pick_int(r"炸板\s*(\d+)\s*率")
-    zr_avg = pick_float(r"昨涨停今表现\s*([+-]?\d+(?:\.\d+)?)\s*%")
-    zr_red = pick_float(r"翻红\s*(\d+(?:\.\d+)?)\s*%")
+    lu = pick_int([
+        r"(?:非\s*ST\s*)?涨停\s*(\d{1,4})(?:\s*较前值|\s*家|\s*连板|\s*最高板|\s*跌停|\s*封板率|\s+)",
+    ])
+    ld = pick_int([
+        r"(?:非\s*ST\s*)?跌停\s*(\d{1,4})(?:\s*较前值|\s*封板率|\s*炸板|\s*昨涨停|\s+)",
+    ])
+    max_boards = pick_int([
+        r"最高板\s*(\d{1,2})\s*板",
+        r"最高\s*(\d{1,2})\s*板",
+    ])
+    seal_rate = pick_float([
+        r"封板率\s*(\d+(?:\.\d+)?)\s*%",
+    ])
+    broken_cnt = pick_int([
+        r"炸板\s*(\d{1,4})(?:\s*率|\s*家|\s*昨涨停|\s+)",
+    ])
+    zr_avg = pick_float([
+        r"昨涨停(?:今表现|今日均表现)\s*([+-]?\d+(?:\.\d+)?)\s*%",
+    ])
+    zr_red = pick_float([
+        r"翻红\s*(\d+(?:\.\d+)?)\s*%",
+    ])
 
     up_count = None
     down_count = None
@@ -122,9 +154,13 @@ def parse_lianban_day(date_str: str) -> dict:
     if up_count is not None and down_count is not None and (up_count + down_count) > 0:
         up_ratio = round(up_count / (up_count + down_count) * 100.0, 1)
 
-    turnover_yi = pick_float(r"成交额\s*([\d,]+(?:\.\d+)?)\s*亿元")
+    turnover_yi = pick_float([
+        r"成交额\s*([\d,]+(?:\.\d+)?)\s*亿元",
+    ])
     if turnover_yi is None:
-        wan_yi = pick_float(r"两市成交\s*(\d+(?:\.\d+)?)\s*万亿")
+        wan_yi = pick_float([
+            r"两市成交\s*([\d,]+(?:\.\d+)?)\s*万亿",
+        ])
         if wan_yi is not None:
             turnover_yi = round(wan_yi * 10000, 1)
 
@@ -220,7 +256,10 @@ def main():
         lb_data: dict = {}
         try:
             lb_data = parse_lianban_day(dt)
-            if lb_data.get("lu") is not None:
+            if any(
+                lb_data.get(k) is not None
+                for k in ("lu", "ld", "seal_rate_pct", "broken_limit_count", "max_limit_up_boards", "turnover_yi")
+            ):
                 lb_ok_days += 1
         except Exception as e:
             print(f"[WARN] {dt} 连板网抓取失败，保留已有字段: {e}")
