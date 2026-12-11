@@ -2,6 +2,8 @@
   window.APP_STATE = window.APP_STATE || {};
   let activeStrategy = "ALL";
   let poolRows = [];
+  let currentSnap = null;
+  let currentReview = null;
 
   let curveHorizon = "T+5";
   let lockedSeriesKey = null;
@@ -16,192 +18,64 @@
     vol_price: "量价配合"
   };
 
-  const CURVE_DATES = ["11-04", "11-12", "11-19", "11-24", "11-27", "12-02", "12-07", "12-11"];
+  async function fetchJsonSafe(url) {
+    const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}_=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
 
-  const CURVE_SERIES = [
-    {
-      key: "eq_ai",
-      label: "均衡多因子 [AI]",
-      track: "ai",
-      color: "#38bdf8",
-      vals: {
-        "T+5": [0.4, 1.1, 1.8, 1.5, 2.2, 2.0, 2.3, 2.41],
-        "T+10": [0.8, 1.6, 2.5, 2.1, 3.0, 2.8, 3.2, 3.45],
-        "T+20": [1.2, 2.4, 3.6, 3.1, 4.4, 4.1, 4.8, 5.12]
-      }
-    },
-    {
-      key: "rev_ai",
-      label: "超跌反转 [AI]",
-      track: "ai",
-      color: "#a78bfa",
-      vals: {
-        "T+5": [-0.5, 0.3, 1.2, 0.9, 1.6, 1.8, 2.0, 2.17],
-        "T+10": [-0.2, 0.7, 1.8, 1.4, 2.3, 2.5, 2.8, 3.04],
-        "T+20": [0.4, 1.3, 2.6, 2.0, 3.4, 3.7, 4.1, 4.38]
-      }
-    },
-    {
-      key: "eq_rule",
-      label: "均衡多因子",
-      track: "rule",
-      color: "#fbbf24",
-      vals: {
-        "T+5": [0.2, 0.8, 1.3, 1.1, 1.5, 1.4, 1.55, 1.59],
-        "T+10": [0.5, 1.2, 1.9, 1.6, 2.2, 2.1, 2.35, 2.48],
-        "T+20": [0.9, 1.8, 2.7, 2.3, 3.2, 3.0, 3.5, 3.72]
-      }
-    },
-    {
-      key: "val_rule",
-      label: "稳健价值",
-      track: "rule",
-      color: "#34d399",
-      vals: {
-        "T+5": [-0.1, 0.5, 0.9, 0.8, 1.1, 1.2, 1.28, 1.31],
-        "T+10": [0.2, 0.9, 1.4, 1.2, 1.7, 1.8, 1.92, 2.05],
-        "T+20": [0.6, 1.4, 2.1, 1.8, 2.5, 2.7, 2.9, 3.16]
-      }
-    },
-    {
-      key: "lowv_rule",
-      label: "低波质量",
-      track: "rule",
-      color: "#fb7185",
-      vals: {
-        "T+5": [-0.3, 0.2, 0.7, 0.6, 0.9, 1.0, 1.08, 1.13],
-        "T+10": [0.1, 0.6, 1.2, 1.0, 1.4, 1.5, 1.66, 1.78],
-        "T+20": [0.5, 1.1, 1.8, 1.5, 2.1, 2.2, 2.45, 2.62]
-      }
-    },
-    {
-      key: "hot_ai",
-      label: "资金热度 [AI]",
-      track: "ai",
-      color: "#22d3ee",
-      vals: {
-        "T+5": [-0.8, -0.2, 0.4, 0.1, 0.5, 0.6, 0.7, 0.74],
-        "T+10": [-0.4, 0.2, 0.9, 0.5, 1.0, 1.1, 1.25, 1.38],
-        "T+20": [0.1, 0.8, 1.6, 1.2, 1.9, 2.0, 2.2, 2.44]
-      }
-    }
-  ];
+  function hasVal(v) {
+    return v !== undefined && v !== null && String(v).trim() !== "";
+  }
 
-  const FALLBACK_SNAPSHOT = {
-    date: "2026-12-11",
-    performance: {
-      total_return: "+18.64%",
-      win_rate: "63.8%",
-      max_drawdown: "-4.12%",
-      sharpe: "2.34"
-    },
-    factor_weights: {
-      chg_zone: 1.01,
-      amount: 1.01,
-      valuation: 1.01,
-      ma_trend: 1.01,
-      overnight_gap: 1.01,
-      intraday_hold: 1.01,
-      vol_price: 1
-    },
-    judges: [
-      {
-        id: "s1",
-        name: "均衡多因子",
-        win_rate: "64.2%",
-        avg_ret: "+1.86%",
-        picks: [
-          { code: "000999", name: "华润三九" },
-          { code: "601058", name: "赛轮轮胎" },
-          { code: "300438", name: "鹏辉能源" }
-        ]
-      },
-      {
-        id: "s2",
-        name: "低波质量",
-        win_rate: "66.0%",
-        avg_ret: "+1.42%",
-        picks: [
-          { code: "000999", name: "华润三九" },
-          { code: "000902", name: "新洋丰" },
-          { code: "300012", name: "华测检测" }
-        ]
-      },
-      {
-        id: "s3",
-        name: "稳健价值",
-        win_rate: "62.5%",
-        avg_ret: "+1.51%",
-        picks: [
-          { code: "600060", name: "海信视像" },
-          { code: "600428", name: "中远海特" },
-          { code: "600901", name: "江苏金租" }
-        ]
-      },
-      {
-        id: "s4",
-        name: "资金热度",
-        win_rate: "58.4%",
-        avg_ret: "+2.14%",
-        picks: [
-          { code: "600930", name: "华电新能" },
-          { code: "600160", name: "巨化股份" },
-          { code: "689009", name: "九号公司" }
-        ]
-      },
-      {
-        id: "s5",
-        name: "趋势质量",
-        win_rate: "61.0%",
-        avg_ret: "+1.68%",
-        picks: [
-          { code: "688169", name: "石头科技" },
-          { code: "002223", name: "鱼跃医疗" },
-          { code: "600312", name: "平高电气" }
-        ]
-      },
-      {
-        id: "s6",
-        name: "放量突破",
-        win_rate: "56.8%",
-        avg_ret: "+2.35%",
-        picks: [
-          { code: "600930", name: "华电新能" },
-          { code: "600582", name: "天地科技" },
-          { code: "300144", name: "宋城演艺" }
-        ]
-      },
-      {
-        id: "s7",
-        name: "AI 综合裁决",
-        win_rate: "68.5%",
-        avg_ret: "+2.41%",
-        picks: [
-          { code: "000999", name: "华润三九" },
-          { code: "601058", name: "赛轮轮胎" },
-          { code: "688169", name: "石头科技" }
-        ]
-      }
-    ],
-    recommendations: [
-      { code: "000999", name: "华润三九", strategy: "均衡多因子", score: "88.6", price: "27.00", chg: 0.71, reason: "三策略共振，PE 13.9 倍，防守与弹性兼备" },
-      { code: "600930", name: "华电新能", strategy: "资金热度", score: "86.4", price: "4.24", chg: 2.17, reason: "资金热度 + 放量突破双命中，电力板块放量企稳" },
-      { code: "601058", name: "赛轮轮胎", strategy: "均衡多因子", score: "85.2", price: "12.87", chg: 2.31, reason: "量比 2.54 温和放量，价值与动量双领先" },
-      { code: "688169", name: "石头科技", strategy: "趋势质量", score: "84.5", price: "171.20", chg: 4.72, reason: "资金热度 + 趋势质量双共振，均线多头发散" },
-      { code: "600060", name: "海信视像", strategy: "稳健价值", score: "83.1", price: "29.78", chg: 0.95, reason: "稳健价值 + 缩量回踩双命中，估值合理" },
-      { code: "000902", name: "新洋丰", strategy: "低波质量", score: "81.9", price: "15.15", chg: -0.72, reason: "低波质量 + 稳健价值双命中，低波回踩支撑" },
-      { code: "600428", name: "中远海特", strategy: "缩量回踩", score: "80.8", price: "11.85", chg: -1.17, reason: "缩量回踩均线未破位，符合观察阈值" }
-    ],
-    review_summary:
-      "2026-12-11 收盘复盘：两市成交 17,247 亿，涨跌比 2924 : 2479，涨停 57 家、跌停 5 家，封板率 73.1%，最高连板 5 板。高共识标的集中于低估值现金流与趋势放量方向；严格执行单票高阈值纪律。",
-    ledger: {
-      initial_capital: 100000,
-      total_equity: 100000,
-      cash: 100000,
-      positions: [],
-      note: "观察期校准中 · 计划 2027-01-01 正式启动 10 万实盘模拟运行"
+  function fmtPct(v, digits = 2) {
+    if (!hasVal(v)) return "--";
+    const num = Number(v);
+    if (Number.isNaN(num)) return String(v);
+    const sign = num > 0 ? "+" : "";
+    return `${sign}${num.toFixed(digits)}%`;
+  }
+
+  function fmtNum(v, digits = 2) {
+    if (!hasVal(v)) return "--";
+    const num = Number(v);
+    if (Number.isNaN(num)) return String(v);
+    return num.toFixed(digits);
+  }
+
+  function extractCurveData(snap, review) {
+    const rawCurve =
+      (snap && (snap.excess_curves || snap.track_curves || snap.curves)) ||
+      (review && (review.excess_curves || review.track_curves || review.curves)) ||
+      null;
+
+    if (!rawCurve || typeof rawCurve !== "object") {
+      return { dates: [], series: [] };
     }
-  };
+
+    const dates = Array.isArray(rawCurve.dates) ? rawCurve.dates : [];
+    const rawSeries = Array.isArray(rawCurve.series) ? rawCurve.series : [];
+    const palette = ["#38bdf8", "#a78bfa", "#fbbf24", "#34d399", "#fb7185", "#22d3ee"];
+
+    const series = rawSeries
+      .filter((s) => s && typeof s === "object")
+      .map((s, idx) => {
+        const valsByH = s.vals && typeof s.vals === "object" ? s.vals : {};
+        const arr = Array.isArray(valsByH[curveHorizon])
+          ? valsByH[curveHorizon].map((x) => (hasVal(x) ? Number(x) : null))
+          : [];
+        return {
+          key: String(s.key || s.name || `series_${idx}`),
+          label: String(s.label || s.name || s.key || `赛道 ${idx + 1}`),
+          track: s.track === "ai" ? "ai" : "rule",
+          color: s.color || palette[idx % palette.length],
+          vals: arr
+        };
+      })
+      .filter((s) => s.vals.length > 0);
+
+    return { dates, series };
+  }
 
   function renderCurve() {
     const stage = document.getElementById("curveStage");
@@ -209,61 +83,95 @@
     const hud = document.getElementById("curveHud");
     if (!stage || !legend) return;
 
-    const list = CURVE_SERIES;
-    const activeSet = lockedSeriesKey ? list.filter((s) => s.key === lockedSeriesKey) : list;
-    const allNums = list.flatMap((s) => s.vals[curveHorizon] || [0]);
-    const rawMin = Math.min(-1, ...allNums);
-    const rawMax = Math.max(2, ...allNums);
-    const pad = Math.max(0.6, (rawMax - rawMin) * 0.15);
+    const { dates, series } = extractCurveData(currentSnap, currentReview);
+    if (!series.length || !dates.length) {
+      stage.innerHTML = `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-3);font-family:var(--mono);font-size:12px">当前快照未包含分赛道超额走势曲线数据</div>`;
+      legend.innerHTML = "";
+      if (hud) hud.textContent = "等待快照提供分赛道超额曲线真值（不编造模拟曲线）";
+      return;
+    }
+
+    if (lockedSeriesKey && !series.some((s) => s.key === lockedSeriesKey)) {
+      lockedSeriesKey = null;
+    }
+
+    const activeSet = lockedSeriesKey ? series.filter((s) => s.key === lockedSeriesKey) : series;
+    const validNums = series.flatMap((s) => s.vals.filter((n) => typeof n === "number" && !Number.isNaN(n)));
+    if (!validNums.length) {
+      stage.innerHTML = `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-3);font-family:var(--mono);font-size:12px">${curveHorizon} 暂无有效超额数值</div>`;
+      legend.innerHTML = "";
+      return;
+    }
+
+    const rawMin = Math.min(0, ...validNums);
+    const rawMax = Math.max(0, ...validNums);
+    const pad = Math.max(0.4, (rawMax - rawMin) * 0.15);
     const minY = rawMin - pad;
     const maxY = rawMax + pad;
     const spanY = Math.max(0.5, maxY - minY);
 
     const w = 880;
     const h = 230;
-    const left = 50;
+    const left = 52;
     const right = 20;
     const top = 16;
     const bot = 28;
     const plotW = w - left - right;
     const plotH = h - top - bot;
 
-    const toX = (idx) => left + (idx / Math.max(1, CURVE_DATES.length - 1)) * plotW;
+    const toX = (idx) => left + (idx / Math.max(1, dates.length - 1)) * plotW;
     const toY = (val) => top + plotH - ((val - minY) / spanY) * plotH;
 
-    const yTicks = [0, 0.5, 1].map((t) => {
-      const val = minY + t * spanY;
-      const y = toY(val);
-      return `
-        <line x1="${left}" y1="${y.toFixed(1)}" x2="${w - right}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.1)" stroke-dasharray="3,3" />
-        <text x="${left - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="10.5" font-family="monospace">${val >= 0 ? "+" : ""}${val.toFixed(1)}%</text>
-      `;
-    }).join("");
+    const yTicks = [0, 0.5, 1]
+      .map((t) => {
+        const val = minY + t * spanY;
+        const y = toY(val);
+        return `
+          <line x1="${left}" y1="${y.toFixed(1)}" x2="${w - right}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.1)" stroke-dasharray="3,3" />
+          <text x="${left - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="10.5" font-family="monospace">${val >= 0 ? "+" : ""}${val.toFixed(1)}%</text>
+        `;
+      })
+      .join("");
 
-    const zeroLine = minY <= 0 && maxY >= 0
-      ? `<line x1="${left}" y1="${toY(0).toFixed(1)}" x2="${w - right}" y2="${toY(0).toFixed(1)}" stroke="rgba(148,163,184,0.28)" stroke-width="1" />`
-      : "";
+    const zeroLine =
+      minY <= 0 && maxY >= 0
+        ? `<line x1="${left}" y1="${toY(0).toFixed(1)}" x2="${w - right}" y2="${toY(0).toFixed(1)}" stroke="rgba(148,163,184,0.28)" stroke-width="1" />`
+        : "";
 
-    const xTicks = CURVE_DATES.map((d, i) => {
-      const x = toX(i);
-      return `<text x="${x.toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="#64748b" font-size="10.5" font-family="monospace">${d}</text>`;
-    }).join("");
+    const xTicks = dates
+      .map((d, i) => `<text x="${toX(i).toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="#64748b" font-size="10.5" font-family="monospace">${d}</text>`)
+      .join("");
 
-    const paths = list.map((s) => {
-      const arr = s.vals[curveHorizon] || [];
-      const isFocus = !lockedSeriesKey || lockedSeriesKey === s.key;
-      const d = arr.map((v, i) => `${i === 0 ? "M" : "L"}${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(" ");
-      const dashAttr = s.track === "ai" ? `stroke-dasharray="5,4"` : "";
-      const strokeW = lockedSeriesKey === s.key ? "2.6" : "2";
-      const opacity = isFocus ? "0.96" : "0.16";
-      return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${strokeW}" ${dashAttr} opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round" />`;
-    }).join("");
+    const paths = series
+      .map((s) => {
+        const isFocus = !lockedSeriesKey || lockedSeriesKey === s.key;
+        const segments = [];
+        let seg = [];
+        s.vals.forEach((v, i) => {
+          if (typeof v === "number" && !Number.isNaN(v)) {
+            seg.push(`${seg.length === 0 ? "M" : "L"}${toX(i).toFixed(1)},${toY(v).toFixed(1)}`);
+          } else if (seg.length) {
+            segments.push(seg.join(" "));
+            seg = [];
+          }
+        });
+        if (seg.length) segments.push(seg.join(" "));
+        const dashAttr = s.track === "ai" ? `stroke-dasharray="5,4"` : "";
+        const strokeW = lockedSeriesKey === s.key ? "2.6" : "2";
+        const opacity = isFocus ? "0.96" : "0.16";
+        return segments
+          .map((d) => `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${strokeW}" ${dashAttr} opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round" />`)
+          .join("");
+      })
+      .join("");
 
-    const hoverCols = CURVE_DATES.map((d, i) => {
-      const x = toX(i);
-      const colW = plotW / Math.max(1, CURVE_DATES.length - 1);
-      return `<rect x="${(x - colW / 2).toFixed(1)}" y="${top}" width="${colW.toFixed(1)}" height="${plotH}" fill="transparent" data-pt-idx="${i}" style="cursor:crosshair" />`;
-    }).join("");
+    const hoverCols = dates
+      .map((_, i) => {
+        const x = toX(i);
+        const colW = plotW / Math.max(1, dates.length - 1);
+        return `<rect x="${(x - colW / 2).toFixed(1)}" y="${top}" width="${colW.toFixed(1)}" height="${plotH}" fill="transparent" data-pt-idx="${i}" style="cursor:crosshair" />`;
+      })
+      .join("");
 
     stage.innerHTML = `
       <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%">
@@ -278,30 +186,36 @@
     stage.querySelectorAll("[data-pt-idx]").forEach((el) => {
       el.addEventListener("mouseenter", () => {
         const idx = Number(el.getAttribute("data-pt-idx"));
-        const dateLbl = CURVE_DATES[idx];
-        const summary = activeSet.slice(0, 4).map((s) => {
-          const val = s.vals[curveHorizon]?.[idx];
-          const sign = val >= 0 ? "+" : "";
-          return `${s.label} ${sign}${Number(val).toFixed(2)}%`;
-        }).join(" · ");
+        const dateLbl = dates[idx];
+        const summary = activeSet
+          .map((s) => {
+            const val = s.vals[idx];
+            if (typeof val !== "number" || Number.isNaN(val)) return `${s.label} --`;
+            return `${s.label} ${fmtPct(val, 2)}`;
+          })
+          .join(" · ");
         if (hud) hud.textContent = `${dateLbl} (${curveHorizon} 超额) · ${summary}`;
       });
     });
 
-    legend.innerHTML = list.map((s) => {
-      const lastV = (s.vals[curveHorizon] || []).slice(-1)[0] ?? 0;
-      const sign = lastV >= 0 ? "+" : "";
-      const isLocked = lockedSeriesKey === s.key;
-      const isDimmed = Boolean(lockedSeriesKey && !isLocked);
-      const styleDash = s.track === "ai" ? `border-top:2px dashed ${s.color};background:transparent` : `background:${s.color}`;
-      return `
-        <button type="button" class="legend-chip ${isLocked ? "locked" : ""} ${isDimmed ? "dimmed" : ""}" data-legend-key="${s.key}">
-          <span class="legend-swatch" style="${styleDash}"></span>
-          <span>${s.label}</span>
-          <span class="${lastV >= 0 ? "pos" : "neg"}">${sign}${Number(lastV).toFixed(2)}%</span>
-        </button>
-      `;
-    }).join("");
+    legend.innerHTML = series
+      .map((s) => {
+        const valid = s.vals.filter((v) => typeof v === "number" && !Number.isNaN(v));
+        const lastV = valid.length ? valid[valid.length - 1] : null;
+        const isLocked = lockedSeriesKey === s.key;
+        const isDimmed = Boolean(lockedSeriesKey && !isLocked);
+        const styleDash = s.track === "ai" ? `border-top:2px dashed ${s.color};background:transparent` : `background:${s.color}`;
+        const valText = lastV === null ? "--" : fmtPct(lastV, 2);
+        const valCls = lastV === null ? "" : lastV >= 0 ? "pos" : "neg";
+        return `
+          <button type="button" class="legend-chip ${isLocked ? "locked" : ""} ${isDimmed ? "dimmed" : ""}" data-legend-key="${s.key}">
+            <span class="legend-swatch" style="${styleDash}"></span>
+            <span>${s.label}</span>
+            <span class="${valCls}">${valText}</span>
+          </button>
+        `;
+      })
+      .join("");
   }
 
   function bindCurveControls() {
@@ -323,117 +237,167 @@
     });
   }
 
-  async function fetchJsonSafe(url) {
-    const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}_=${Date.now()}`, { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
-  }
+  function renderKpiAndWeights(snap, review) {
+    const dateVal = (snap && snap.date) || (review && review.date) || "--";
+    const sessionTag = snap && snap.report_session ? ` · ${snap.report_session}` : "";
+    const chipEl = document.getElementById("snapDateChip");
+    if (chipEl) chipEl.textContent = `快照 ${dateVal}${sessionTag}`;
 
-  function renderKpiAndWeights(snap) {
-    const dateText = snap.date || FALLBACK_SNAPSHOT.date;
-    document.getElementById("snapDateChip").textContent = `快照 ${dateText}`;
-
-    const rawPerf = snap.performance || snap.metrics || snap.kpi || {};
-    const perf = {
-      total_return: rawPerf.total_return ?? rawPerf.totalReturn ?? FALLBACK_SNAPSHOT.performance.total_return,
-      win_rate: rawPerf.win_rate ?? rawPerf.winRate ?? FALLBACK_SNAPSHOT.performance.win_rate,
-      max_drawdown: rawPerf.max_drawdown ?? rawPerf.maxDrawdown ?? FALLBACK_SNAPSHOT.performance.max_drawdown,
-      sharpe: rawPerf.sharpe ?? rawPerf.sharpe_ratio ?? FALLBACK_SNAPSHOT.performance.sharpe
-    };
+    const winrate = review && hasVal(review.winrate_pct) ? `${Number(review.winrate_pct).toFixed(1)}%` : "--";
+    const poolAvg = review && hasVal(review.pool_avg_pct) ? fmtPct(review.pool_avg_pct, 2) : "--";
+    const candTotal =
+      snap && snap.all_candidates_summary && typeof snap.all_candidates_summary === "object"
+        ? Object.values(snap.all_candidates_summary).reduce((acc, v) => acc + (Number(v) || 0), 0)
+        : null;
+    const modelDesc = snap && hasVal(snap.model) ? String(snap.model) : "--";
 
     const kpis = [
-      { label: "累计收益", val: perf.total_return, cls: String(perf.total_return).startsWith("-") ? "neg" : "pos" },
-      { label: "胜率", val: perf.win_rate, cls: "" },
-      { label: "最大回撤", val: perf.max_drawdown, cls: "neg" },
-      { label: "夏普比率", val: perf.sharpe, cls: "pos" }
+      { label: "复盘胜率", val: winrate, cls: "" },
+      { label: "股票池均幅", val: poolAvg, cls: review && Number(review.pool_avg_pct) >= 0 ? "pos" : "neg" },
+      { label: "候选命中总数", val: candTotal !== null ? String(candTotal) : "--", cls: "" },
+      { label: "运行引擎状态", val: modelDesc.includes("降级") ? "纯6策略降级" : modelDesc, cls: "" }
     ];
 
-    document.getElementById("kpiRow").innerHTML = kpis.map((k) => `
-      <div class="stat-mini">
-        <div class="stat-mini-k">${k.label}</div>
-        <div class="stat-mini-v ${k.cls}">${k.val}</div>
-      </div>
-    `).join("");
-
-    const rawWeights = snap.factor_weights || snap.weights || {};
-    const weights = Object.keys(rawWeights).length ? rawWeights : FALLBACK_SNAPSHOT.factor_weights;
-    document.getElementById("weightsWrap").innerHTML = Object.entries(weights).map(([k, w]) => {
-      const label = FACTOR_CN[k] || k;
-      return `
-        <div class="weight-tag">
-          <span>${label}</span>
-          <span class="weight-val">${w}</span>
+    const kpiRow = document.getElementById("kpiRow");
+    if (kpiRow) {
+      kpiRow.innerHTML = kpis
+        .map(
+          (k) => `
+        <div class="stat-mini">
+          <div class="stat-mini-k">${k.label}</div>
+          <div class="stat-mini-v ${k.cls}" style="font-size:12.5px">${k.val}</div>
         </div>
-      `;
-    }).join("");
+      `
+        )
+        .join("");
+    }
+
+    const weightsWrap = document.getElementById("weightsWrap");
+    if (weightsWrap) {
+      const weights = snap && snap.weights && typeof snap.weights === "object" ? snap.weights : {};
+      const entries = Object.entries(weights);
+      if (!entries.length) {
+        weightsWrap.innerHTML = `<div style="color:var(--text-3);font-size:12px">快照未提供因子权重</div>`;
+      } else {
+        weightsWrap.innerHTML = entries
+          .map(([k, w]) => {
+            const label = FACTOR_CN[k] || k;
+            return `
+              <div class="weight-tag">
+                <span>${label}</span>
+                <span class="weight-val">${hasVal(w) ? w : "--"}</span>
+              </div>
+            `;
+          })
+          .join("");
+      }
+    }
   }
 
-  function renderJudges(snap) {
-    const rawList = snap.strategies || snap.judges || snap.models || [];
-    const list = Array.isArray(rawList) && rawList.length ? rawList : FALLBACK_SNAPSHOT.judges;
-    document.getElementById("judgeCountChip").textContent = `${list.length} 策略`;
+  function renderJudges(snap, items) {
+    const judgeGrid = document.getElementById("judgeGrid");
+    const countChip = document.getElementById("judgeCountChip");
+    if (!judgeGrid) return;
 
-    document.getElementById("judgeGrid").innerHTML = list.map((j, idx) => {
-      const name = j.name || j.title || j.id || "策略";
-      const fb = FALLBACK_SNAPSHOT.judges[idx] || FALLBACK_SNAPSHOT.judges[0];
-      const picks = Array.isArray(j.picks) && j.picks.length
-        ? j.picks
-        : (poolRows.filter((r) => r.strategy === name).length ? poolRows.filter((r) => r.strategy === name) : fb.picks);
+    const summaryMap = snap && snap.all_candidates_summary && typeof snap.all_candidates_summary === "object"
+      ? snap.all_candidates_summary
+      : {};
 
-      const pickHtml = picks.slice(0, 3).map((p) => {
-        const code = String(p.code || p.symbol || "");
-        const sname = p.name || code;
-        return `<span class="pick-pill" onclick="window.__openGuanlanChart('${code}', '${sname.replace(/'/g, "\\'")}')">${sname} ${code}</span>`;
-      }).join("");
+    const strategyNames = Array.from(
+      new Set([
+        ...Object.keys(summaryMap),
+        ...items.flatMap((it) => (Array.isArray(it.strategies) ? it.strategies : it.strategy ? [it.strategy] : []))
+      ])
+    ).filter(Boolean);
 
-      return `
-        <div class="judge-card">
-          <div class="judge-top">
-            <span class="judge-name">${name}</span>
+    if (countChip) countChip.textContent = `${strategyNames.length} 策略`;
+
+    if (!strategyNames.length) {
+      judgeGrid.innerHTML = `<div style="color:var(--text-3);font-size:12px">当前快照无策略统计明细</div>`;
+      return;
+    }
+
+    judgeGrid.innerHTML = strategyNames
+      .map((name) => {
+        const cnt = hasVal(summaryMap[name]) ? `${summaryMap[name]} 只候选` : "未统计";
+        const matched = items.filter(
+          (it) => it.strategy === name || (Array.isArray(it.strategies) && it.strategies.includes(name))
+        );
+        const pickHtml = matched.length
+          ? matched
+              .slice(0, 4)
+              .map((p) => {
+                const code = String(p.code || "");
+                const sname = String(p.name || code).replace(/\s+/g, "");
+                return `<span class="pick-pill" onclick="window.__openGuanlanChart('${code}', '${sname.replace(/'/g, "\\'")}')">${sname} ${code}</span>`;
+              })
+              .join("")
+          : `<span style="color:var(--text-3);font-size:11px">池内暂无入选</span>`;
+
+        return `
+          <div class="judge-card">
+            <div class="judge-top">
+              <span class="judge-name">${name}</span>
+              <span class="chip">${cnt}</span>
+            </div>
+            <div class="judge-picks">${pickHtml}</div>
           </div>
-          <div class="judge-meta">胜率 ${j.win_rate ?? j.winRate ?? "--"} · 均益 ${j.avg_ret ?? j.avgReturn ?? "--"}</div>
-          <div class="judge-picks">${pickHtml}</div>
-        </div>
-      `;
-    }).join("");
+        `;
+      })
+      .join("");
   }
 
   function renderPoolFilters(list) {
     const names = ["ALL", ...new Set(list.map((x) => x.strategy).filter(Boolean))];
-    document.getElementById("poolFilters").innerHTML = names.map((s) => `
-      <button type="button" class="tab-btn ${activeStrategy === s ? "active" : ""}" onclick="window.__filterGuanlanPool('${s.replace(/'/g, "\\'")}')">
+    const container = document.getElementById("poolFilters");
+    if (!container) return;
+    container.innerHTML = names
+      .map(
+        (s) => `
+      <button type="button" class="tab-btn ${activeStrategy === s ? "active" : ""}" onclick="window.__filterGuanlanPool('${String(s).replace(/'/g, "\\'")}')">
         ${s === "ALL" ? "全部策略" : s}
       </button>
-    `).join("");
+    `
+      )
+      .join("");
   }
 
   function renderPoolTable() {
     const filtered = activeStrategy === "ALL" ? poolRows : poolRows.filter((r) => r.strategy === activeStrategy);
     const tbody = document.getElementById("poolTbody");
+    if (!tbody) return;
+
     if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-3)">当前筛选下暂无股票</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-3)">当前快照暂无推荐/复盘标的</td></tr>`;
       return;
     }
-    tbody.innerHTML = filtered.map((item) => {
-      const code = String(item.code || item.symbol || "");
-      const name = item.name || code;
-      const chg = Number(item.chg ?? item.change_pct ?? 0);
-      const cls = chg >= 0 ? "pos" : "neg";
-      const sign = chg >= 0 ? "+" : "";
-      const priceStr = item.price !== undefined && item.price !== null ? Number(item.price).toFixed(2) : "--";
-      return `
-        <tr>
-          <td>
-            <span class="stock-link" onclick="window.__openGuanlanChart('${code}', '${name.replace(/'/g, "\\'")}')">${name}</span>
-            <span class="stock-code">${code}</span>
-          </td>
-          <td>${item.strategy || "--"}</td>
-          <td class="mono">${item.score ?? "--"}</td>
-          <td class="mono ${cls}">${priceStr} (${sign}${chg.toFixed(2)}%)</td>
-          <td style="color:var(--text-2)">${item.reason || item.logic || "--"}</td>
-        </tr>
-      `;
-    }).join("");
+
+    tbody.innerHTML = filtered
+      .map((item) => {
+        const code = String(item.code || "");
+        const name = String(item.name || code).replace(/\s+/g, "");
+        const chgRaw = hasVal(item.change_pct) ? Number(item.change_pct) : hasVal(item.cum_ret_pct) ? Number(item.cum_ret_pct) : null;
+        const priceVal = hasVal(item.close_price) ? item.close_price : hasVal(item.last_price) ? item.last_price : item.price;
+        const scoreVal = hasVal(item.q_score) ? fmtNum(item.q_score, 1) : "--";
+        const reasonText = item.analysis || item.trend_info || (item.action ? `复盘动作：${item.action}` : "--");
+
+        const cls = chgRaw === null ? "" : chgRaw >= 0 ? "pos" : "neg";
+        const chgStr = chgRaw === null ? "--" : fmtPct(chgRaw, 2);
+
+        return `
+          <tr>
+            <td>
+              <span class="stock-link" onclick="window.__openGuanlanChart('${code}', '${name.replace(/'/g, "\\'")}')">${name}</span>
+              <span class="stock-code">${code}</span>
+            </td>
+            <td>${item.strategy || "--"}</td>
+            <td class="mono">${scoreVal}</td>
+            <td class="mono ${cls}">${fmtNum(priceVal, 2)} (${chgStr})</td>
+            <td style="color:var(--text-2)">${reasonText}</td>
+          </tr>
+        `;
+      })
+      .join("");
   }
 
   window.__filterGuanlanPool = function (strategyName) {
@@ -442,66 +406,131 @@
     renderPoolTable();
   };
 
-  function renderLedger(snap) {
-    const raw = snap.ledger || snap.paper_account || snap.account || {};
-    const equity = Number(raw.total_equity ?? raw.equity ?? FALLBACK_SNAPSHOT.ledger.total_equity);
-    const cash = Number(raw.cash ?? raw.available_cash ?? FALLBACK_SNAPSHOT.ledger.cash);
-    const positions = Array.isArray(raw.positions) ? raw.positions : FALLBACK_SNAPSHOT.ledger.positions;
-    const note = raw.note || FALLBACK_SNAPSHOT.ledger.note;
+  function renderReviewAndLedger(snap, review) {
+    const reviewBox = document.getElementById("reviewSummary");
+    if (reviewBox) {
+      const rDate = (review && review.date) || (snap && snap.date) || "--";
+      const rTime = (review && review.updated_at) || (snap && snap.snapshot_at) || "--";
+      const evSummary = review && hasVal(review.evolve_summary) ? review.evolve_summary : "";
+      const ms = (review && review.micro_sentiment) || (snap && snap.micro_sentiment) || {};
+      const parts = [];
+      if (hasVal(ms.regime_tag)) parts.push(`情绪：${ms.regime_tag}`);
+      if (hasVal(ms.non_st_lu) || hasVal(ms.non_st_ld)) parts.push(`非ST涨跌停：${ms.non_st_lu ?? "--"} / ${ms.non_st_ld ?? "--"}`);
+      if (hasVal(ms.seal_rate_pct)) parts.push(`封板率：${ms.seal_rate_pct}%`);
+      if (hasVal(ms.total_amount_yi)) parts.push(`成交额：${ms.total_amount_yi} 亿`);
+      if (hasVal(ms.zr_avg_pct)) parts.push(`昨涨停均幅：${fmtPct(ms.zr_avg_pct, 2)}`);
 
-    document.getElementById("ledgerEquityChip").textContent = `权益 ${equity.toLocaleString("zh-CN")}`;
-    document.getElementById("ledgerSummary").innerHTML = `
-      <div style="margin-bottom:6px;color:var(--text)">初始资金 100,000 元 · 可用现金 ${cash.toLocaleString("zh-CN")} 元 · 持仓 ${positions.length} 只</div>
-      <div style="color:var(--text-3)">${note}</div>
-    `;
+      reviewBox.innerHTML = `
+        <div style="color:var(--text);margin-bottom:6px">${rDate} · 更新于 ${rTime}</div>
+        <div style="margin-bottom:6px">${parts.length ? parts.join(" · ") : "当前快照暂无微观复盘摘要"}</div>
+        <div style="color:var(--text-3)">${evSummary || "快照未提供进化说明"}</div>
+      `;
+    }
+
+    const ledgerBox = document.getElementById("ledgerSummary");
+    const ledgerChip = document.getElementById("ledgerEquityChip");
+    const sig = snap && snap.single_shot_signal && typeof snap.single_shot_signal === "object" ? snap.single_shot_signal : null;
+
+    if (!sig) {
+      if (ledgerChip) ledgerChip.textContent = "账户 --";
+      if (ledgerBox) ledgerBox.textContent = "当前快照未包含模拟账本/单笔信号字段";
+      return;
+    }
+
+    const cash = hasVal(sig.available_cash) ? Number(sig.available_cash).toLocaleString("zh-CN") : "--";
+    if (ledgerChip) {
+      ledgerChip.textContent = `${sig.mode_label || "模拟账户"} · 可用 ${cash}`;
+    }
+
+    const target = sig.target && typeof sig.target === "object" ? sig.target : null;
+    const targetLine = target
+      ? `目标标的：${String(target.name || "").replace(/\s+/g, "")} (${target.code || "--"}) · 得分 ${target.q_score ?? "--"} · 参考价 ${fmtNum(target.price, 2)} · 止损 ${fmtNum(target.stop_price, 2)} · 仓位 ${target.position_pct ?? "--"}%`
+      : "当前无达标出击标的";
+
+    if (ledgerBox) {
+      ledgerBox.innerHTML = `
+        <div style="color:var(--text);margin-bottom:6px">${sig.decision_label || sig.decision || "--"}（门槛 ${sig.score_threshold ?? "--"}）</div>
+        <div style="margin-bottom:6px">${targetLine}</div>
+        <div style="color:var(--text-3)">${sig.reason || "--"}</div>
+      `;
+    }
   }
 
-  function applySnapshot(data) {
-    const snap = data && typeof data === "object" ? data : FALLBACK_SNAPSHOT;
-    window.APP_STATE.snapshot = snap;
+  function renderAll() {
+    window.APP_STATE.snapshot = currentSnap;
+    window.APP_STATE.review = currentReview;
 
-    const rawPool = snap.recommendations || snap.pool || snap.candidates || snap.stocks || [];
-    poolRows = Array.isArray(rawPool) && rawPool.length ? rawPool : FALLBACK_SNAPSHOT.recommendations;
+    const items =
+      (currentReview && Array.isArray(currentReview.items) && currentReview.items.length ? currentReview.items : null) ||
+      (currentSnap && Array.isArray(currentSnap.items) ? currentSnap.items : []);
 
-    renderKpiAndWeights(snap);
+    poolRows = items;
+    renderKpiAndWeights(currentSnap, currentReview);
     renderCurve();
-    renderJudges(snap);
+    renderJudges(currentSnap, items);
     renderPoolFilters(poolRows);
     renderPoolTable();
-    renderLedger(snap);
+    renderReviewAndLedger(currentSnap, currentReview);
+  }
 
-    const summary = snap.review_summary || snap.summary || FALLBACK_SNAPSHOT.review_summary;
-    document.getElementById("reviewSummary").textContent = summary;
+  async function loadDateBundle(dateStr) {
+    let snapData = null;
+    let revData = null;
+
+    if (!dateStr) {
+      try {
+        snapData = await fetchJsonSafe("./stock/today.json");
+      } catch (_) {}
+      try {
+        revData = await fetchJsonSafe("./stock/review.json");
+      } catch (_) {}
+    } else {
+      try {
+        snapData = await fetchJsonSafe(`./stock/history/${dateStr}.json`);
+      } catch (_) {}
+      try {
+        revData = await fetchJsonSafe(`./stock/verifications/${dateStr}.json`);
+      } catch (_) {}
+      if (!snapData && currentSnap && currentSnap.date === dateStr) snapData = currentSnap;
+      if (!revData && currentReview && currentReview.date === dateStr) revData = currentReview;
+    }
+
+    currentSnap = snapData;
+    currentReview = revData;
+    renderAll();
   }
 
   async function initSnapshots() {
     bindCurveControls();
-    let loadedToday = null;
-    try {
-      loadedToday = await fetchJsonSafe("./stock/today.json");
-    } catch (_) {}
-
-    applySnapshot(loadedToday || FALLBACK_SNAPSHOT);
+    await loadDateBundle("");
 
     const sel = document.getElementById("archiveSelect");
-    const defaultDates = ["2026-12-11", "2026-12-10", "2026-12-09", "2026-12-08", "2026-12-07", "2026-12-04"];
-    try {
-      const idx = await fetchJsonSafe("./stock/index.json");
-      const dates = Array.isArray(idx.dates) && idx.dates.length ? idx.dates : defaultDates;
+    if (!sel) return;
+
+    const dates = [];
+    const hist = (currentReview && currentReview.micro_sentiment && Array.isArray(currentReview.micro_sentiment.recent_days))
+      ? currentReview.micro_sentiment.recent_days
+      : (currentSnap && currentSnap.micro_sentiment && Array.isArray(currentSnap.micro_sentiment.recent_days))
+        ? currentSnap.micro_sentiment.recent_days
+        : [];
+
+    hist.forEach((d) => {
+      if (d && d.date && !dates.includes(d.date)) dates.push(d.date);
+    });
+    const latestDate = (currentReview && currentReview.date) || (currentSnap && currentSnap.date);
+    if (latestDate && !dates.includes(latestDate)) dates.unshift(latestDate);
+
+    if (dates.length) {
       sel.innerHTML = dates.map((d) => `<option value="${d}">${d}</option>`).join("");
-    } catch (_) {
-      sel.innerHTML = defaultDates.map((d) => `<option value="${d}">${d}</option>`).join("");
+      if (latestDate) sel.value = latestDate;
+    } else {
+      sel.innerHTML = `<option value="">暂无归档日期</option>`;
     }
 
     sel.addEventListener("change", async () => {
       const d = sel.value;
-      try {
-        const item = await fetchJsonSafe(`./stock/${d}.json`);
-        applySnapshot({ ...item, date: item.date || d });
-      } catch (_) {
-        document.getElementById("snapDateChip").textContent = `快照 ${d}`;
-        document.getElementById("reviewSummary").textContent = `${d} 收盘复盘归档记录已加载。`;
-      }
+      if (!d) return;
+      await loadDateBundle(d);
     });
   }
 
