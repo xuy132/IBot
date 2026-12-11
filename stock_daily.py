@@ -346,7 +346,7 @@ def fetch_all_ashare_quotes() -> dict[str, dict]:
                 vol_gu = float(r.get("volume") or 0.0)
                 if price <= 0 and prev_close > 0:
                     price = prev_close
-                if len(code) == 6 and price > 0 and prev_close > 0:
+                if len(code) == 6 and price > 0 and prev_close > 0 and (vol_gu > 0 or amount_yuan > 0):
                     all_quotes[code] = {
                         "code": code,
                         "name": name,
@@ -408,25 +408,43 @@ def fetch_daily_klines_em(code: str, lmt: int = 35) -> list[dict]:
 
 
 def fetch_indices_snapshot() -> dict[str, dict]:
-    qmap = fetch_tencent_quotes(["000001", "399001", "000852"])
     mapping = {
         "sh000001": ("000001", "上证指数"),
         "sz399001": ("399001", "深证成指"),
         "sh000852": ("000852", "中证1000"),
     }
     out = {}
-    for key, (code, label) in mapping.items():
-        item = qmap.get(code)
-        if item:
-            out[key] = {
-                "code": code,
-                "name": label,
-                "price": item["price"],
-                "chg_pct": item["chg_pct"],
-                "amount_yi": item["amount_yi"],
-            }
-        else:
-            out[key] = {"code": code, "name": label, "price": 0.0, "chg_pct": 0.0, "amount_yi": 0.0}
+    url = f"https://qt.gtimg.cn/q={','.join(mapping.keys())}"
+    try:
+        text = http_get_text(url, timeout=8)
+        for line in text.splitlines():
+            if "=" not in line or "~" not in line:
+                continue
+            lhs, rhs = line.split("=", 1)
+            sym = lhs.strip().split("_")[-1].lower()
+            if sym not in mapping:
+                continue
+            fields = rhs.strip().strip(";").strip('"').split("~")
+            if len(fields) < 38:
+                continue
+            code, label = mapping[sym]
+            price = float(fields[3] or 0.0)
+            chg_pct = float(fields[32] or 0.0)
+            amount_wan = float(fields[37] or 0.0)
+            if price > 0:
+                out[sym] = {
+                    "code": code,
+                    "name": label,
+                    "price": round(price, 2),
+                    "chg_pct": round(chg_pct, 2),
+                    "amount_yi": round(amount_wan / 10000.0, 2),
+                }
+    except Exception as e:
+        print(f"[WARN] 指数快照拉取异常: {e}")
+
+    for sym, (code, label) in mapping.items():
+        if sym not in out:
+            out[sym] = {"code": code, "name": label, "price": 0.0, "chg_pct": 0.0, "amount_yi": 0.0}
     return out
 
 
@@ -482,7 +500,11 @@ def _classify_regime_tag(lu_cnt: int, ld_cnt: int, seal_rate: float, up_ratio: f
 
 
 def build_breadth_stats(quotes_map: dict[str, dict], is_full_market: bool = False) -> dict:
-    valid = [v for v in quotes_map.values() if float(v.get("price") or 0) > 0]
+    valid = [
+        v for v in quotes_map.values()
+        if float(v.get("price") or 0) > 0
+        and (float(v.get("volume_shou") or 0) > 0 or float(v.get("amount_yi") or 0) > 0)
+    ]
     if not valid:
         return {
             "sampled_at": timestamp_str_bj(),
@@ -946,6 +968,142 @@ def apply_optional_llm_boost(candidates: list[dict], regime: dict) -> tuple[list
     return candidates, False
 
 
+# ==============================================================================
+# 3.5 建仓报告时间标签 & 7 维高分门槛集中单笔出击引擎
+# ==============================================================================
+SINGLE_SHOT_CONFIG = {
+    "initial_capital": 100000.0,    # 起始资金 10 万元
+    "live_start_date": "2027-01-01",  # 实盘模拟账本正式起算日（之前为 20 天观察练习期）
+    "min_q_score_normal": 99.0,       # 常态/主升高分出击硬门槛
+    "min_q_score_defensive": 99.2,    # 冰点防守模式下自动抬高出击门槛
+    "min_strategies_cnt": 3,          # 至少命中 3 个策略共振
+    "min_core_factor": 12.0,          # 均线多头(ma_trend)与量价(vol_price)底线分
+    "max_cash_alloc_ratio": 0.98,     # 单笔最多动用 98% 可用现金（预留手续费与滑点缓冲）
+}
+
+
+def format_report_session_label(dt_obj: datetime) -> str:
+    hm = dt_obj.hour * 100 + dt_obj.minute
+    if hm < 915:
+        return "盘前"
+    if hm < 930:
+        return "集合竞价"
+    if hm <= 1130:
+        return "早盘盘中"
+    if hm < 1300:
+        return "午间休市"
+    if hm <= 1500:
+        return "午盘盘中"
+    return "盘后补充"
+
+
+def evaluate_single_shot_decision(
+    candidates: list[dict],
+    regime: dict,
+    available_cash: float,
+    trade_date_str: str,
+    report_ts_str: str,
+) -> dict:
+    """
+    7 维高分门槛 + 集中单做 1 笔判决：
+    - 达标：按排名优先挑选第 1 只既过门槛、1 手(100股)又买得起的标的，集中可用资金打 1 笔；
+    - 不达标或买不起：直接空仓观望，绝不凑数。
+    """
+    is_defensive = str(regime.get("mode") or "") == "defensive"
+    score_threshold = (
+        SINGLE_SHOT_CONFIG["min_q_score_defensive"]
+        if is_defensive
+        else SINGLE_SHOT_CONFIG["min_q_score_normal"]
+    )
+    min_strats = SINGLE_SHOT_CONFIG["min_strategies_cnt"]
+    min_factor = SINGLE_SHOT_CONFIG["min_core_factor"]
+    is_practice = trade_date_str < SINGLE_SHOT_CONFIG["live_start_date"]
+
+    usable_cash = round(available_cash * SINGLE_SHOT_CONFIG["max_cash_alloc_ratio"], 2)
+    qualified_list = []
+    reject_reasons = []
+
+    for it in candidates:
+        q_score = float(it.get("q_score") or 0.0)
+        strats = it.get("strategies") or []
+        f_scores = it.get("factor_scores") or {}
+        ma_s = float(f_scores.get("ma_trend") or 0.0)
+        vp_s = float(f_scores.get("vol_price") or 0.0)
+        price = float(it.get("price") or 0.0)
+        lot_cost = round(price * 100.0, 2)
+
+        if q_score < score_threshold:
+            reject_reasons.append(f"{it['name']}({it['code']})得分{q_score:.1f}<门槛{score_threshold:.1f}")
+            continue
+        if len(strats) < min_strats:
+            reject_reasons.append(f"{it['name']}({it['code']})策略共振{len(strats)}个<{min_strats}个")
+            continue
+        if ma_s < min_factor or vp_s < min_factor - 1.5:
+            reject_reasons.append(f"{it['name']}({it['code']})核心均线/量价因子未达底线")
+            continue
+
+        qualified_list.append({**it, "lot_cost": lot_cost})
+
+    chosen = None
+    for q_it in qualified_list:
+        if q_it["lot_cost"] <= usable_cash and q_it["price"] > 0:
+            lots = int(usable_cash // q_it["lot_cost"])
+            if lots >= 1:
+                shares = lots * 100
+                invest_amount = round(shares * q_it["price"], 2)
+                chosen = {
+                    "code": q_it["code"],
+                    "name": q_it["name"],
+                    "rank": q_it.get("rank", 1),
+                    "q_score": q_it["q_score"],
+                    "strategies": q_it.get("strategies") or [],
+                    "strategy": q_it.get("strategy") or "顺势承接",
+                    "price": q_it["price"],
+                    "stop_price": q_it["stop_price"],
+                    "lots": lots,
+                    "shares": shares,
+                    "invest_amount": invest_amount,
+                    "remain_cash": round(available_cash - invest_amount, 2),
+                    "position_pct": round(invest_amount / max(1.0, available_cash) * 100.0, 1),
+                }
+                break
+        else:
+            reject_reasons.append(
+                f"{q_it['name']}({q_it['code']})1手需¥{q_it['lot_cost']:.0f}>可用预算¥{usable_cash:.0f}"
+            )
+
+    if chosen:
+        return {
+            "date": trade_date_str,
+            "report_generated_at": report_ts_str,
+            "is_practice_mode": is_practice,
+            "mode_label": "20天观察演练期" if is_practice else "2027实盘模拟正式期",
+            "decision": "ATTACK",
+            "decision_label": f"🔥 达标出击 · 集中单做 {chosen['name']}({chosen['code']})",
+            "score_threshold": score_threshold,
+            "available_cash": round(available_cash, 2),
+            "target": chosen,
+            "reason": (
+                f"综合得分 {chosen['q_score']:.1f} ≥ 门槛 {score_threshold:.1f}，命中 {len(chosen['strategies'])} 策略共振，"
+                f"集中资金买入 {chosen['shares']} 股（{chosen['lots']} 手，约 ¥{chosen['invest_amount']:,.2f}，占可用资金 {chosen['position_pct']}%）。"
+            ),
+        }
+
+    top_hint = reject_reasons[0] if reject_reasons else "今日候选池无符合高分共振门槛的标的"
+    return {
+        "date": trade_date_str,
+        "report_generated_at": report_ts_str,
+        "is_practice_mode": is_practice,
+        "mode_label": "20天观察演练期" if is_practice else "2027实盘模拟正式期",
+        "decision": "OBSERVE",
+        "decision_label": "🛡️ 未达高分门槛 · 空仓观望",
+        "score_threshold": score_threshold,
+        "available_cash": round(available_cash, 2),
+        "target": None,
+        "reason": f"未触发单笔出击条件（{top_hint}），保持现金观望不硬凑。",
+    }
+
+
 def run_pre_market():
     t_str = today_str_bj()
     ts_str = timestamp_str_bj()
@@ -991,9 +1149,29 @@ def run_pre_market():
         else "6+1多策略协同量化 (AI接口暂不可用，已平滑降级为纯6策略量化输出)"
     )
 
+    bj_now = now_bj()
+    report_session = format_report_session_label(bj_now)
+    tracker_state = load_json_safe(FRONT_TRACKER_JSON, {})
+    if isinstance(tracker_state, list):
+        tracker_state = {}
+    cur_cash = float(
+        tracker_state.get("cash")
+        if tracker_state.get("cash") is not None
+        else SINGLE_SHOT_CONFIG["initial_capital"]
+    )
+    single_shot_signal = evaluate_single_shot_decision(
+        candidates=selected,
+        regime=regime,
+        available_cash=cur_cash,
+        trade_date_str=t_str,
+        report_ts_str=ts_str,
+    )
+
     today_payload = {
         "date": t_str,
         "snapshot_at": ts_str,
+        "report_generated_at": ts_str,
+        "report_session": report_session,
         "model": model_desc,
         "market_regime": {
             **regime,
@@ -1004,6 +1182,7 @@ def run_pre_market():
         "micro_sentiment": micro,
         "weights": weights,
         "all_candidates_summary": cand_summary,
+        "single_shot_signal": single_shot_signal,
         "items": selected,
     }
     write_json(FRONT_TODAY_JSON, today_payload)
@@ -1054,12 +1233,18 @@ def run_post_market():
     regime = evaluate_market_regime(breadth, indices_map, sh_bars)
     micro = build_micro_sentiment_snapshot(t_str, breadth, indices_map, all_quotes)
 
-    tracker = load_json_safe(FRONT_TRACKER_JSON, {"positions": []})
+    tracker = load_json_safe(FRONT_TRACKER_JSON, {})
     if isinstance(tracker, list):
         tracker = {"positions": tracker}
+    init_cap = float(tracker.get("initial_capital") or SINGLE_SHOT_CONFIG["initial_capital"])
+    cash = float(tracker.get("cash") if tracker.get("cash") is not None else init_cap)
+    realized_pnl = float(tracker.get("realized_pnl") or 0.0)
     positions = list(tracker.get("positions") or [])
-    pos_by_code = {clean_code(p.get("code")): p for p in positions if p.get("code")}
+    closed_positions = list(tracker.get("closed_positions") or [])
+    practice_logs = list(tracker.get("practice_logs") or [])
+    participated_dates = set(tracker.get("participated_dates") or [])
 
+    # 先构建全池 6 只的当日复盘行（用于复盘展示与 7 维因子自适应进化）
     review_items = []
     day_rets = []
     factor_win_acc = {k: 0.0 for k in DEFAULT_WEIGHTS}
@@ -1071,7 +1256,6 @@ def run_post_market():
         entry_p = float(it.get("price") or q.get("open") or q.get("prev_close") or 10.0)
         close_p = float(q.get("price") or entry_p)
         stop_p = float(it.get("stop_price") or round(entry_p * 0.965, 2))
-
         chg_pct = round(((close_p - entry_p) / max(0.01, entry_p)) * 100.0, 2)
         day_rets.append(chg_pct)
 
@@ -1084,7 +1268,6 @@ def run_post_market():
 
         strat = it.get("strategy") or "顺势承接"
         strategies = it.get("strategies") or [strat]
-
         row = {
             "code": code,
             "name": name,
@@ -1103,39 +1286,155 @@ def run_post_market():
         }
         review_items.append(row)
 
-        existing = pos_by_code.get(code)
-        if existing:
-            e_price = float(existing.get("entry_price") or entry_p)
-            cum_p = round(((close_p - e_price) / max(0.01, e_price)) * 100.0, 2)
-            s_price = float(existing.get("stop_price") or stop_p)
-            cur_act = "止损" if close_p <= s_price else ("止盈" if cum_p >= 6.0 else "持有")
-            existing.update({
-                "last_price": round(close_p, 2),
-                "close_price": round(close_p, 2),
-                "cum_ret_pct": cum_p,
-                "change_pct": cum_p,
-                "action": cur_act,
-            })
-            if cur_act in ("止盈", "止损") and not existing.get("exit_date"):
-                existing["exit_date"] = t_str
-                existing["exit_price"] = round(close_p, 2)
-                existing["realized_ret_pct"] = cum_p
-        else:
-            new_pos = dict(row)
-            if action in ("止盈", "止损"):
-                new_pos["exit_date"] = t_str
-                new_pos["exit_price"] = round(close_p, 2)
-                new_pos["realized_ret_pct"] = chg_pct
-            positions.append(new_pos)
-            pos_by_code[code] = new_pos
-
         f_scores = it.get("factor_scores") or {}
         for fk in DEFAULT_WEIGHTS:
             f_val = float(f_scores.get(fk, 12.0))
             factor_win_acc[fk] += (chg_pct * (f_val / 15.0))
 
-    tracker["positions"] = positions
-    tracker["updated_at"] = ts_str
+    # 读取或现场计算今日的“高分门槛集中单笔”信号
+    report_ts = today_data.get("report_generated_at") or today_data.get("snapshot_at") or ts_str
+    signal = today_data.get("single_shot_signal") or evaluate_single_shot_decision(
+        candidates=pred_items,
+        regime=regime,
+        available_cash=cash,
+        trade_date_str=t_str,
+        report_ts_str=report_ts,
+    )
+
+    is_live_period = t_str >= SINGLE_SHOT_CONFIG["live_start_date"]
+
+    # 更新已有持仓的收盘市值与止盈止损动作（仅在正式期且有持仓时生效）
+    still_holding = []
+    for pos in positions:
+        p_code = clean_code(pos.get("code"))
+        q = quotes_map.get(p_code) or all_quotes.get(p_code) or fetch_tencent_quotes([p_code]).get(p_code) or {}
+        e_price = float(pos.get("entry_price") or 0.0)
+        c_price = float(q.get("price") or pos.get("last_price") or e_price)
+        s_price = float(pos.get("stop_price") or round(e_price * 0.965, 2))
+        shares = int(pos.get("shares") or 100)
+        cum_p = round(((c_price - e_price) / max(0.01, e_price)) * 100.0, 2)
+        cur_act = "止损" if c_price <= s_price else ("止盈" if cum_p >= 6.0 else "持有")
+        mkt_val = round(c_price * shares, 2)
+        float_pnl = round((c_price - e_price) * shares, 2)
+        pos.update({
+            "last_price": round(c_price, 2),
+            "close_price": round(c_price, 2),
+            "market_value": mkt_val,
+            "float_pnl": float_pnl,
+            "cum_ret_pct": cum_p,
+            "change_pct": cum_p,
+            "action": cur_act,
+        })
+        if cur_act in ("止盈", "止损"):
+            cash = round(cash + mkt_val, 2)
+            realized_pnl = round(realized_pnl + float_pnl, 2)
+            pos["exit_date"] = t_str
+            pos["exit_price"] = round(c_price, 2)
+            pos["realized_pnl"] = float_pnl
+            pos["realized_ret_pct"] = cum_p
+            closed_positions.append(pos)
+        else:
+            still_holding.append(pos)
+    positions = still_holding
+
+    # 若今日达标出击，执行集中单做 1 笔（2027-01-01 前记入 20 天观察演练日志，之后记入正式账本）
+    target = signal.get("target")
+    if signal.get("decision") == "ATTACK" and isinstance(target, dict):
+        t_code = clean_code(target["code"])
+        q = quotes_map.get(t_code) or all_quotes.get(t_code) or {}
+        buy_p = float(q.get("open") or target.get("price") or 0.0)
+        end_p = float(q.get("price") or buy_p)
+        stop_p = float(target.get("stop_price") or round(buy_p * 0.965, 2))
+        lots = int((cash * SINGLE_SHOT_CONFIG["max_cash_alloc_ratio"]) // (buy_p * 100.0)) if buy_p > 0 else 0
+        shares = lots * 100
+        sim_ret_pct = round(((end_p - buy_p) / max(0.01, buy_p)) * 100.0, 2)
+        sim_pnl = round((end_p - buy_p) * shares, 2)
+
+        practice_logs = [x for x in practice_logs if str(x.get("date")) != t_str]
+        practice_logs.append({
+            "date": t_str,
+            "report_generated_at": report_ts,
+            "decision": "ATTACK",
+            "code": t_code,
+            "name": target.get("name") or t_code,
+            "q_score": target.get("q_score"),
+            "entry_price": round(buy_p, 2),
+            "close_price": round(end_p, 2),
+            "shares": shares,
+            "ret_pct": sim_ret_pct,
+            "sim_pnl": sim_pnl,
+        })
+
+        if is_live_period and shares >= 100 and not any(clean_code(p.get("code")) == t_code for p in positions):
+            cost_amt = round(buy_p * shares, 2)
+            cash = round(cash - cost_amt, 2)
+            participated_dates.add(t_str)
+            cur_mkt = round(end_p * shares, 2)
+            cur_pnl = round(cur_mkt - cost_amt, 2)
+            day_act = "止损" if end_p <= stop_p else ("止盈" if sim_ret_pct >= 6.0 else "持有")
+            new_pos = {
+                "code": t_code,
+                "name": target.get("name") or t_code,
+                "strategy": target.get("strategy") or "顺势承接",
+                "strategies": target.get("strategies") or [],
+                "entry_date": t_str,
+                "entry_price": round(buy_p, 2),
+                "last_price": round(end_p, 2),
+                "close_price": round(end_p, 2),
+                "stop_price": round(stop_p, 2),
+                "shares": shares,
+                "lots": lots,
+                "cost_amount": cost_amt,
+                "market_value": cur_mkt,
+                "float_pnl": cur_pnl,
+                "cum_ret_pct": sim_ret_pct,
+                "change_pct": sim_ret_pct,
+                "action": day_act,
+            }
+            if day_act in ("止盈", "止损"):
+                cash = round(cash + cur_mkt, 2)
+                realized_pnl = round(realized_pnl + cur_pnl, 2)
+                new_pos["exit_date"] = t_str
+                new_pos["exit_price"] = round(end_p, 2)
+                new_pos["realized_pnl"] = cur_pnl
+                new_pos["realized_ret_pct"] = sim_ret_pct
+                closed_positions.append(new_pos)
+            else:
+                positions.append(new_pos)
+    else:
+        practice_logs = [x for x in practice_logs if str(x.get("date")) != t_str]
+        practice_logs.append({
+            "date": t_str,
+            "report_generated_at": report_ts,
+            "decision": "OBSERVE",
+            "reason": signal.get("reason") or "未达出击门槛，空仓观望",
+        })
+
+    holding_mv = round(sum(float(p.get("market_value") or 0.0) for p in positions), 2)
+    unrealized_pnl = round(sum(float(p.get("float_pnl") or 0.0) for p in positions), 2)
+    total_assets = round(cash + holding_mv, 2)
+    total_pnl = round(total_assets - init_cap, 2)
+    total_ret_pct = round((total_pnl / max(1.0, init_cap)) * 100.0, 2)
+
+    tracker.update({
+        "initial_capital": init_cap,
+        "live_start_date": SINGLE_SHOT_CONFIG["live_start_date"],
+        "mode": "single_shot_high_score",
+        "cash": cash,
+        "holding_market_value": holding_mv,
+        "total_assets": total_assets,
+        "realized_pnl": realized_pnl,
+        "unrealized_pnl": unrealized_pnl,
+        "total_pnl": total_pnl,
+        "total_ret_pct": total_ret_pct,
+        "participated_dates": sorted(participated_dates),
+        "participated_days": len(participated_dates),
+        "positions": positions,
+        "closed_positions": closed_positions[-60:],
+        "practice_logs": practice_logs[-30:],
+        "latest_signal": signal,
+        "updated_at": ts_str,
+    })
     write_json(FRONT_TRACKER_JSON, tracker)
 
     changes_desc = []
@@ -1262,12 +1561,17 @@ def run_post_market():
     write_json(FRONT_STRAT_STATS_JSON, strat_stats)
 
     if FRONT_TODAY_JSON.exists():
+        if not today_data.get("report_generated_at"):
+            today_data["report_generated_at"] = today_data.get("snapshot_at") or ts_str
+        if not today_data.get("report_session"):
+            today_data["report_session"] = "盘前"
         today_data["snapshot_at"] = ts_str
         today_data["weights"] = weights
         today_data["indices"] = indices_map
         today_data["breadth"] = breadth
         today_data["market_regime"] = {**regime, "snapshot_at": ts_str}
         today_data["micro_sentiment"] = micro
+        today_data["single_shot_signal"] = signal
         write_json(FRONT_TODAY_JSON, today_data)
 
     md_lines = [
