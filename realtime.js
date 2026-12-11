@@ -14,6 +14,10 @@
   let selectedDate = null;
   let liveCache = null;
 
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
   function loadScript(url, timeoutMs = 6500) {
     return new Promise((resolve, reject) => {
       const s = document.createElement("script");
@@ -91,13 +95,9 @@
 
   async function fetchIndices() {
     let pack = null;
-    try {
-      pack = await fetchIndicesFromTencent();
-    } catch (_) {}
+    try { pack = await fetchIndicesFromTencent(); } catch (_) {}
     if (!pack || !pack.indices || !pack.indices.sh000001) {
-      try {
-        pack = await fetchIndicesFromEm();
-      } catch (_) {}
+      try { pack = await fetchIndicesFromEm(); } catch (_) {}
     }
     if (pack && pack.indices && Object.keys(pack.indices).length > 0) {
       liveCache = {
@@ -143,7 +143,9 @@
       const map = new Map();
       for (const item of pool) {
         const lb = Number(item.lbc || 1);
-        if (lb >= 2) map.set(lb, (map.get(lb) || 0) + 1);
+        if (lb >= 2) {
+          map.set(lb, (map.get(lb) || 0) + 1);
+        }
       }
       const arr = Array.from(map.entries()).sort((a, b) => b[0] - a[0]);
       if (arr.length) ladder = arr;
@@ -156,10 +158,7 @@
       if (Number.isFinite(totLd)) ld = totLd;
     }
 
-    liveCache = {
-      ...(liveCache || {}),
-      up, down, flat, lu, ld, ladder
-    };
+    liveCache = { ...(liveCache || {}), up, down, flat, lu, ld, ladder };
     window.APP_STATE.live = liveCache;
   }
 
@@ -167,7 +166,7 @@
     const indices = liveCache?.indices;
     if (!indices) return;
     for (const [sym, item] of Object.entries(indices)) {
-      const el = document.getElementById("q_" + sym);
+      const el = byId("q_" + sym);
       if (!el || !item || !item.price) continue;
       const sign = item.chg >= 0 ? "+" : "";
       el.className = `idx-metric ${item.chg >= 0 ? "pos" : "neg"}`;
@@ -176,7 +175,7 @@
   }
 
   function renderDist(distArr) {
-    const grid = document.getElementById("distGrid");
+    const grid = byId("distGrid");
     if (!grid) return;
     if (!Array.isArray(distArr) || distArr.length !== 7) {
       grid.innerHTML = DIST_LABELS.map((lbl) => `
@@ -204,7 +203,7 @@
   }
 
   function renderLadder(ladderArr) {
-    const box = document.getElementById("ladderList");
+    const box = byId("ladderList");
     if (!box) return;
     if (!Array.isArray(ladderArr) || !ladderArr.length) {
       box.innerHTML = `<div class="stat-mini-sub">--</div>`;
@@ -230,21 +229,25 @@
 
     const tot = (u ?? 0) + (f ?? 0) + (d ?? 0);
     const upPct = u !== null && tot > 0 ? ` (${((u / tot) * 100).toFixed(1)}%)` : "";
-    document.getElementById("bUp").textContent = u !== null ? `涨 ${u}${upPct}` : "涨 --";
-    document.getElementById("bFlat").textContent = f !== null ? `平 ${f}` : "平 --";
-    document.getElementById("bDown").textContent = d !== null ? `跌 ${d}` : "跌 --";
+    if (byId("bUp")) byId("bUp").textContent = u !== null ? `涨 ${u}${upPct}` : "涨 --";
+    if (byId("bFlat")) byId("bFlat").textContent = f !== null ? `平 ${f}` : "平 --";
+    if (byId("bDown")) byId("bDown").textContent = d !== null ? `跌 ${d}` : "跌 --";
 
-    if (tot > 0) {
-      document.getElementById("segUp").style.width = `${(((u ?? 0) / tot) * 100).toFixed(1)}%`;
-      document.getElementById("segFlat").style.width = `${(((f ?? 0) / tot) * 100).toFixed(1)}%`;
-      document.getElementById("segDown").style.width = `${(((d ?? 0) / tot) * 100).toFixed(1)}%`;
+    if (tot > 0 && byId("segUp") && byId("segFlat") && byId("segDown")) {
+      byId("segUp").style.width = `${(((u ?? 0) / tot) * 100).toFixed(1)}%`;
+      byId("segFlat").style.width = `${(((f ?? 0) / tot) * 100).toFixed(1)}%`;
+      byId("segDown").style.width = `${(((d ?? 0) / tot) * 100).toFixed(1)}%`;
     }
 
     const lu = data?.lu ?? null;
     const ld = data?.ld ?? null;
-    document.getElementById("mLimit").innerHTML =
-      `${lu !== null ? `<span class="pos">${lu}</span>` : "--"} / ${ld !== null ? `<span class="neg">${ld}</span>` : "--"}`;
-    document.getElementById("mSealAmt").textContent = data?.amt || "-- 亿";
+    if (byId("mLimit")) {
+      byId("mLimit").innerHTML =
+        `${lu !== null ? `<span class="pos">${lu}</span>` : "--"} / ${ld !== null ? `<span class="neg">${ld}</span>` : "--"}`;
+    }
+    if (byId("mSealAmt")) {
+      byId("mSealAmt").textContent = data?.amt || "-- 亿";
+    }
 
     renderDist(data?.dist || null);
     renderLadder(data?.ladder || null);
@@ -254,25 +257,33 @@
     const picked = selectedDate ? CAPSULES_6.find((c) => c.date === selectedDate) : null;
     const isPicked = Boolean(picked);
 
-    const leftChip = document.getElementById("leftModeChip");
-    const rightChip = document.getElementById("rightModeChip");
-    leftChip.textContent = isPicked ? picked.date : "实时";
-    rightChip.textContent = isPicked ? picked.date : "实时";
-    leftChip.className = `chip ${isPicked ? "active-date" : ""}`;
-    rightChip.className = `chip ${isPicked ? "active-date" : ""}`;
+    const leftChip = byId("leftModeChip");
+    const rightChip = byId("rightModeChip");
+    if (leftChip) {
+      leftChip.textContent = isPicked ? picked.date : "实时";
+      leftChip.className = `chip ${isPicked ? "active-date" : ""}`;
+    }
+    if (rightChip) {
+      rightChip.textContent = isPicked ? picked.date : "实时";
+      rightChip.className = `chip ${isPicked ? "active-date" : ""}`;
+    }
 
-    document.getElementById("btnReleaseCapsule").style.display = isPicked ? "inline-block" : "none";
-    document.getElementById("capsuleHint").textContent = isPicked ? picked.date : "实时";
+    if (byId("btnReleaseCapsule")) {
+      byId("btnReleaseCapsule").style.display = isPicked ? "inline-block" : "none";
+    }
+    if (byId("capsuleHint")) {
+      byId("capsuleHint").textContent = isPicked ? picked.date : "实时";
+    }
 
     if (isPicked) {
-      document.getElementById("tempTitle").textContent = `${picked.date} · ${picked.tag}`;
-      document.getElementById("tempRule").textContent = "高阈值严选 · 不足阈值空仓";
+      if (byId("tempTitle")) byId("tempTitle").textContent = `${picked.date} · ${picked.tag}`;
+      if (byId("tempRule")) byId("tempRule").textContent = "高阈值严选 · 不足阈值空仓";
       applyMicroView(picked);
     } else {
       const shChg = liveCache?.indices?.sh000001?.chg ?? 0;
       const stage = shChg >= 0.8 ? "偏强" : shChg <= -0.8 ? "偏弱" : "震荡";
-      document.getElementById("tempTitle").textContent = `实时盘口 · ${stage}`;
-      document.getElementById("tempRule").textContent = "高阈值严选 · 不足阈值空仓";
+      if (byId("tempTitle")) byId("tempTitle").textContent = `实时盘口 · ${stage}`;
+      if (byId("tempRule")) byId("tempRule").textContent = "高阈值严选 · 不足阈值空仓";
       applyMicroView({
         up: liveCache?.up ?? null,
         flat: liveCache?.flat ?? null,
@@ -285,31 +296,41 @@
       });
     }
 
-    document.getElementById("capsuleGrid").innerHTML = CAPSULES_6.map((item) => {
-      const cls = selectedDate === item.date ? "capsule active" : "capsule";
-      return `<button type="button" class="${cls}" onclick="window.__toggleGuanlanCapsule('${item.date}')">${item.label}</button>`;
-    }).join("");
+    if (byId("capsuleGrid")) {
+      byId("capsuleGrid").innerHTML = CAPSULES_6.map((item) => {
+        const cls = selectedDate === item.date ? "capsule active" : "capsule";
+        return `<button type="button" class="${cls}" data-cap-date="${item.date}">${item.label}</button>`;
+      }).join("");
+    }
   }
 
-  window.__toggleGuanlanCapsule = function (dateStr) {
-    selectedDate = selectedDate === dateStr ? null : dateStr;
-    renderDualPanels();
-  };
-
-  document.getElementById("btnReleaseCapsule").addEventListener("click", () => {
-    selectedDate = null;
-    renderDualPanels();
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cap-date]");
+    if (btn) {
+      const d = btn.getAttribute("data-cap-date");
+      selectedDate = selectedDate === d ? null : d;
+      renderDualPanels();
+      return;
+    }
+    if (e.target && e.target.id === "btnReleaseCapsule") {
+      selectedDate = null;
+      renderDualPanels();
+    }
   });
 
   async function tickFast() {
-    await fetchIndices();
-    renderIndices();
-    if (!selectedDate) renderDualPanels();
+    try {
+      await fetchIndices();
+      renderIndices();
+      if (!selectedDate) renderDualPanels();
+    } catch (_) {}
   }
 
   async function tickSlow() {
-    await fetchMarketBreadthAndLimit();
-    if (!selectedDate) renderDualPanels();
+    try {
+      await fetchMarketBreadthAndLimit();
+      if (!selectedDate) renderDualPanels();
+    } catch (_) {}
   }
 
   renderDualPanels();
