@@ -798,6 +798,8 @@
   let LIVE_INDICES_MAP = {};
   let LIVE_TOTAL_AMT_YI = 0;
   let SELECTED_SENTIMENT_DATE = null;
+  let LAST_GOOD_LIVE_BREADTH = null;
+  let LAST_GOOD_LIVE_MICRO = null;
   let ACTIVE_STRATEGY = "ALL";
   let REVIEW_SCOPE = "DAY";
 
@@ -814,292 +816,36 @@
   let isFetchingFast = false;
   let isFetchingHeavy = false;
 
-  function escapeHtml(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+  function isHistoryViewMode() {
+    return SELECTED_SENTIMENT_DATE !== null;
   }
 
-  function renderStockCell(code, name) {
-    const cleanCode = String(code || "").replace(/\D/g, "").padStart(6, "0");
-    const cleanName = escapeHtml(name || cleanCode);
-    return `
-      <div class="stock-cell" data-code="${cleanCode}" data-name="${cleanName}" onclick="openKlineFromEl(this)">
-        <span class="stock-name">${cleanName}</span>
-        <span class="stock-code">${cleanCode}</span>
-      </div>
-    `;
-  }
-
-  function openKlineFromEl(el) {
-    if (!el) return;
-    openKline(el.dataset.code || "", el.dataset.name || "");
-  }
-
-  function renderActionBadge(action) {
-    const act = ["止盈", "止损", "持有"].includes(action) ? action : "持有";
-    if (act === "止盈") return `<span class="tag tag-hit">止盈</span>`;
-    if (act === "止损") return `<span class="tag tag-sold">止损</span>`;
-    return `<span class="tag" style="border-color:rgba(56,189,248,0.4);color:#7dd3fc">持有</span>`;
-  }
-
-  function setReviewScope(scope) {
-    REVIEW_SCOPE = ["DAY", "T+5", "T+10"].includes(scope) ? scope : "DAY";
-    document.getElementById("btnScopeDay").classList.toggle("active", REVIEW_SCOPE === "DAY");
-    document.getElementById("btnScopeT5").classList.toggle("active", REVIEW_SCOPE === "T+5");
-    document.getElementById("btnScopeT10").classList.toggle("active", REVIEW_SCOPE === "T+10");
-    renderReviewAndStats();
-  }
-
-  function setLedgerTab(tab) {
-    LEDGER_TAB = tab === "closed" ? "closed" : "holdings";
-    LEDGER_SUBFILTER = "ALL";
-    LEDGER_EXPANDED = false;
-    document.getElementById("ghTabHoldings").classList.toggle("active", LEDGER_TAB === "holdings");
-    document.getElementById("ghTabClosed").classList.toggle("active", LEDGER_TAB === "closed");
-    document.getElementById("ledgerRuleHint").textContent = LEDGER_TAB === "holdings"
-      ? "保持“持有”状态 · 不重复加仓 · 严禁亏损补仓"
-      : "已触发“止盈”或“止损”了结 · 盈亏红绿显示";
-    renderSimLedger100k();
-  }
-
-  function setLedgerSubfilter(val) {
-    LEDGER_SUBFILTER = val;
-    renderSimLedger100k();
-  }
-
-  function toggleLedgerSort() {
-    LEDGER_SORT_BY = LEDGER_SORT_BY === "PNL" ? "DATE" : "PNL";
-    document.getElementById("btnToggleSort").textContent = LEDGER_SORT_BY === "PNL" ? "↕ 按盈亏排序" : "↕ 按日期排序";
-    renderSimLedger100k();
-  }
-
-  function toggleLedgerExpand() {
-    LEDGER_EXPANDED = !LEDGER_EXPANDED;
-    renderSimLedger100k();
-  }
-
-  function fmtTimeBJ(d = new Date()) {
-    return d.toLocaleString("zh-CN", {
-      timeZone: "Asia/Shanghai",
-      year: "numeric", month: "2-digit", day: "2-digit",
-      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
-    }).replace(/\//g, "-");
-  }
-
-  function todayDateBJ(d = new Date()) {
-    return d.toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" });
-  }
-
-  function isTradingHoursBJ(d = new Date()) {
-    const parts = d.toLocaleString("en-GB", {
-      timeZone: "Asia/Shanghai",
-      weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false
-    });
-    if (parts.includes("Sat") || parts.includes("Sun")) return false;
-    const m = parts.match(/(\d{2}):(\d{2})/);
-    if (!m) return true;
-    const hm = Number(m[1]) * 100 + Number(m[2]);
-    return (hm >= 915 && hm <= 1135) || (hm >= 1255 && hm <= 1505);
-  }
-
-  function toPrefixedSymbol(code) {
-    const c = String(code || "").replace(/\D/g, "").padStart(6, "0");
-    if (c.startsWith("6") || c.startsWith("5")) return "sh" + c;
-    if (c.startsWith("8") || c.startsWith("4") || c.startsWith("92")) return "bj" + c;
-    return "sz" + c;
-  }
-
-  function toSecId(code) {
-    const c = String(code || "").replace(/\D/g, "").padStart(6, "0");
-    return (c.startsWith("6") || c.startsWith("5") ? "1." : "0.") + c;
-  }
-
-  function loadGlobalVarScript(url, varName, timeoutMs = 7000) {
-    return new Promise((resolve, reject) => {
-      try { window[varName] = undefined; } catch (_) {}
-      const script = document.createElement("script");
-      const sep = url.includes("?") ? "&" : "?";
-      const timer = setTimeout(() => { cleanup(); reject(new Error(`超时(${varName})`)); }, timeoutMs);
-      function cleanup() { clearTimeout(timer); if (script.parentNode) script.parentNode.removeChild(script); }
-      script.onload = () => {
-        const val = window[varName];
-        cleanup();
-        if (val !== undefined && val !== null) resolve(val);
-        else reject(new Error(`空(${varName})`));
-      };
-      script.onerror = () => { cleanup(); reject(new Error(`失败(${varName})`)); };
-      script.src = `${url}${sep}_=${Date.now()}`;
-      document.body.appendChild(script);
-    });
-  }
-
-  function loadJsonp(url, callbackParamName = "cb", timeoutMs = 5000) {
-    return new Promise((resolve, reject) => {
-      const cbName = "_jsonp_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
-      const script = document.createElement("script");
-      const sep = url.includes("?") ? "&" : "?";
-      const timer = setTimeout(() => { cleanup(); reject(new Error("JSONP 超时")); }, timeoutMs);
-      function cleanup() {
-        clearTimeout(timer);
-        if (script.parentNode) script.parentNode.removeChild(script);
-        try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
-      }
-      window[cbName] = (data) => { cleanup(); resolve(data); };
-      script.onerror = () => { cleanup(); reject(new Error("JSONP 失败")); };
-      script.src = `${url}${sep}${callbackParamName}=${cbName}&_=${Date.now()}`;
-      document.body.appendChild(script);
-    });
-  }
-
-  function loadTencentQtScript(symbols, timeoutMs = 6000) {
-    return new Promise((resolve, reject) => {
-      const list = Array.isArray(symbols) ? symbols : [symbols];
-      const script = document.createElement("script");
-      const timer = setTimeout(() => { cleanup(); reject(new Error("腾讯行情超时")); }, timeoutMs);
-      function cleanup() { clearTimeout(timer); if (script.parentNode) script.parentNode.removeChild(script); }
-      script.onload = () => {
-        cleanup();
-        const out = {};
-        for (const sym of list) {
-          const raw = window["v_" + sym];
-          if (typeof raw === "string" && raw.includes("~")) {
-            const f = raw.split("~");
-            out[sym] = {
-              name: f[1] || sym, code: f[2] || sym,
-              price: Number(f[3] || 0), prevClose: Number(f[4] || 0),
-              open: Number(f[5] || 0), volume: Number(f[6] || 0),
-              chgPct: Number(f[32] || 0), high: Number(f[33] || f[41] || 0),
-              low: Number(f[34] || f[42] || 0), amountWan: Number(f[37] || 0)
-            };
-          }
-        }
-        resolve(out);
-      };
-      script.onerror = () => { cleanup(); reject(new Error("腾讯行情失败")); };
-      script.src = `https://qt.gtimg.cn/q=${list.join(",")}&_=${Date.now()}`;
-      document.body.appendChild(script);
-    });
-  }
-
-  function classifyLiveMarket(b, m) {
-    const total = (b.up_count || 0) + (b.down_count || 0) + (b.flat_count || 0);
-    const upRatio = total > 0 ? +(b.up_count / total * 100).toFixed(1) : 50.0;
-    const lu = Number(m?.non_st_lu ?? b.limit_up ?? 0);
-    const ld = Number(m?.non_st_ld ?? b.limit_down ?? 0);
-    const med = Number(b.median_chg ?? 0);
-    if (upRatio < 24.0 || (upRatio <= 35.0 && (ld >= 15 || med <= -1.2))) {
-      return { mode: "defensive", title: `❄️ 实时冰点防守 · 上涨 ${upRatio}%`, shortTag: "冰点" };
+  // 专属第6胶囊入口：无参强制切回今日纯实时态，绝不读取历史快照
+  function switchToTodayLive() {
+    SELECTED_SENTIMENT_DATE = null;
+    updateMarketPanels();
+    if (!isFetchingFast && !isFetchingHeavy) {
+      runDualFreqRefresh(true);
     }
-    if (upRatio >= 60.0 && ld <= 10 && med >= 0.35) {
-      return { mode: "offensive", title: `🟢 实时多头主升 · 上涨 ${upRatio}%`, shortTag: "主升" };
-    }
-    if (lu >= 65 && ld <= 8 && upRatio >= 55.0) {
-      return { mode: "offensive", title: `🌤️ 实时情绪启动 · 上涨 ${upRatio}%`, shortTag: "启动" };
-    }
-    return { mode: "neutral", title: `🟡 实时分歧震荡 · 上涨 ${upRatio}%`, shortTag: "分歧" };
   }
 
-  function tagToRegimeInfo(tag, dateStr, lu, ld) {
-    const t = String(tag || "分歧");
-    if (t === "冰点") {
-      return {
-        mode: "defensive",
-        title: `❄️ ${dateStr} 冰点防守`,
-        shortTag: "冰点",
-        maxPos: "1.0%",
-        desc: `${dateStr} 历史盘面归档 · 冰点防守阶段`,
-        rules: [
-          "冰点防守阶段：单票仓位上限控制在 1.0% 以内，避免逆势重仓。",
-          "跌破失效止损价严格执行，严禁亏损补仓或摊平。",
-          "等待涨停家数回升与跌停收敛后再逐步恢复试错。"
-        ]
-      };
-    }
-    if (t === "主升" || t === "启动") {
-      return {
-        mode: "offensive",
-        title: `🟢 ${dateStr} ${t}阶段`,
-        shortTag: t,
-        maxPos: "2.0%",
-        desc: `${dateStr} 历史盘面归档 · ${t}活跃阶段`,
-        rules: [
-          `${t}活跃阶段：单票仓位上限可按信号升至 2.0%，顺势留强去弱。`,
-          "严格执行失效止损线，不因情绪转暖放松风控底线。",
-          "连板高位注意承接与封板质量，不盲目无脑打板。"
-        ]
-      };
-    }
-    return {
-      mode: "neutral",
-      title: `🟡 ${dateStr} 分歧震荡`,
-      shortTag: "分歧",
-      maxPos: "1.5%",
-      desc: `${dateStr} 历史盘面归档 · 分歧震荡阶段`,
-      rules: [
-        "分歧震荡阶段：单票仓位上限控制在 1.5%，优先低吸承接稳健标的。",
-        "跌破失效止损价果断执行，严禁亏损逆势补仓。",
-        "情绪分歧期减少高频追涨，控制出手节奏。"
-      ]
-    };
-  }
-
-  function renderRhythmBar() {
-    const shPct = Number(LIVE_INDICES_MAP?.sh000001?.chgPct ?? 0);
-    const zzPct = Number(LIVE_INDICES_MAP?.sh000852?.chgPct ?? 0);
-    const hasData = LIVE_INDICES_MAP?.sh000001 !== undefined || LIVE_INDICES_MAP?.sh000852 !== undefined;
-
-    const shTextEl = document.getElementById("rhythmShText");
-    const zzTextEl = document.getElementById("rhythmZzText");
-    const diffTextEl = document.getElementById("rhythmDiffText");
-    const badgeEl = document.getElementById("rhythmBadge");
-    const barShEl = document.getElementById("rhythmBarSh");
-    const barZzEl = document.getElementById("rhythmBarZz");
-
-    if (!hasData) {
-      shTextEl.textContent = "权重 上证 --";
-      zzTextEl.textContent = "小盘 1000 --";
-      diffTextEl.textContent = "差值 --";
-      badgeEl.textContent = "同步中";
-      barShEl.style.width = "50%";
-      barZzEl.style.width = "50%";
+  // 专属前5胶囊入口：严格只加载历史盘后快照（date < 今日），暂停实时覆盖
+  function selectHistoryDay(dateStr) {
+    const todayStr = todayDateBJ();
+    if (!dateStr || dateStr >= todayStr) {
+      switchToTodayLive();
       return;
     }
-
-    const diff = +(zzPct - shPct).toFixed(2);
-    shTextEl.innerHTML = `权重 上证 <span class="${shPct >= 0 ? "pos" : "neg"}">${shPct >= 0 ? "+" : ""}${shPct.toFixed(2)}%</span>`;
-    zzTextEl.innerHTML = `小盘 1000 <span class="${zzPct >= 0 ? "pos" : "neg"}">${zzPct >= 0 ? "+" : ""}${zzPct.toFixed(2)}%</span>`;
-    diffTextEl.textContent = `小盘-权重 ${diff >= 0 ? "+" : ""}${diff.toFixed(2)}%`;
-
-    let rhythmLabel = "宽基共振";
-    if (diff >= 0.5 && zzPct > 0) rhythmLabel = "题材/小盘活跃";
-    else if (diff <= -0.5 && shPct > 0) rhythmLabel = "权重护盘";
-    else if (shPct < 0 && zzPct < 0) rhythmLabel = "宽基承压";
-    badgeEl.textContent = rhythmLabel;
-
-    const shift = Math.max(-28, Math.min(28, diff * 18));
-    const zzShare = Math.max(18, Math.min(82, Math.round(50 + shift)));
-    const shShare = 100 - zzShare;
-    barShEl.style.width = `${shShare}%`;
-    barZzEl.style.width = `${zzShare}%`;
+    SELECTED_SENTIMENT_DATE = (SELECTED_SENTIMENT_DATE === dateStr) ? null : dateStr;
+    updateMarketPanels();
   }
 
   function toggleSentimentDay(dateStr) {
-    const todayStr = todayDateBJ();
-    if (!dateStr || dateStr === todayStr || SELECTED_SENTIMENT_DATE === dateStr) {
-      SELECTED_SENTIMENT_DATE = null;
-    } else {
-      SELECTED_SENTIMENT_DATE = dateStr;
-    }
-    updateMarketPanels();
+    selectHistoryDay(dateStr);
   }
 
   function resetSelectedSentimentDay() {
-    SELECTED_SENTIMENT_DATE = null;
-    updateMarketPanels();
+    switchToTodayLive();
   }
 
   function updateExternalReviewRef() {
@@ -1125,7 +871,8 @@
   function updateMarketPanels() {
     const todayJson = SNAPSHOT_DATA.today || {};
     const snapReg = todayJson.market_regime || {};
-    const micro = LIVE_MICRO || todayJson.micro_sentiment || {};
+    const todaySnapMicro = (todayJson.date === todayStr && todayJson.micro_sentiment) ? todayJson.micro_sentiment : {};
+    const micro = LIVE_MICRO || LAST_GOOD_LIVE_MICRO || todaySnapMicro;
     const banner = document.getElementById("regimeBanner");
     const titleEl = document.getElementById("regimeTitle");
     const tagsEl = document.getElementById("regimeTags");
@@ -1143,10 +890,11 @@
       ? snapMicro.recent_days
       : (Array.isArray(SNAPSHOT_DATA.sentimentHist) ? SNAPSHOT_DATA.sentimentHist : []);
     const past5 = rawHist
-      .filter(h => String(h.date || "") !== todayStr)
+      .filter(h => String(h.date || "") > "" && String(h.date || "") < todayStr)
       .slice(-5);
 
-    const d = LIVE_BREADTH || todayJson.breadth || {};
+    const todaySnapBreadth = (todayJson.date === todayStr && todayJson.breadth && Number(todayJson.breadth.total || 0) >= 3000) ? todayJson.breadth : null;
+    const d = LIVE_BREADTH || LAST_GOOD_LIVE_BREADTH || todaySnapBreadth || {};
     const up = Number(d.up_count ?? 0);
     const down = Number(d.down_count ?? 0);
     const flat = Number(d.flat_count ?? 0);
@@ -1383,10 +1131,10 @@
       const mmdd = escapeHtml(h.mmdd || hDate.slice(5));
       const tag = escapeHtml(h.tag || "分歧");
       const isSel = SELECTED_SENTIMENT_DATE === hDate;
-      return `<span class="day6-pill ${isSel ? "is-selected" : ""}" data-date="${escapeHtml(hDate)}" onclick="toggleSentimentDay(this.dataset.date)" title="点击查看 ${escapeHtml(hDate)} 情绪与风控">${mmdd} · ${tag} ${h.lu ?? 0}/${h.ld ?? 0}</span>`;
+      return `<span class="day6-pill ${isSel ? "is-selected" : ""}" data-date="${escapeHtml(hDate)}" onclick="selectHistoryDay(this.dataset.date)" title="点击查看 ${escapeHtml(hDate)} 情绪与风控">${mmdd} · ${tag} ${h.lu ?? 0}/${h.ld ?? 0}</span>`;
     });
     const isTodaySel = SELECTED_SENTIMENT_DATE === null;
-    pills.push(`<span class="day6-pill ${isTodaySel ? "is-selected" : ""}" data-date="${escapeHtml(todayStr)}" onclick="toggleSentimentDay(this.dataset.date)" title="点击回到今日实时">${mmddToday} · ${escapeHtml(curTag)} ${showLu}/${showLd}</span>`);
+    pills.push(`<span class="day6-pill ${isTodaySel ? "is-selected" : ""}" data-date="${escapeHtml(todayStr)}" onclick="switchToTodayLive()" title="当前为今日实时模式（点击强制刷新实时）">${mmddToday} · ${escapeHtml(curTag)} ${showLu}/${showLd}</span>`);
     document.getElementById("day6HistoryStrip").innerHTML = pills.join("");
 
     updateExternalReviewRef();
@@ -1570,7 +1318,7 @@
       }
       if (list.length) {
         LIVE_INDICES_TEXT = list.join(" · ");
-        updateMarketPanels();
+        if (!isHistoryViewMode()) updateMarketPanels();
       }
     } catch (_) {
     } finally {
@@ -1589,26 +1337,31 @@
     try {
       const { breadthObj, microObj } = await tryEastmoneyFullRealtime();
       if (microObj) {
-        LIVE_MICRO = { ...(SNAPSHOT_DATA.today?.micro_sentiment || {}), ...microObj };
+        const baseMicro = (SNAPSHOT_DATA.today?.date === todayDateBJ()) ? (SNAPSHOT_DATA.today?.micro_sentiment || {}) : {};
+        LIVE_MICRO = { ...baseMicro, ...microObj };
+        LAST_GOOD_LIVE_MICRO = LIVE_MICRO;
       }
       if (breadthObj) {
         LIVE_BREADTH = breadthObj;
+        LAST_GOOD_LIVE_BREADTH = breadthObj;
         liveBadge.textContent = `全市场实时 · ${breadthObj.sampled_at.slice(11)} · 涨${breadthObj.up_count}/跌${breadthObj.down_count}`;
-        updateMarketPanels();
+        if (!isHistoryViewMode()) updateMarketPanels();
         return;
       }
 
-      if (hasValidSnapBreadth) {
+      if (hasValidSnapBreadth && SNAPSHOT_DATA.today?.date === todayDateBJ()) {
         LIVE_BREADTH = snapBreadth;
+        if (!LAST_GOOD_LIVE_BREADTH) LAST_GOOD_LIVE_BREADTH = snapBreadth;
         liveBadge.textContent = `全市场快照 · ${String(snapBreadth.sampled_at || "").slice(11)} · 涨${snapBreadth.up_count}/跌${snapBreadth.down_count}`;
-        updateMarketPanels();
+        if (!isHistoryViewMode()) updateMarketPanels();
         return;
       }
 
       const basketData = await tryTencentBasketBreadth();
       LIVE_BREADTH = basketData;
+      LAST_GOOD_LIVE_BREADTH = basketData;
       liveBadge.textContent = `篮子估算 · ${basketData.sampled_at.slice(11)} · 涨${basketData.up_count}/跌${basketData.down_count}`;
-      updateMarketPanels();
+      if (!isHistoryViewMode()) updateMarketPanels();
     } catch (_) {
       liveBadge.textContent = LIVE_INDICES_TEXT ? `指数已实时 · ${fmtTimeBJ().slice(11)}` : "自动重试中...";
       updateMarketPanels();
