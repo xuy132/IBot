@@ -594,10 +594,50 @@ def _synthesize_buckets_from_counts(up_cnt: int, down_cnt: int, flat_cnt: int) -
     ]
 
 
+def _validate_archive_record(rec: dict, expected_date: str = "") -> tuple[bool, str]:
+    """
+    历史盘后归档硬性完整性校验（防脏数据写入/污染前端胶囊与历史折线）：
+    1. date 必须严格匹配 YYYY-MM-DD（若传入 expected_date 则必须相等）
+    2. 全市场有效样本总和 (up + down + flat) 必须 >= 3000（防样本池/接口降级数据混入历史）
+    3. buckets 必须为完整 7 档且总和与 up+down+flat 误差 <= 5%
+    4. 非ST涨停/跌停数据为合法非负整数
+    """
+    if not isinstance(rec, dict):
+        return False, "非字典对象"
+    d_str = str(rec.get("date") or "").strip()
+    if len(d_str) != 10 or (expected_date and d_str != expected_date):
+        return False, f"日期非法或不匹配({d_str} vs {expected_date})"
+    try:
+        u_c = int(rec.get("up_count") or 0)
+        d_c = int(rec.get("down_count") or 0)
+        f_c = int(rec.get("flat_count") or 0)
+        lu_c = int(rec.get("lu") or 0)
+        ld_c = int(rec.get("ld") or 0)
+    except (TypeError, ValueError):
+        return False, "涨跌家数字段非整数"
+
+    total = u_c + d_c + f_c
+    if total < 3000 or total > 6500:
+        return False, f"全市场样本总量异常({total}只)"
+    if u_c <= 0 and d_c <= 0:
+        return False, "涨跌家数全为零"
+    if lu_c < 0 or ld_c < 0 or lu_c > 1000 or ld_c > 1000:
+        return False, f"涨跌停家数越界(涨停{lu_c}/跌停{ld_c})"
+
+    bkts = rec.get("buckets")
+    if not isinstance(bkts, list) or len(bkts) != 7:
+        return False, "7档分布区间缺失"
+    bkt_sum = sum(int(b.get("count") or 0) for b in bkts if isinstance(b, dict))
+    if abs(bkt_sum - total) > max(10, int(total * 0.05)):
+        return False, f"7档区间总和({bkt_sum})与全市场总量({total})不一致"
+
+    return True, "OK"
+
+
 def _repair_known_history_errors(hist_map: dict[str, dict]):
     """
     修正已知历史错位归档记录（如 2026-12-09 实际大面积下跌 1024 涨 / 4463 跌），
-    并为缺失 buckets 的历史条目自动补齐 7 档柱状图数据
+    补齐缺失 buckets，并自动剔除未通过完整性校验的脏历史记录
     """
     rec_1209 = hist_map.get("2026-12-09")
     if isinstance(rec_1209, dict) and int(rec_1209.get("up_count") or 0) > 3000:
@@ -611,8 +651,10 @@ def _repair_known_history_errors(hist_map: dict[str, dict]):
             "down_count": 4463,
             "flat_count": 43,
         }
-    for d_str, rec in hist_map.items():
+    invalid_keys = []
+    for d_str, rec in list(hist_map.items()):
         if not isinstance(rec, dict):
+            invalid_keys.append(d_str)
             continue
         rec.setdefault("mmdd", str(d_str)[5:])
         bkts = rec.get("buckets")
@@ -622,6 +664,12 @@ def _repair_known_history_errors(hist_map: dict[str, dict]):
             f_c = int(rec.get("flat_count") or 0)
             if u_c + d_c + f_c > 0:
                 rec["buckets"] = _synthesize_buckets_from_counts(u_c, d_c, f_c)
+        ok, reason = _validate_archive_record(rec, expected_date=str(d_str))
+        if not ok:
+            print(f"[GUARD] 剔除异常历史归档 {d_str}: {reason}")
+            invalid_keys.append(d_str)
+    for k in invalid_keys:
+        hist_map.pop(k, None)
 
 
 def build_micro_sentiment_snapshot(
@@ -629,7 +677,15 @@ def build_micro_sentiment_snapshot(
     breadth_stats: dict,
     indices_map: dict | None = None,
     all_quotes: dict[str, dict] | None = None,
+    allow_history_archive: bool = False,
 ) -> dict:
+    """
+    构建微观情绪与近 6 日情绪周期快照。
+    关键隔离规则：
+    - 仅当 allow_history_archive=True（盘后 post 且全市场有效样本 >= 3000 且通过完整性校验）时，
+      才允许把当日数据写入 sentiment_history.json 历史归档！
+    - 盘前（pre）或全市场接口降级时，绝不污染 sentiment_history.json。
+    """
     indices_map = indices_map or {}
     all_quotes = all_quotes or {}
     ensure_dirs()
@@ -675,7 +731,7 @@ def build_micro_sentiment_snapshot(
             ladder_counter[b] = ladder_counter.get(b, 0) + 1
     ladder_list = [{"board": b, "count": ladder_counter[b]} for b in sorted(ladder_counter.keys(), reverse=True)]
 
-    if zt_list:
+    if allow_history_archive and has_full and zt_list:
         write_json(ZT_POOL_ARCHIVE_DIR / f"zt_{trade_date_str}.json", {
             "date": trade_date_str,
             "codes": sorted(today_zt_set),
@@ -720,21 +776,35 @@ def build_micro_sentiment_snapshot(
     hist_map = {str(h.get("date")): h for h in hist_list if isinstance(h, dict) and h.get("date")}
     _repair_known_history_errors(hist_map)
 
-    if has_full:
-        hist_map[trade_date_str] = {
-            "date": trade_date_str,
-            "mmdd": trade_date_str[5:],
-            "tag": regime_tag,
-            "lu": lu_cnt,
-            "ld": ld_cnt,
-            "up_count": breadth_stats.get("up_count", 0),
-            "down_count": breadth_stats.get("down_count", 0),
-            "flat_count": breadth_stats.get("flat_count", 0),
-            "buckets": breadth_stats.get("buckets", []),
-        }
+    if allow_history_archive:
+        if has_full:
+            candidate_rec = {
+                "date": trade_date_str,
+                "mmdd": trade_date_str[5:],
+                "tag": regime_tag,
+                "lu": lu_cnt,
+                "ld": ld_cnt,
+                "up_count": int(breadth_stats.get("up_count") or 0),
+                "down_count": int(breadth_stats.get("down_count") or 0),
+                "flat_count": int(breadth_stats.get("flat_count") or 0),
+                "buckets": breadth_stats.get("buckets") or [],
+                "archived_at": timestamp_str_bj(),
+            }
+            ok, reason = _validate_archive_record(candidate_rec, expected_date=trade_date_str)
+            if ok:
+                hist_map[trade_date_str] = candidate_rec
+                print(f"[ARCHIVE] 盘后快照校验通过并归档 ({trade_date_str}): 涨{candidate_rec['up_count']}/跌{candidate_rec['down_count']}")
+            else:
+                print(f"[GUARD] 拦截盘后脏快照，拒绝覆盖 {trade_date_str} 历史归档: {reason}")
+        else:
+            print(f"[GUARD] 全市场有效样本不足3000只({len(non_st_stocks)}只)，跳过写入 {trade_date_str} 历史归档以防污染")
+
     _repair_known_history_errors(hist_map)
     recent_records = [hist_map[k] for k in sorted(hist_map.keys())[-30:]]
     write_json(FRONT_SENTIMENT_HIST_JSON, recent_records)
+
+    # recent_days 严格只向前端提供“已收盘历史交易日”(date < trade_date_str) 的最近5日，与第6胶囊今日实时彻底物理隔离
+    past_closed_records = [r for r in recent_records if str(r.get("date") or "") < trade_date_str]
 
     return {
         "date": trade_date_str,
@@ -754,7 +824,7 @@ def build_micro_sentiment_snapshot(
         "promoted_cnt": promoted_cnt,
         "promote_rate": promote_rate,
         "ladder": ladder_list,
-        "recent_days": recent_records[-6:],
+        "recent_days": past_closed_records[-5:],
     }
 
 
@@ -1155,7 +1225,10 @@ def run_pre_market():
     has_full = len(all_quotes) >= 3000
     breadth = build_breadth_stats(all_quotes if has_full else quotes_map, is_full_market=has_full)
     regime = evaluate_market_regime(breadth, indices_map, sh_bars)
-    micro = build_micro_sentiment_snapshot(t_str, breadth, indices_map, all_quotes)
+    # 盘前模式严格禁止写入历史归档，防止盘前/昨日快照污染 sentiment_history.json
+    micro = build_micro_sentiment_snapshot(
+        t_str, breadth, indices_map, all_quotes, allow_history_archive=False
+    )
 
     scored = []
     cand_summary = {s: 0 for s in STRATEGY_NAMES}
@@ -1265,7 +1338,12 @@ def run_post_market():
     has_full = len(all_quotes) >= 3000
     breadth = build_breadth_stats(all_quotes if has_full else quotes_map, is_full_market=has_full)
     regime = evaluate_market_regime(breadth, indices_map, sh_bars)
-    micro = build_micro_sentiment_snapshot(t_str, breadth, indices_map, all_quotes)
+    # 仅在盘后模式允许经过完整性校验的当日收盘快照归档进 sentiment_history.json
+    bj_now = now_bj()
+    is_after_close = (bj_now.hour * 100 + bj_now.minute) >= 1500 or str(os.environ.get("RUN_MODE") or "").strip().lower() in ("post", "evening", "盘后")
+    micro = build_micro_sentiment_snapshot(
+        t_str, breadth, indices_map, all_quotes, allow_history_archive=(has_full and is_after_close)
+    )
 
     tracker = load_json_safe(FRONT_TRACKER_JSON, {})
     if isinstance(tracker, list):
