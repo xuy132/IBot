@@ -4,9 +4,17 @@
   let poolRows = [];
 
   let curveHorizon = "T+5";
-  let curveTrack = "both";
-  let curveScope = "top3";
   let lockedSeriesKey = null;
+
+  const FACTOR_CN = {
+    chg_zone: "涨跌区间",
+    amount: "成交额",
+    valuation: "估值",
+    ma_trend: "均线趋势",
+    overnight_gap: "隔夜跳空",
+    intraday_hold: "日内承接",
+    vol_price: "量价配合"
+  };
 
   const CURVE_DATES = ["11-04", "11-12", "11-19", "11-24", "11-27", "12-02", "12-07", "12-11"];
 
@@ -88,34 +96,104 @@
       sharpe: "2.34"
     },
     factor_weights: {
-      "动量强度": "22%",
-      "资金净流": "20%",
-      "量价结构": "18%",
-      "筹码健康": "15%",
-      "板块共振": "12%",
-      "估值安全": "8%",
-      "波动控制": "5%"
+      chg_zone: 1.01,
+      amount: 1.01,
+      valuation: 1.01,
+      ma_trend: 1.01,
+      overnight_gap: 1.01,
+      intraday_hold: 1.01,
+      vol_price: 1
     },
     judges: [
-      { id: "s1", name: "均衡多因子", win_rate: "64.2%", avg_ret: "+1.86%" },
-      { id: "s2", name: "低波质量", win_rate: "66.0%", avg_ret: "+1.42%" },
-      { id: "s3", name: "稳健价值", win_rate: "62.5%", avg_ret: "+1.51%" },
-      { id: "s4", name: "资金热度", win_rate: "58.4%", avg_ret: "+2.14%" },
-      { id: "s5", name: "趋势质量", win_rate: "61.0%", avg_ret: "+1.68%" },
-      { id: "s6", name: "放量突破", win_rate: "56.8%", avg_ret: "+2.35%" },
-      { id: "s7", name: "AI 综合裁决", win_rate: "68.5%", avg_ret: "+2.41%" }
+      {
+        id: "s1",
+        name: "均衡多因子",
+        win_rate: "64.2%",
+        avg_ret: "+1.86%",
+        picks: [
+          { code: "000999", name: "华润三九" },
+          { code: "601058", name: "赛轮轮胎" },
+          { code: "300438", name: "鹏辉能源" }
+        ]
+      },
+      {
+        id: "s2",
+        name: "低波质量",
+        win_rate: "66.0%",
+        avg_ret: "+1.42%",
+        picks: [
+          { code: "000999", name: "华润三九" },
+          { code: "000902", name: "新洋丰" },
+          { code: "300012", name: "华测检测" }
+        ]
+      },
+      {
+        id: "s3",
+        name: "稳健价值",
+        win_rate: "62.5%",
+        avg_ret: "+1.51%",
+        picks: [
+          { code: "600060", name: "海信视像" },
+          { code: "600428", name: "中远海特" },
+          { code: "600901", name: "江苏金租" }
+        ]
+      },
+      {
+        id: "s4",
+        name: "资金热度",
+        win_rate: "58.4%",
+        avg_ret: "+2.14%",
+        picks: [
+          { code: "600930", name: "华电新能" },
+          { code: "600160", name: "巨化股份" },
+          { code: "689009", name: "九号公司" }
+        ]
+      },
+      {
+        id: "s5",
+        name: "趋势质量",
+        win_rate: "61.0%",
+        avg_ret: "+1.68%",
+        picks: [
+          { code: "688169", name: "石头科技" },
+          { code: "002223", name: "鱼跃医疗" },
+          { code: "600312", name: "平高电气" }
+        ]
+      },
+      {
+        id: "s6",
+        name: "放量突破",
+        win_rate: "56.8%",
+        avg_ret: "+2.35%",
+        picks: [
+          { code: "600930", name: "华电新能" },
+          { code: "600582", name: "天地科技" },
+          { code: "300144", name: "宋城演艺" }
+        ]
+      },
+      {
+        id: "s7",
+        name: "AI 综合裁决",
+        win_rate: "68.5%",
+        avg_ret: "+2.41%",
+        picks: [
+          { code: "000999", name: "华润三九" },
+          { code: "601058", name: "赛轮轮胎" },
+          { code: "688169", name: "石头科技" }
+        ]
+      }
     ],
     recommendations: [
-      { code: "000999", name: "华润三九", strategy: "均衡多因子", score: "88.6", price: "27.00", chg: 0.71, reason: "均衡多因子 / 低波质量 / 稳健价值三策略共振，PE 13.9 倍，防守与弹性兼备" },
-      { code: "600930", name: "华电新能", strategy: "资金热度", score: "86.4", price: "4.24", chg: 2.17, reason: "资金热度 + 放量突破双策略命中，电力板块放量企稳，主升结构初成" },
-      { code: "601058", name: "赛轮轮胎", strategy: "均衡多因子", score: "85.2", price: "12.87", chg: 2.31, reason: "量比 2.54 温和放量，价值与动量双领先，PE 12.6 倍安全边际充足" },
-      { code: "688169", name: "石头科技", strategy: "趋势质量", score: "84.5", price: "171.20", chg: 4.72, reason: "资金热度 + 趋势质量双策略共振，机器人赛道景气度回升，均线多头发散" },
-      { code: "600060", name: "海信视像", strategy: "稳健价值", score: "83.1", price: "29.78", chg: 0.95, reason: "稳健价值 + 缩量回踩双策略命中，估值合理且无单日过热炒作" },
-      { code: "000902", name: "新洋丰", strategy: "低波质量", score: "81.9", price: "15.15", chg: -0.72, reason: "低波质量 + 稳健价值双策略命中，20日振幅仅 7.87%，回踩支撑有效" },
-      { code: "600428", name: "中远海特", strategy: "缩量回踩", score: "80.8", price: "11.85", chg: -1.17, reason: "港口航运高股息低估值，缩量回踩均线未破位，符合高阈值观察标准" }
+      { code: "000999", name: "华润三九", strategy: "均衡多因子", score: "88.6", price: "27.00", chg: 0.71, reason: "三策略共振，PE 13.9 倍，防守与弹性兼备" },
+      { code: "600930", name: "华电新能", strategy: "资金热度", score: "86.4", price: "4.24", chg: 2.17, reason: "资金热度 + 放量突破双命中，电力板块放量企稳" },
+      { code: "601058", name: "赛轮轮胎", strategy: "均衡多因子", score: "85.2", price: "12.87", chg: 2.31, reason: "量比 2.54 温和放量，价值与动量双领先" },
+      { code: "688169", name: "石头科技", strategy: "趋势质量", score: "84.5", price: "171.20", chg: 4.72, reason: "资金热度 + 趋势质量双共振，均线多头发散" },
+      { code: "600060", name: "海信视像", strategy: "稳健价值", score: "83.1", price: "29.78", chg: 0.95, reason: "稳健价值 + 缩量回踩双命中，估值合理" },
+      { code: "000902", name: "新洋丰", strategy: "低波质量", score: "81.9", price: "15.15", chg: -0.72, reason: "低波质量 + 稳健价值双命中，低波回踩支撑" },
+      { code: "600428", name: "中远海特", strategy: "缩量回踩", score: "80.8", price: "11.85", chg: -1.17, reason: "缩量回踩均线未破位，符合观察阈值" }
     ],
     review_summary:
-      "2026-12-11 收盘复盘：两市成交 17,247 亿，涨跌比 2924 : 2479，涨停 57 家、跌停 5 家，封板率 73.1%，最高连板 5 板。盘面处于启动初期，高共识标的集中于低估值现金流与趋势放量方向；严格执行单票高阈值纪律，未达 85 分阈值保持轻仓观察。",
+      "2026-12-11 收盘复盘：两市成交 17,247 亿，涨跌比 2924 : 2479，涨停 57 家、跌停 5 家，封板率 73.1%，最高连板 5 板。高共识标的集中于低估值现金流与趋势放量方向；严格执行单票高阈值纪律。",
     ledger: {
       initial_capital: 100000,
       total_equity: 100000,
@@ -125,30 +203,15 @@
     }
   };
 
-  function getVisibleSeries() {
-    let list = CURVE_SERIES.filter((s) => curveTrack === "both" || s.track === curveTrack);
-    list = list.slice().sort((a, b) => {
-      const av = (a.vals[curveHorizon] || []).slice(-1)[0] ?? -999;
-      const bv = (b.vals[curveHorizon] || []).slice(-1)[0] ?? -999;
-      return bv - av;
-    });
-    if (curveScope === "top3") list = list.slice(0, 3);
-    return list;
-  }
-
   function renderCurve() {
     const stage = document.getElementById("curveStage");
     const legend = document.getElementById("curveLegend");
     const hud = document.getElementById("curveHud");
     if (!stage || !legend) return;
 
-    const visible = getVisibleSeries();
-    if (lockedSeriesKey && !visible.some((s) => s.key === lockedSeriesKey)) {
-      lockedSeriesKey = null;
-    }
-
-    const activeSet = lockedSeriesKey ? visible.filter((s) => s.key === lockedSeriesKey) : visible;
-    const allNums = visible.flatMap((s) => s.vals[curveHorizon] || [0]);
+    const list = CURVE_SERIES;
+    const activeSet = lockedSeriesKey ? list.filter((s) => s.key === lockedSeriesKey) : list;
+    const allNums = list.flatMap((s) => s.vals[curveHorizon] || [0]);
     const rawMin = Math.min(-1, ...allNums);
     const rawMax = Math.max(2, ...allNums);
     const pad = Math.max(0.6, (rawMax - rawMin) * 0.15);
@@ -157,10 +220,10 @@
     const spanY = Math.max(0.5, maxY - minY);
 
     const w = 880;
-    const h = 240;
-    const left = 48;
+    const h = 230;
+    const left = 50;
     const right = 20;
-    const top = 18;
+    const top = 16;
     const bot = 28;
     const plotW = w - left - right;
     const plotH = h - top - bot;
@@ -186,13 +249,13 @@
       return `<text x="${x.toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="#64748b" font-size="10.5" font-family="monospace">${d}</text>`;
     }).join("");
 
-    const paths = visible.map((s) => {
+    const paths = list.map((s) => {
       const arr = s.vals[curveHorizon] || [];
       const isFocus = !lockedSeriesKey || lockedSeriesKey === s.key;
       const d = arr.map((v, i) => `${i === 0 ? "M" : "L"}${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(" ");
       const dashAttr = s.track === "ai" ? `stroke-dasharray="5,4"` : "";
       const strokeW = lockedSeriesKey === s.key ? "2.6" : "2";
-      const opacity = isFocus ? "0.96" : "0.18";
+      const opacity = isFocus ? "0.96" : "0.16";
       return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${strokeW}" ${dashAttr} opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round" />`;
     }).join("");
 
@@ -203,7 +266,7 @@
     }).join("");
 
     stage.innerHTML = `
-      <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" id="curveSvg">
+      <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%">
         ${yTicks}
         ${zeroLine}
         ${xTicks}
@@ -216,7 +279,7 @@
       el.addEventListener("mouseenter", () => {
         const idx = Number(el.getAttribute("data-pt-idx"));
         const dateLbl = CURVE_DATES[idx];
-        const summary = activeSet.map((s) => {
+        const summary = activeSet.slice(0, 4).map((s) => {
           const val = s.vals[curveHorizon]?.[idx];
           const sign = val >= 0 ? "+" : "";
           return `${s.label} ${sign}${Number(val).toFixed(2)}%`;
@@ -225,7 +288,7 @@
       });
     });
 
-    legend.innerHTML = visible.map((s) => {
+    legend.innerHTML = list.map((s) => {
       const lastV = (s.vals[curveHorizon] || []).slice(-1)[0] ?? 0;
       const sign = lastV >= 0 ? "+" : "";
       const isLocked = lockedSeriesKey === s.key;
@@ -247,24 +310,6 @@
         document.querySelectorAll("#curveHorizonGroup .tab-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         curveHorizon = btn.dataset.horizon || "T+5";
-        renderCurve();
-      });
-    });
-
-    document.querySelectorAll("#curveTrackGroup .tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#curveTrackGroup .tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        curveTrack = btn.dataset.track || "both";
-        renderCurve();
-      });
-    });
-
-    document.querySelectorAll("#curveScopeGroup .tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#curveScopeGroup .tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        curveScope = btn.dataset.scope || "top3";
         renderCurve();
       });
     });
@@ -312,21 +357,45 @@
 
     const rawWeights = snap.factor_weights || snap.weights || {};
     const weights = Object.keys(rawWeights).length ? rawWeights : FALLBACK_SNAPSHOT.factor_weights;
-    document.getElementById("weightsWrap").innerHTML = Object.entries(weights).map(([name, w]) => `
-      <span class="weight-tag">${name} · ${w}</span>
-    `).join("");
+    document.getElementById("weightsWrap").innerHTML = Object.entries(weights).map(([k, w]) => {
+      const label = FACTOR_CN[k] || k;
+      return `
+        <div class="weight-tag">
+          <span>${label}</span>
+          <span class="weight-val">${w}</span>
+        </div>
+      `;
+    }).join("");
   }
 
   function renderJudges(snap) {
     const rawList = snap.strategies || snap.judges || snap.models || [];
     const list = Array.isArray(rawList) && rawList.length ? rawList : FALLBACK_SNAPSHOT.judges;
     document.getElementById("judgeCountChip").textContent = `${list.length} 策略`;
-    document.getElementById("judgeGrid").innerHTML = list.map((j) => `
-      <div class="judge-card">
-        <div class="judge-name">${j.name || j.title || j.id || "策略"}</div>
-        <div class="judge-meta">胜率 ${j.win_rate ?? j.winRate ?? "--"} · 均益 ${j.avg_ret ?? j.avgReturn ?? "--"}</div>
-      </div>
-    `).join("");
+
+    document.getElementById("judgeGrid").innerHTML = list.map((j, idx) => {
+      const name = j.name || j.title || j.id || "策略";
+      const fb = FALLBACK_SNAPSHOT.judges[idx] || FALLBACK_SNAPSHOT.judges[0];
+      const picks = Array.isArray(j.picks) && j.picks.length
+        ? j.picks
+        : (poolRows.filter((r) => r.strategy === name).length ? poolRows.filter((r) => r.strategy === name) : fb.picks);
+
+      const pickHtml = picks.slice(0, 3).map((p) => {
+        const code = String(p.code || p.symbol || "");
+        const sname = p.name || code;
+        return `<span class="pick-pill" onclick="window.__openGuanlanChart('${code}', '${sname.replace(/'/g, "\\'")}')">${sname} ${code}</span>`;
+      }).join("");
+
+      return `
+        <div class="judge-card">
+          <div class="judge-top">
+            <span class="judge-name">${name}</span>
+          </div>
+          <div class="judge-meta">胜率 ${j.win_rate ?? j.winRate ?? "--"} · 均益 ${j.avg_ret ?? j.avgReturn ?? "--"}</div>
+          <div class="judge-picks">${pickHtml}</div>
+        </div>
+      `;
+    }).join("");
   }
 
   function renderPoolFilters(list) {
@@ -391,15 +460,14 @@
     const snap = data && typeof data === "object" ? data : FALLBACK_SNAPSHOT;
     window.APP_STATE.snapshot = snap;
 
+    const rawPool = snap.recommendations || snap.pool || snap.candidates || snap.stocks || [];
+    poolRows = Array.isArray(rawPool) && rawPool.length ? rawPool : FALLBACK_SNAPSHOT.recommendations;
+
     renderKpiAndWeights(snap);
     renderCurve();
     renderJudges(snap);
-
-    const rawPool = snap.recommendations || snap.pool || snap.candidates || snap.stocks || [];
-    poolRows = Array.isArray(rawPool) && rawPool.length ? rawPool : FALLBACK_SNAPSHOT.recommendations;
     renderPoolFilters(poolRows);
     renderPoolTable();
-
     renderLedger(snap);
 
     const summary = snap.review_summary || snap.summary || FALLBACK_SNAPSHOT.review_summary;
