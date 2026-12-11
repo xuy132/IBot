@@ -869,6 +869,8 @@
   }
 
   function updateMarketPanels() {
+    const todayStr = todayDateBJ();
+    const mmddToday = todayStr.slice(5);
     const todayJson = SNAPSHOT_DATA.today || {};
     const snapReg = todayJson.market_regime || {};
     const todaySnapMicro = (todayJson.date === todayStr && todayJson.micro_sentiment) ? todayJson.micro_sentiment : {};
@@ -882,8 +884,6 @@
     const backBtnEl = document.getElementById("btnBackTodayLeft");
 
     const liveCls = LIVE_BREADTH ? classifyLiveMarket(LIVE_BREADTH, micro) : null;
-    const todayStr = todayDateBJ();
-    const mmddToday = todayStr.slice(5);
 
     const snapMicro = todayJson.micro_sentiment || {};
     const rawHist = Array.isArray(snapMicro.recent_days) && snapMicro.recent_days.length > 0
