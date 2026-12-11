@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>观澜 · 量化终端 · GUANLAN QUANT</title>
-  <link rel="stylesheet" href="./style.css?v=2" />
+  <link rel="stylesheet" href="./style.css?v=3" />
 </head>
 <body>
   <div class="wrap">
@@ -118,6 +118,31 @@
 
       <div class="panel-card">
         <div class="panel-hd">
+          <span class="panel-title">分赛道扩展均值超额走势</span>
+          <div class="toolbar-cluster">
+            <div class="seg-group" id="curveHorizonGroup">
+              <button type="button" class="tab-btn active" data-horizon="T+5">T+5</button>
+              <button type="button" class="tab-btn" data-horizon="T+10">T+10</button>
+              <button type="button" class="tab-btn" data-horizon="T+20">T+20</button>
+            </div>
+            <div class="seg-group" id="curveTrackGroup">
+              <button type="button" class="tab-btn active" data-track="both">双赛道</button>
+              <button type="button" class="tab-btn" data-track="rule">仅规则</button>
+              <button type="button" class="tab-btn" data-track="ai">仅 AI</button>
+            </div>
+            <div class="seg-group" id="curveScopeGroup">
+              <button type="button" class="tab-btn active" data-scope="top3">Top 3</button>
+              <button type="button" class="tab-btn" data-scope="all">全部</button>
+            </div>
+          </div>
+        </div>
+        <div class="curve-stage" id="curveStage"></div>
+        <div class="curve-hud" id="curveHud">实线为纯规则赛道，虚线为 AI 重排赛道；点击底部图例可单独锁定曲线</div>
+        <div class="legend-strip" id="curveLegend"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-hd">
           <span class="panel-title">6+1 策略裁判席</span>
           <span class="chip" id="judgeCountChip">0 策略</span>
         </div>
@@ -185,8 +210,8 @@
     </div>
   </div>
 
-  <script src="./realtime.js?v=2"></script>
-  <script src="./snapshot.js?v=2"></script>
-  <script src="./chart.js?v=2"></script>
+  <script src="./realtime.js?v=3"></script>
+  <script src="./snapshot.js?v=3"></script>
+  <script src="./chart.js?v=3"></script>
 </body>
 </html>
