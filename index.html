@@ -2155,17 +2155,7 @@
         ? (b.pnlYuan - a.pnlYuan)
         : String(b.exit_date || b.entry_date || "").localeCompare(String(a.exit_date || a.entry_date || "")));
 
-      const hasMore = list.length > PREVIEW_LIMIT;
-      expandBtn.style.display = hasMore ? "inline-block" : "none";
-      expandBtn.textContent = LEDGER_EXPANDED ? "收起列表" : `展开全部 (${list.length})`;
-      const visibleList = LEDGER_EXPANDED ? list : list.slice(0, PREVIEW_LIMIT);
-
       const rowsHtml = visibleList.length > 0 ? visibleList.map(c => `
-        <tr>
-          <td>${renderStockCell(c.code, c.name)}</td>
-          <td class="mono nowrap">${escapeHtml(String(c.entry_date || "").slice(5))} → ${escapeHtml(String(c.exit_date || rev.date || "").slice(5))}</td>
-          <td class="mono nowrap">${Number(c.entry_price || 0).toFixed(2)}</td>
-          <td class="mono nowrap">${Number(c.exit_price || c.last_price || c.const rowsHtml = visibleList.length > 0 ? visibleList.map(c => `
         <tr>
           <td>${renderStockCell(c.code, c.name)}</td>
           <td class="mono nowrap">${escapeHtml(String(c.entry_date || "").slice(5))} → ${escapeHtml(String(c.exit_date || rev.date || "").slice(5))}</td>
