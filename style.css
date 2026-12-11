@@ -292,20 +292,32 @@ body {
 .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
 @media (max-width: 760px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
 
-.weights-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+/* 因子权重整齐网格 */
+.weights-wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+  gap: 8px;
+}
+
 .weight-tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-family: var(--mono);
   font-size: 11px;
-  padding: 5px 10px;
-  border-radius: 999px;
+  padding: 6px 10px;
+  border-radius: 10px;
   background: var(--surface);
   border: 1px solid var(--line-soft);
   color: var(--text-2);
 }
 
+.weight-val { color: var(--text); font-weight: 700; }
+
 /* 分赛道超额走势曲线 */
 .curve-stage {
-  height: 240px;
+  height: 230px;
   border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--line-soft);
@@ -349,14 +361,63 @@ body {
   background: rgba(56, 189, 248, 0.14);
   color: #e0f2fe;
 }
-.legend-chip.dimmed { opacity: 0.38; }
+.legend-chip.dimmed { opacity: 0.35; }
 .legend-swatch { width: 12px; height: 2.5px; border-radius: 2px; display: inline-block; }
 
-/* 裁判席自适应网格 */
-.judge-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); gap: 9px; }
-.judge-card { padding: 11px 13px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line-soft); }
-.judge-name { font-size: 12.5px; font-weight: 700; }
+/* 6+1 策略裁判席卡片与所选股票 */
+.judge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.judge-card {
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.judge-card:hover {
+  border-color: var(--line-glow);
+  transform: translateY(-1px);
+}
+
+.judge-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.judge-name { font-size: 13px; font-weight: 700; }
 .judge-meta { font-family: var(--mono); font-size: 11px; color: var(--text-2); margin-top: 4px; }
+
+.judge-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-soft);
+}
+
+.pick-pill {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  color: #bae6fd;
+  cursor: pointer;
+}
+
+.pick-pill:hover {
+  background: rgba(56, 189, 248, 0.2);
+  color: #ffffff;
+}
 
 .filter-group { display: flex; gap: 5px; flex-wrap: wrap; }
 .table-scroll { overflow-x: auto; }
