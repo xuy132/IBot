@@ -1,11 +1,11 @@
 {
   "date": "2026-12-11",
-  "updated_at": "2026-12-11 18:48:53",
+  "updated_at": "2026-12-11 19:14:59",
   "winrate_pct": 66.7,
   "pool_avg_pct": 0.01,
   "evolve_summary": "自适应进化完成：各因子表现均衡，权重维持稳态",
   "breadth": {
-    "sampled_at": "2026-12-11 18:51:10",
+    "sampled_at": "2026-12-11 19:16:48",
     "source": "全市场A股(5578只)",
     "total": 5578,
     "up_count": 2923,
