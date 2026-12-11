@@ -14,7 +14,7 @@
   let selectedDate = null;
   let liveCache = null;
 
-  function loadScript(url, timeoutMs = 5500) {
+  function loadScript(url, timeoutMs = 6500) {
     return new Promise((resolve, reject) => {
       const s = document.createElement("script");
       const timer = setTimeout(() => { cleanup(); reject(new Error("timeout")); }, timeoutMs);
@@ -29,13 +29,13 @@
     });
   }
 
-  function loadJsonp(url, cbName, timeoutMs = 6000) {
+  function loadJsonp(url, cbName, timeoutMs = 6500) {
     return new Promise((resolve, reject) => {
       const s = document.createElement("script");
       const timer = setTimeout(() => { cleanup(); reject(new Error("timeout")); }, timeoutMs);
       function cleanup() {
         clearTimeout(timer);
-        delete window[cbName];
+        try { delete window[cbName]; } catch (_) {}
         if (s.parentNode) s.parentNode.removeChild(s);
       }
       window[cbName] = (data) => { cleanup(); resolve(data); };
@@ -45,75 +45,120 @@
     });
   }
 
-  async function fetchIndices() {
+  async function fetchIndicesFromTencent() {
     await loadScript("https://qt.gtimg.cn/q=sh000001,sz399001,sh000852,sz399106");
     const indices = {};
     for (const sym of ["sh000001", "sz399001", "sh000852"]) {
       const raw = window["v_" + sym];
       if (typeof raw === "string" && raw.includes("~")) {
         const p = raw.split("~");
-        indices[sym] = { price: Number(p[3] || 0), chg: Number(p[32] || 0) };
+        const price = Number(p[3] || 0);
+        const chg = Number(p[32] || 0);
+        if (price > 0) indices[sym] = { price, chg };
       }
     }
     const shAmt = Number((window["v_sh000001"] || "").split("~")[37] || 0);
     const szAmt = Number((window["v_sz399106"] || "").split("~")[37] || 0);
     const sumAmt = shAmt + szAmt;
+    return {
+      indices,
+      amtText: sumAmt > 0 ? `${Math.round(sumAmt / 10000)} 亿` : null
+    };
+  }
 
-    if (indices.sh000001 && indices.sh000001.price > 0) {
+  async function fetchIndicesFromEm() {
+    const cb = `gl_idx_${Date.now()}`;
+    const res = await loadJsonp(
+      "https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&invt=2&fields=f2,f3,f6,f12&secids=1.000001,0.399001,1.000852",
+      cb
+    );
+    const diff = res?.data?.diff || [];
+    const mapCode = { "000001": "sh000001", "399001": "sz399001", "000852": "sh000852" };
+    const indices = {};
+    let amtSum = 0;
+    for (const row of diff) {
+      const sym = mapCode[String(row.f12 || "")];
+      const price = Number(row.f2 || 0);
+      const chg = Number(row.f3 || 0);
+      amtSum += Number(row.f6 || 0);
+      if (sym && price > 0) indices[sym] = { price, chg };
+    }
+    return {
+      indices,
+      amtText: amtSum > 0 ? `${Math.round(amtSum / 1e8)} 亿` : null
+    };
+  }
+
+  async function fetchIndices() {
+    let pack = null;
+    try {
+      pack = await fetchIndicesFromTencent();
+    } catch (_) {}
+    if (!pack || !pack.indices || !pack.indices.sh000001) {
+      try {
+        pack = await fetchIndicesFromEm();
+      } catch (_) {}
+    }
+    if (pack && pack.indices && Object.keys(pack.indices).length > 0) {
       liveCache = {
         ...(liveCache || {}),
-        indices,
-        amtText: sumAmt > 0 ? `${Math.round(sumAmt / 10000)} 亿` : (liveCache?.amtText || "-- 亿")
+        indices: { ...(liveCache?.indices || {}), ...pack.indices },
+        amtText: pack.amtText || liveCache?.amtText || "-- 亿"
       };
+      window.APP_STATE.live = liveCache;
     }
   }
 
   async function fetchMarketBreadthAndLimit() {
     const cbName = `gl_breadth_${Date.now()}`;
-    const res = await loadJsonp(
-      "https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&invt=2&fields=f104,f105,f106,f152&secids=1.000001,0.399001",
-      cbName
-    );
-    const diff = res?.data?.diff || [];
-    let up = 0, down = 0, flat = 0;
-    for (const row of diff) {
-      up += Number(row.f104 || 0);
-      down += Number(row.f105 || 0);
-      flat += Number(row.f106 || 0);
-    }
-
     const cbUp = `gl_lu_${Date.now()}`;
     const cbDn = `gl_ld_${Date.now() + 1}`;
-    const [luRes, ldRes] = await Promise.allSettled([
+
+    const [bRes, luRes, ldRes] = await Promise.allSettled([
+      loadJsonp("https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&invt=2&fields=f104,f105,f106,f152&secids=1.000001,0.399001", cbName),
       loadJsonp("https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=1&pagesize=200&sort=fbt%3Aasc", cbUp),
       loadJsonp("https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.dtgc&Pageindex=1&pagesize=50&sort=fbt%3Aasc", cbDn)
     ]);
 
-    let luTotal = liveCache?.lu ?? null;
-    let ladderMap = liveCache?.ladderMap ?? null;
+    let up = liveCache?.up ?? null;
+    let down = liveCache?.down ?? null;
+    let flat = liveCache?.flat ?? null;
+    if (bRes.status === "fulfilled") {
+      const diff = bRes.value?.data?.diff || [];
+      let u = 0, d = 0, f = 0;
+      for (const row of diff) {
+        u += Number(row.f104 || 0);
+        d += Number(row.f105 || 0);
+        f += Number(row.f106 || 0);
+      }
+      if (u + d + f > 0) { up = u; down = d; flat = f; }
+    }
+
+    let lu = liveCache?.lu ?? null;
+    let ladder = liveCache?.ladder ?? null;
     if (luRes.status === "fulfilled") {
       const pool = luRes.value?.data?.pool || [];
-      luTotal = Number(luRes.value?.data?.total ?? pool.length);
+      const totLu = Number(luRes.value?.data?.total ?? pool.length);
+      if (Number.isFinite(totLu)) lu = totLu;
       const map = new Map();
       for (const item of pool) {
         const lb = Number(item.lbc || 1);
         if (lb >= 2) map.set(lb, (map.get(lb) || 0) + 1);
       }
-      ladderMap = Array.from(map.entries()).sort((a, b) => b[0] - a[0]);
+      const arr = Array.from(map.entries()).sort((a, b) => b[0] - a[0]);
+      if (arr.length) ladder = arr;
     }
 
-    const ldTotal = ldRes.status === "fulfilled"
-      ? Number(ldRes.value?.data?.total ?? (ldRes.value?.data?.pool || []).length)
-      : (liveCache?.ld ?? null);
+    let ld = liveCache?.ld ?? null;
+    if (ldRes.status === "fulfilled") {
+      const poolDn = ldRes.value?.data?.pool || [];
+      const totLd = Number(ldRes.value?.data?.total ?? poolDn.length);
+      if (Number.isFinite(totLd)) ld = totLd;
+    }
 
     liveCache = {
       ...(liveCache || {}),
-      up: up > 0 ? up : (liveCache?.up ?? null),
-      down: down > 0 ? down : (liveCache?.down ?? null),
-      flat: flat > 0 ? flat : (liveCache?.flat ?? null),
-      lu: luTotal,
-      ld: Number.isFinite(ldTotal) ? ldTotal : null,
-      ladder: ladderMap && ladderMap.length ? ladderMap : (liveCache?.ladder ?? null)
+      up, down, flat, lu, ld, ladder
     };
     window.APP_STATE.live = liveCache;
   }
@@ -123,7 +168,7 @@
     if (!indices) return;
     for (const [sym, item] of Object.entries(indices)) {
       const el = document.getElementById("q_" + sym);
-      if (!el || !item.price) continue;
+      if (!el || !item || !item.price) continue;
       const sign = item.chg >= 0 ? "+" : "";
       el.className = `idx-metric ${item.chg >= 0 ? "pos" : "neg"}`;
       el.textContent = `${item.price.toFixed(2)} ${sign}${item.chg.toFixed(2)}%`;
@@ -132,6 +177,7 @@
 
   function renderDist(distArr) {
     const grid = document.getElementById("distGrid");
+    if (!grid) return;
     if (!Array.isArray(distArr) || distArr.length !== 7) {
       grid.innerHTML = DIST_LABELS.map((lbl) => `
         <div class="dist-col">
@@ -159,6 +205,7 @@
 
   function renderLadder(ladderArr) {
     const box = document.getElementById("ladderList");
+    if (!box) return;
     if (!Array.isArray(ladderArr) || !ladderArr.length) {
       box.innerHTML = `<div class="stat-mini-sub">--</div>`;
       return;
@@ -255,18 +302,14 @@
   });
 
   async function tickFast() {
-    try {
-      await fetchIndices();
-      renderIndices();
-      if (!selectedDate) renderDualPanels();
-    } catch (_) {}
+    await fetchIndices();
+    renderIndices();
+    if (!selectedDate) renderDualPanels();
   }
 
   async function tickSlow() {
-    try {
-      await fetchMarketBreadthAndLimit();
-      if (!selectedDate) renderDualPanels();
-    } catch (_) {}
+    await fetchMarketBreadthAndLimit();
+    if (!selectedDate) renderDualPanels();
   }
 
   renderDualPanels();
