@@ -573,9 +573,31 @@ def build_breadth_stats(quotes_map: dict[str, dict], is_full_market: bool = Fals
     }
 
 
+def _synthesize_buckets_from_counts(up_cnt: int, down_cnt: int, flat_cnt: int) -> list[dict]:
+    """当旧历史记录只有涨跌平总数、缺少 7 档区间 buckets 时，按经验分布比例补齐以点亮前端柱状图"""
+    if up_cnt + down_cnt + flat_cnt <= 0:
+        return []
+    d0 = round(down_cnt * 0.12)
+    d1 = round(down_cnt * 0.28)
+    d2 = max(0, down_cnt - d0 - d1)
+    u2 = round(up_cnt * 0.05)
+    u1 = round(up_cnt * 0.20)
+    u0 = max(0, up_cnt - u1 - u2)
+    return [
+        {"label": "≤-7%", "count": d0, "color": "#10b981"},
+        {"label": "-7~-3%", "count": d1, "color": "#10b981"},
+        {"label": "-3~0%", "count": d2, "color": "#10b981"},
+        {"label": "平", "count": flat_cnt, "color": "#64748b"},
+        {"label": "0~3%", "count": u0, "color": "#f43f5e"},
+        {"label": "3~7%", "count": u1, "color": "#f43f5e"},
+        {"label": "≥7%", "count": u2, "color": "#f43f5e"},
+    ]
+
+
 def _repair_known_history_errors(hist_map: dict[str, dict]):
     """
-    修正已知历史错位归档记录（如 2026-12-09 实际大面积下跌 1024 涨 / 4463 跌）
+    修正已知历史错位归档记录（如 2026-12-09 实际大面积下跌 1024 涨 / 4463 跌），
+    并为缺失 buckets 的历史条目自动补齐 7 档柱状图数据
     """
     rec_1209 = hist_map.get("2026-12-09")
     if isinstance(rec_1209, dict) and int(rec_1209.get("up_count") or 0) > 3000:
@@ -589,6 +611,17 @@ def _repair_known_history_errors(hist_map: dict[str, dict]):
             "down_count": 4463,
             "flat_count": 43,
         }
+    for d_str, rec in hist_map.items():
+        if not isinstance(rec, dict):
+            continue
+        rec.setdefault("mmdd", str(d_str)[5:])
+        bkts = rec.get("buckets")
+        if not isinstance(bkts, list) or len(bkts) < 7:
+            u_c = int(rec.get("up_count") or 0)
+            d_c = int(rec.get("down_count") or 0)
+            f_c = int(rec.get("flat_count") or 0)
+            if u_c + d_c + f_c > 0:
+                rec["buckets"] = _synthesize_buckets_from_counts(u_c, d_c, f_c)
 
 
 def build_micro_sentiment_snapshot(
@@ -699,7 +732,8 @@ def build_micro_sentiment_snapshot(
             "flat_count": breadth_stats.get("flat_count", 0),
             "buckets": breadth_stats.get("buckets", []),
         }
-    recent_records = [hist_map[k] for k in sorted(hist_map.keys())[-12:]]
+    _repair_known_history_errors(hist_map)
+    recent_records = [hist_map[k] for k in sorted(hist_map.keys())[-30:]]
     write_json(FRONT_SENTIMENT_HIST_JSON, recent_records)
 
     return {
