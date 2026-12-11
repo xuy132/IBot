@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-10 21:51:50",
+  "updated_at": "2026-12-11 12:54:18",
   "strategies": {
     "顺势承接": {
-      "trades": 75,
-      "wins": 67,
-      "cum_ret_pct": 37.24,
+      "trades": 81,
+      "wins": 71,
+      "cum_ret_pct": 37.56,
       "series": [
         {
           "date": "2026-11-12",
@@ -90,13 +90,18 @@
           "date": "2026-12-10",
           "ret_pct": 0.0,
           "cum_ret_pct": 37.24
+        },
+        {
+          "date": "2026-12-11",
+          "ret_pct": 0.32,
+          "cum_ret_pct": 37.56
         }
       ]
     },
     "均衡多因子": {
-      "trades": 28,
-      "wins": 11,
-      "cum_ret_pct": 3.65,
+      "trades": 34,
+      "wins": 15,
+      "cum_ret_pct": 3.97,
       "series": [
         {
           "date": "2026-11-12",
@@ -182,13 +187,18 @@
           "date": "2026-12-10",
           "ret_pct": 0.0,
           "cum_ret_pct": 3.65
+        },
+        {
+          "date": "2026-12-11",
+          "ret_pct": 0.32,
+          "cum_ret_pct": 3.97
         }
       ]
     },
     "资金热度": {
-      "trades": 60,
-      "wins": 52,
-      "cum_ret_pct": 39.37,
+      "trades": 65,
+      "wins": 55,
+      "cum_ret_pct": 39.31,
       "series": [
         {
           "date": "2026-11-12",
@@ -274,6 +284,11 @@
           "date": "2026-12-10",
           "ret_pct": 0.0,
           "cum_ret_pct": 39.37
+        },
+        {
+          "date": "2026-12-11",
+          "ret_pct": -0.06,
+          "cum_ret_pct": 39.31
         }
       ]
     },
@@ -370,9 +385,9 @@
       ]
     },
     "缩量回踩": {
-      "trades": 74,
-      "wins": 47,
-      "cum_ret_pct": 23.31,
+      "trades": 76,
+      "wins": 49,
+      "cum_ret_pct": 25.13,
       "series": [
         {
           "date": "2026-11-12",
@@ -458,13 +473,18 @@
           "date": "2026-12-10",
           "ret_pct": 0.0,
           "cum_ret_pct": 23.31
+        },
+        {
+          "date": "2026-12-11",
+          "ret_pct": 1.82,
+          "cum_ret_pct": 25.13
         }
       ]
     },
     "稳健价值": {
-      "trades": 57,
-      "wins": 30,
-      "cum_ret_pct": 8.15,
+      "trades": 63,
+      "wins": 34,
+      "cum_ret_pct": 8.47,
       "series": [
         {
           "date": "2026-11-12",
@@ -550,13 +570,18 @@
           "date": "2026-12-10",
           "ret_pct": 0.0,
           "cum_ret_pct": 8.15
+        },
+        {
+          "date": "2026-12-11",
+          "ret_pct": 0.32,
+          "cum_ret_pct": 8.47
         }
       ]
     },
     "AI协同精选": {
-      "trades": 0,
-      "wins": 0,
-      "cum_ret_pct": 0.0,
+      "trades": 6,
+      "wins": 4,
+      "cum_ret_pct": 0.32,
       "series": [
         {
           "date": "2026-11-12",
@@ -637,6 +662,11 @@
         {
           "date": "2026-12-09",
           "cum_ret_pct": 0.0
+        },
+        {
+          "date": "2026-12-11",
+          "ret_pct": 0.32,
+          "cum_ret_pct": 0.32
         }
       ]
     }

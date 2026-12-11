@@ -1,93 +1,93 @@
 {
   "date": "2026-12-11",
-  "snapshot_at": "2026-12-11 06:54:19",
+  "snapshot_at": "2026-12-11 12:54:18",
   "model": "6+1多策略协同量化 (AI接口暂不可用，已平滑降级为纯6策略量化输出)",
   "market_regime": {
-    "label": "🟢 多头主升模式 · 全市场上涨 83.7%",
-    "mode": "offensive",
-    "target_count": 6,
-    "max_position": "2.5%",
-    "above_ma20": true,
-    "summary": "市场赚钱效应活跃，顺势承接与放量突破策略占优，按规则跟踪止盈。",
-    "note": "市场赚钱效应活跃，顺势承接与放量突破策略占优，按规则跟踪止盈。",
+    "label": "🔴 冰点防守模式 · 全市场上涨 26.6%",
+    "mode": "defensive",
+    "target_count": 3,
+    "max_position": "1.0%",
+    "above_ma20": false,
+    "summary": "大盘趋势或涨跌生态偏弱，控制单票仓位与追高冲动，严守止损纪律。",
+    "note": "大盘趋势或涨跌生态偏弱，控制单票仓位与追高冲动，严守止损纪律。",
     "sentiment": {
-      "up_count": 4670,
-      "down_count": 786,
-      "flat_count": 126,
-      "limit_up": 62,
-      "limit_down": 6,
-      "median_chg": 1.28
+      "up_count": 1484,
+      "down_count": 3898,
+      "flat_count": 200,
+      "limit_up": 40,
+      "limit_down": 12,
+      "median_chg": -1.05
     },
-    "snapshot_at": "2026-12-11 06:54:19"
+    "snapshot_at": "2026-12-11 12:54:18"
   },
   "indices": {
     "sh000001": {
       "code": "000001",
       "name": "上证指数",
-      "price": 12.09,
-      "chg_pct": 0.08,
-      "amount_yi": 13.58
+      "price": 12.07,
+      "chg_pct": -0.17,
+      "amount_yi": 9.84
     },
     "sz399001": {
       "code": "399001",
       "name": "深证成指",
-      "price": 10795.1,
-      "chg_pct": 1.2,
-      "amount_yi": 8634.95
+      "price": 10589.14,
+      "chg_pct": -1.91,
+      "amount_yi": 5102.72
     },
     "sh000852": {
       "code": "000852",
       "name": "中证1000",
-      "price": 4.68,
-      "chg_pct": 0.86,
-      "amount_yi": 0.25
+      "price": 4.65,
+      "chg_pct": -0.64,
+      "amount_yi": 0.24
     }
   },
   "breadth": {
-    "sampled_at": "2026-12-11 06:55:56",
+    "sampled_at": "2026-12-11 12:56:24",
     "source": "全市场A股(5582只)",
     "total": 5582,
-    "up_count": 4670,
-    "down_count": 786,
-    "flat_count": 126,
-    "up_ratio_pct": 83.7,
-    "limit_up": 62,
-    "limit_down": 6,
-    "median_chg": 1.28,
+    "up_count": 1484,
+    "down_count": 3898,
+    "flat_count": 200,
+    "up_ratio_pct": 26.6,
+    "limit_up": 40,
+    "limit_down": 12,
+    "median_chg": -1.05,
     "buckets": [
       {
         "label": "≤-7%",
-        "count": 14,
+        "count": 105,
         "color": "#10b981"
       },
       {
         "label": "-7~-3%",
-        "count": 46,
+        "count": 972,
         "color": "#10b981"
       },
       {
         "label": "-3~0%",
-        "count": 726,
+        "count": 2821,
         "color": "#10b981"
       },
       {
         "label": "平",
-        "count": 126,
+        "count": 200,
         "color": "#64748b"
       },
       {
         "label": "0~3%",
-        "count": 3853,
+        "count": 1298,
         "color": "#f43f5e"
       },
       {
         "label": "3~7%",
-        "count": 696,
+        "count": 131,
         "color": "#f43f5e"
       },
       {
         "label": "≥7%",
-        "count": 121,
+        "count": 55,
         "color": "#f43f5e"
       }
     ]
@@ -95,24 +95,24 @@
   "micro_sentiment": {
     "date": "2026-12-11",
     "regime_tag": "分歧",
-    "non_st_lu": 61,
-    "non_st_ld": 1,
-    "one_word_up": 1,
-    "one_word_dn": 0,
-    "seal_rate_pct": 66.3,
-    "total_amount_yi": 16776,
-    "zb_count": 31,
+    "non_st_lu": 39,
+    "non_st_ld": 7,
+    "one_word_up": 3,
+    "one_word_dn": 1,
+    "seal_rate_pct": 67.2,
+    "total_amount_yi": 9816,
+    "zb_count": 19,
     "max_board": 2,
     "zr_sample": 61,
-    "zr_avg_pct": 10.67,
-    "zr_red_rate": 100.0,
-    "zr_open_avg_pct": 2.03,
-    "promoted_cnt": 61,
-    "promote_rate": 100.0,
+    "zr_avg_pct": 1.33,
+    "zr_red_rate": 62.3,
+    "zr_open_avg_pct": 1.46,
+    "promoted_cnt": 11,
+    "promote_rate": 18.0,
     "ladder": [
       {
         "board": 2,
-        "count": 61
+        "count": 11
       }
     ],
     "recent_days": [
@@ -210,45 +210,45 @@
         "date": "2026-12-11",
         "mmdd": "12-11",
         "tag": "分歧",
-        "lu": 61,
-        "ld": 1,
-        "up_count": 4670,
-        "down_count": 786,
-        "flat_count": 126,
+        "lu": 39,
+        "ld": 7,
+        "up_count": 1484,
+        "down_count": 3898,
+        "flat_count": 200,
         "buckets": [
           {
             "label": "≤-7%",
-            "count": 14,
+            "count": 105,
             "color": "#10b981"
           },
           {
             "label": "-7~-3%",
-            "count": 46,
+            "count": 972,
             "color": "#10b981"
           },
           {
             "label": "-3~0%",
-            "count": 726,
+            "count": 2821,
             "color": "#10b981"
           },
           {
             "label": "平",
-            "count": 126,
+            "count": 200,
             "color": "#64748b"
           },
           {
             "label": "0~3%",
-            "count": 3853,
+            "count": 1298,
             "color": "#f43f5e"
           },
           {
             "label": "3~7%",
-            "count": 696,
+            "count": 131,
             "color": "#f43f5e"
           },
           {
             "label": "≥7%",
-            "count": 121,
+            "count": 55,
             "color": "#f43f5e"
           }
         ]
@@ -256,12 +256,12 @@
     ]
   },
   "weights": {
-    "chg_zone": 1.0,
-    "amount": 1.0,
-    "valuation": 1.0,
-    "ma_trend": 1.0,
-    "overnight_gap": 1.0,
-    "intraday_hold": 1.0,
+    "chg_zone": 1.01,
+    "amount": 1.01,
+    "valuation": 1.01,
+    "ma_trend": 1.01,
+    "overnight_gap": 1.01,
+    "intraday_hold": 1.01,
     "vol_price": 1.0
   },
   "all_candidates_summary": {

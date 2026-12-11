@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-10 21:51:50",
+  "updated_at": "2026-12-11 12:54:18",
   "positions": [
     {
       "code": "600036",
@@ -1584,9 +1584,9 @@
       "name": "中国神华",
       "entry_date": "2026-11-18",
       "entry_price": 50.57,
-      "last_price": 49.7,
+      "last_price": 50.51,
       "stop_price": 49.06,
-      "cum_ret_pct": -1.72,
+      "cum_ret_pct": -0.12,
       "trading_days": 10,
       "status": "expired",
       "exit_reason": "满10日到期结清",
@@ -1596,7 +1596,10 @@
         "缩量回踩",
         "顺势承接"
       ],
-      "ai_tag": false
+      "ai_tag": false,
+      "close_price": 50.51,
+      "change_pct": -0.12,
+      "action": "持有"
     },
     {
       "code": "000651",
@@ -1925,9 +1928,9 @@
       "name": "格力电器",
       "entry_date": "2026-11-12",
       "entry_price": 38.52,
-      "last_price": 40.7,
+      "last_price": 39.72,
       "stop_price": 38.04,
-      "cum_ret_pct": 5.66,
+      "cum_ret_pct": 3.12,
       "trading_days": 10,
       "status": "expired",
       "exit_reason": "满10日到期结清",
@@ -1937,7 +1940,10 @@
         "缩量回踩",
         "顺势承接"
       ],
-      "ai_tag": false
+      "ai_tag": false,
+      "close_price": 39.72,
+      "change_pct": 3.12,
+      "action": "持有"
     },
     {
       "code": "600930",
@@ -1993,6 +1999,90 @@
         "资金热度"
       ],
       "ai_tag": false
+    },
+    {
+      "code": "601398",
+      "name": "工商银行",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": true,
+      "entry_date": "2026-12-11",
+      "date": "2026-12-11",
+      "entry_price": 8.92,
+      "close_price": 9.01,
+      "last_price": 9.01,
+      "stop_price": 8.59,
+      "change_pct": 1.01,
+      "cum_ret_pct": 1.01,
+      "action": "持有"
+    },
+    {
+      "code": "000858",
+      "name": "五 粮 液",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": true,
+      "entry_date": "2026-12-11",
+      "date": "2026-12-11",
+      "entry_price": 79.24,
+      "close_price": 77.33,
+      "last_price": 77.33,
+      "stop_price": 75.43,
+      "change_pct": -2.41,
+      "cum_ret_pct": -2.41,
+      "action": "持有"
+    },
+    {
+      "code": "601288",
+      "name": "农业银行",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": true,
+      "entry_date": "2026-12-11",
+      "date": "2026-12-11",
+      "entry_price": 7.46,
+      "close_price": 7.53,
+      "last_price": 7.53,
+      "stop_price": 7.2,
+      "change_pct": 0.94,
+      "cum_ret_pct": 0.94,
+      "action": "持有"
+    },
+    {
+      "code": "601988",
+      "name": "中国银行",
+      "strategy": "顺势承接",
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "稳健价值"
+      ],
+      "ai_tag": true,
+      "entry_date": "2026-12-11",
+      "date": "2026-12-11",
+      "entry_price": 7.16,
+      "close_price": 7.07,
+      "last_price": 7.07,
+      "stop_price": 6.91,
+      "change_pct": -1.26,
+      "cum_ret_pct": -1.26,
+      "action": "持有"
     }
   ]
 }

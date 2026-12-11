@@ -1,9 +1,9 @@
 {
-  "chg_zone": 1.0,
-  "amount": 1.0,
-  "valuation": 1.0,
-  "ma_trend": 1.0,
-  "overnight_gap": 1.0,
-  "intraday_hold": 1.0,
+  "chg_zone": 1.01,
+  "amount": 1.01,
+  "valuation": 1.01,
+  "ma_trend": 1.01,
+  "overnight_gap": 1.01,
+  "intraday_hold": 1.01,
   "vol_price": 1.0
 }
