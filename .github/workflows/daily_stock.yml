@@ -34,6 +34,15 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
+
+      - name: 恢复行情缓存
+        uses: actions/cache@v4
+        with:
+          path: stock/hist_cache
+          key: stock-hist-cache-${{ runner.os }}-${{ hashFiles('stock_daily.py') }}
+          restore-keys: |
+            stock-hist-cache-${{ runner.os }}-
 
       - name: 安装依赖
         run: |
@@ -67,6 +76,24 @@ jobs:
         run: |
           echo "当前执行模式 RUN_MODE=$RUN_MODE"
           python stock_daily.py
+
+      - name: 校验关键快照产物
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+
+          p = pathlib.Path("stock/today.json")
+          if not p.is_file():
+              print("::warning::未找到 stock/today.json")
+              raise SystemExit(0)
+
+          data = json.loads(p.read_text(encoding="utf-8"))
+          date_val = str(data.get("date") or "").strip()
+          recs = data.get("recommendations") or data.get("pool") or []
+          print(f"快照校验: date={date_val or '-'}, 推荐池数量={len(recs)}")
+          if not date_val:
+              print("::warning::快照缺少 date 字段")
+          PY
 
       - name: 提交更新后的盘前预测与复盘进化数据
         run: |
