@@ -19,7 +19,44 @@
     "flat_count": 662,
     "date": "2026-11-02",
     "mmdd": "11-02",
-    "tag": "主升"
+    "tag": "主升",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 98,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 229,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 490,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 662,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 3511,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 936,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 234,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 48,
@@ -41,7 +78,44 @@
     "flat_count": 0,
     "date": "2026-11-03",
     "mmdd": "11-03",
-    "tag": "分歧"
+    "tag": "分歧",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 397,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 926,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1985,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1581,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 422,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 105,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 118,
@@ -63,7 +137,44 @@
     "flat_count": 0,
     "date": "2026-11-04",
     "mmdd": "11-04",
-    "tag": "主升"
+    "tag": "主升",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 93,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 218,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 468,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 3501,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 933,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 233,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 84,
@@ -85,7 +196,44 @@
     "flat_count": 662,
     "date": "2026-11-05",
     "mmdd": "11-05",
-    "tag": "主升"
+    "tag": "主升",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 75,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 175,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 374,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 662,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 3652,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 974,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 243,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 32,
@@ -107,7 +255,44 @@
     "flat_count": 0,
     "date": "2026-11-06",
     "mmdd": "11-06",
-    "tag": "冰点"
+    "tag": "冰点",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 569,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 1327,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 2844,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 568,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 152,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 38,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 17,
@@ -118,7 +303,44 @@
     "up_ratio_pct": 37.5,
     "date": "2026-11-09",
     "mmdd": "11-09",
-    "tag": "分歧"
+    "tag": "分歧",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 397,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 927,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1988,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1491,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 398,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 99,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 5,
@@ -129,7 +351,44 @@
     "up_ratio_pct": 0.0,
     "date": "2026-11-10",
     "mmdd": "11-10",
-    "tag": "冰点"
+    "tag": "冰点",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 557,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 1299,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 2782,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 662,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 0,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 0,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 0,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 6,
@@ -140,7 +399,44 @@
     "up_ratio_pct": 12.5,
     "date": "2026-11-11",
     "mmdd": "11-11",
-    "tag": "冰点"
+    "tag": "冰点",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 557,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 1299,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 2782,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 497,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 132,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 33,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 28,
@@ -151,7 +447,44 @@
     "up_ratio_pct": 62.5,
     "date": "2026-11-12",
     "mmdd": "11-12",
-    "tag": "分歧"
+    "tag": "分歧",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 239,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 557,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1192,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 2484,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 662,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 166,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 39,
@@ -162,7 +495,44 @@
     "up_ratio_pct": 87.5,
     "date": "2026-11-13",
     "mmdd": "11-13",
-    "tag": "启动"
+    "tag": "启动",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 79,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 185,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 398,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 3478,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 928,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 232,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 39,
@@ -173,7 +543,44 @@
     "up_ratio_pct": 87.5,
     "date": "2026-11-16",
     "mmdd": "11-16",
-    "tag": "启动"
+    "tag": "启动",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 79,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 185,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 398,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 3478,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 928,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 232,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 22,
@@ -184,7 +591,44 @@
     "up_ratio_pct": 50.0,
     "date": "2026-11-17",
     "mmdd": "11-17",
-    "tag": "分歧"
+    "tag": "分歧",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 159,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 371,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 795,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 1325,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1988,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 530,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 132,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 17,
@@ -195,7 +639,44 @@
     "up_ratio_pct": 37.5,
     "date": "2026-11-18",
     "mmdd": "11-18",
-    "tag": "分歧"
+    "tag": "分歧",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 397,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 927,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1988,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1491,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 398,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 99,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 39,
@@ -206,7 +687,44 @@
     "up_ratio_pct": 87.5,
     "date": "2026-11-19",
     "mmdd": "11-19",
-    "tag": "启动"
+    "tag": "启动",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 79,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 185,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 398,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 3478,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 928,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 232,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 45,
@@ -217,7 +735,44 @@
     "up_ratio_pct": 100.0,
     "date": "2026-11-20",
     "mmdd": "11-20",
-    "tag": "启动"
+    "tag": "启动",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 0,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 0,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 0,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 3975,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 1060,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 265,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 6,
@@ -228,7 +783,44 @@
     "up_ratio_pct": 12.5,
     "date": "2026-11-23",
     "mmdd": "11-23",
-    "tag": "冰点"
+    "tag": "冰点",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 557,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 1299,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 2782,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 497,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 132,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 33,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 22,
@@ -239,7 +831,44 @@
     "up_ratio_pct": 50.0,
     "date": "2026-11-24",
     "mmdd": "11-24",
-    "tag": "分歧"
+    "tag": "分歧",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 318,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 742,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1590,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1988,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 530,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 132,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 22,
@@ -250,7 +879,44 @@
     "up_ratio_pct": 50.0,
     "date": "2026-11-25",
     "mmdd": "11-25",
-    "tag": "分歧"
+    "tag": "分歧",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 239,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 557,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1192,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 662,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1988,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 530,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 132,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 17,
@@ -261,7 +927,44 @@
     "up_ratio_pct": 37.5,
     "date": "2026-11-26",
     "mmdd": "11-26",
-    "tag": "分歧"
+    "tag": "分歧",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 397,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 927,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1988,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1491,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 398,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 99,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 22,
@@ -272,7 +975,44 @@
     "up_ratio_pct": 50.0,
     "date": "2026-11-27",
     "mmdd": "11-27",
-    "tag": "分歧"
+    "tag": "分歧",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 318,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 742,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1590,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1988,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 530,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 132,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "lu": 17,
@@ -283,7 +1023,44 @@
     "up_ratio_pct": 37.5,
     "date": "2026-11-30",
     "mmdd": "11-30",
-    "tag": "分歧"
+    "tag": "分歧",
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 397,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 927,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1988,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 0,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1491,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 398,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 99,
+        "color": "#f43f5e"
+      }
+    ]
   },
   {
     "date": "2026-12-01",
@@ -761,7 +1538,7 @@
     "date": "2026-12-11",
     "mmdd": "12-11",
     "tag": "分歧",
-    "lu": 57,
+    "lu": 58,
     "ld": 6,
     "up_count": 2923,
     "down_count": 2479,
@@ -802,18 +1579,6 @@
         "count": 92,
         "color": "#f43f5e"
       }
-    ],
-    "up_ratio_pct": 37.5,
-    "seal_rate_pct": 79.2,
-    "broken_limit_count": 15,
-    "max_limit_up_boards": 5,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null
+    ]
   }
 ]
