@@ -1,0 +1,31 @@
+name: 测试单日情绪抓取（默认 2026-12-09）
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_date:
+        description: '测试日期（YYYY-MM-DD，默认 2026-12-09）'
+        required: true
+        default: '2026-12-09'
+        type: string
+
+jobs:
+  test-day:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Python 环境
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装依赖
+        run: pip install requests
+
+      - name: 运行单日抓取测试脚本
+        env:
+          TZ: Asia/Shanghai
+          TARGET_DATE: ${{ github.event.inputs.target_date }}
+        run: python scripts/test_day_1209.py
