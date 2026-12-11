@@ -1,93 +1,93 @@
 {
   "date": "2026-12-11",
-  "snapshot_at": "2026-12-11 12:54:18",
+  "snapshot_at": "2026-12-11 15:19:12",
   "model": "6+1多策略协同量化 (AI接口暂不可用，已平滑降级为纯6策略量化输出)",
   "market_regime": {
-    "label": "🔴 冰点防守模式 · 全市场上涨 26.6%",
-    "mode": "defensive",
-    "target_count": 3,
-    "max_position": "1.0%",
-    "above_ma20": false,
-    "summary": "大盘趋势或涨跌生态偏弱，控制单票仓位与追高冲动，严守止损纪律。",
-    "note": "大盘趋势或涨跌生态偏弱，控制单票仓位与追高冲动，严守止损纪律。",
+    "label": "🟡 常态均衡模式 · 全市场上涨 52.4%",
+    "mode": "neutral",
+    "target_count": 5,
+    "max_position": "1.5%",
+    "above_ma20": true,
+    "summary": "市场结构性轮动，聚焦多策略共振与尾盘承接稳健标的，跌破失效价果断止损。",
+    "note": "市场结构性轮动，聚焦多策略共振与尾盘承接稳健标的，跌破失效价果断止损。",
     "sentiment": {
-      "up_count": 1484,
-      "down_count": 3898,
-      "flat_count": 200,
-      "limit_up": 40,
+      "up_count": 2923,
+      "down_count": 2479,
+      "flat_count": 176,
+      "limit_up": 62,
       "limit_down": 12,
-      "median_chg": -1.05
+      "median_chg": 0.17
     },
-    "snapshot_at": "2026-12-11 12:54:18"
+    "snapshot_at": "2026-12-11 15:19:12"
   },
   "indices": {
     "sh000001": {
       "code": "000001",
       "name": "上证指数",
-      "price": 12.07,
-      "chg_pct": -0.17,
-      "amount_yi": 9.84
+      "price": 3629.1,
+      "chg_pct": -0.65,
+      "amount_yi": 8518.78
     },
     "sz399001": {
       "code": "399001",
       "name": "深证成指",
-      "price": 10589.14,
-      "chg_pct": -1.91,
-      "amount_yi": 5102.72
+      "price": 10684.36,
+      "chg_pct": -1.03,
+      "amount_yi": 8623.35
     },
     "sh000852": {
       "code": "000852",
       "name": "中证1000",
-      "price": 4.65,
-      "chg_pct": -0.64,
-      "amount_yi": 0.24
+      "price": 6135.91,
+      "chg_pct": -0.84,
+      "amount_yi": 3144.57
     }
   },
   "breadth": {
-    "sampled_at": "2026-12-11 12:56:24",
-    "source": "全市场A股(5582只)",
-    "total": 5582,
-    "up_count": 1484,
-    "down_count": 3898,
-    "flat_count": 200,
-    "up_ratio_pct": 26.6,
-    "limit_up": 40,
+    "sampled_at": "2026-12-11 15:21:11",
+    "source": "全市场A股(5578只)",
+    "total": 5578,
+    "up_count": 2923,
+    "down_count": 2479,
+    "flat_count": 176,
+    "up_ratio_pct": 52.4,
+    "limit_up": 62,
     "limit_down": 12,
-    "median_chg": -1.05,
+    "median_chg": 0.17,
     "buckets": [
       {
         "label": "≤-7%",
-        "count": 105,
+        "count": 50,
         "color": "#10b981"
       },
       {
         "label": "-7~-3%",
-        "count": 972,
+        "count": 404,
         "color": "#10b981"
       },
       {
         "label": "-3~0%",
-        "count": 2821,
+        "count": 2025,
         "color": "#10b981"
       },
       {
         "label": "平",
-        "count": 200,
+        "count": 176,
         "color": "#64748b"
       },
       {
         "label": "0~3%",
-        "count": 1298,
+        "count": 2472,
         "color": "#f43f5e"
       },
       {
         "label": "3~7%",
-        "count": 131,
+        "count": 359,
         "color": "#f43f5e"
       },
       {
         "label": "≥7%",
-        "count": 55,
+        "count": 92,
         "color": "#f43f5e"
       }
     ]
@@ -95,24 +95,24 @@
   "micro_sentiment": {
     "date": "2026-12-11",
     "regime_tag": "分歧",
-    "non_st_lu": 39,
-    "non_st_ld": 7,
+    "non_st_lu": 58,
+    "non_st_ld": 6,
     "one_word_up": 3,
     "one_word_dn": 1,
-    "seal_rate_pct": 67.2,
-    "total_amount_yi": 9816,
-    "zb_count": 19,
+    "seal_rate_pct": 73.4,
+    "total_amount_yi": 17229,
+    "zb_count": 21,
     "max_board": 2,
     "zr_sample": 61,
-    "zr_avg_pct": 1.33,
-    "zr_red_rate": 62.3,
+    "zr_avg_pct": 2.14,
+    "zr_red_rate": 60.7,
     "zr_open_avg_pct": 1.46,
-    "promoted_cnt": 11,
-    "promote_rate": 18.0,
+    "promoted_cnt": 15,
+    "promote_rate": 24.6,
     "ladder": [
       {
         "board": 2,
-        "count": 11
+        "count": 15
       }
     ],
     "recent_days": [
@@ -210,45 +210,45 @@
         "date": "2026-12-11",
         "mmdd": "12-11",
         "tag": "分歧",
-        "lu": 39,
-        "ld": 7,
-        "up_count": 1484,
-        "down_count": 3898,
-        "flat_count": 200,
+        "lu": 58,
+        "ld": 6,
+        "up_count": 2923,
+        "down_count": 2479,
+        "flat_count": 176,
         "buckets": [
           {
             "label": "≤-7%",
-            "count": 105,
+            "count": 50,
             "color": "#10b981"
           },
           {
             "label": "-7~-3%",
-            "count": 972,
+            "count": 404,
             "color": "#10b981"
           },
           {
             "label": "-3~0%",
-            "count": 2821,
+            "count": 2025,
             "color": "#10b981"
           },
           {
             "label": "平",
-            "count": 200,
+            "count": 176,
             "color": "#64748b"
           },
           {
             "label": "0~3%",
-            "count": 1298,
+            "count": 2472,
             "color": "#f43f5e"
           },
           {
             "label": "3~7%",
-            "count": 131,
+            "count": 359,
             "color": "#f43f5e"
           },
           {
             "label": "≥7%",
-            "count": 55,
+            "count": 92,
             "color": "#f43f5e"
           }
         ]
@@ -502,5 +502,38 @@
       },
       "rank": 6
     }
-  ]
+  ],
+  "report_generated_at": "2026-12-11 12:54:18",
+  "report_session": "盘前",
+  "single_shot_signal": {
+    "date": "2026-12-11",
+    "report_generated_at": "2026-12-11 12:54:18",
+    "is_practice_mode": true,
+    "mode_label": "20天观察演练期",
+    "decision": "ATTACK",
+    "decision_label": "🔥 达标出击 · 集中单做 工商银行(601398)",
+    "score_threshold": 99.0,
+    "available_cash": 100000.0,
+    "target": {
+      "code": "601398",
+      "name": "工商银行",
+      "rank": 1,
+      "q_score": 99.2,
+      "strategies": [
+        "顺势承接",
+        "均衡多因子",
+        "资金热度",
+        "稳健价值"
+      ],
+      "strategy": "顺势承接",
+      "price": 8.92,
+      "stop_price": 8.59,
+      "lots": 109,
+      "shares": 10900,
+      "invest_amount": 97228.0,
+      "remain_cash": 2772.0,
+      "position_pct": 97.2
+    },
+    "reason": "综合得分 99.2 ≥ 门槛 99.0，命中 4 策略共振，集中资金买入 10900 股（109 手，约 ¥97,228.00，占可用资金 97.2%）。"
+  }
 }

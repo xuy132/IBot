@@ -1,54 +1,54 @@
 {
   "date": "2026-12-11",
-  "updated_at": "2026-12-11 12:54:18",
+  "updated_at": "2026-12-11 15:19:12",
   "winrate_pct": 66.7,
-  "pool_avg_pct": 0.32,
-  "evolve_summary": "自适应进化完成：chg_zone↑(1.00→1.01), amount↑(1.00→1.01), valuation↑(1.00→1.01), ma_trend↑(1.00→1.01), overnight_gap↑(1.00→1.01), intraday_hold↑(1.00→1.01)",
+  "pool_avg_pct": 0.01,
+  "evolve_summary": "自适应进化完成：各因子表现均衡，权重维持稳态",
   "breadth": {
-    "sampled_at": "2026-12-11 12:56:24",
-    "source": "全市场A股(5582只)",
-    "total": 5582,
-    "up_count": 1484,
-    "down_count": 3898,
-    "flat_count": 200,
-    "up_ratio_pct": 26.6,
-    "limit_up": 40,
+    "sampled_at": "2026-12-11 15:21:11",
+    "source": "全市场A股(5578只)",
+    "total": 5578,
+    "up_count": 2923,
+    "down_count": 2479,
+    "flat_count": 176,
+    "up_ratio_pct": 52.4,
+    "limit_up": 62,
     "limit_down": 12,
-    "median_chg": -1.05,
+    "median_chg": 0.17,
     "buckets": [
       {
         "label": "≤-7%",
-        "count": 105,
+        "count": 50,
         "color": "#10b981"
       },
       {
         "label": "-7~-3%",
-        "count": 972,
+        "count": 404,
         "color": "#10b981"
       },
       {
         "label": "-3~0%",
-        "count": 2821,
+        "count": 2025,
         "color": "#10b981"
       },
       {
         "label": "平",
-        "count": 200,
+        "count": 176,
         "color": "#64748b"
       },
       {
         "label": "0~3%",
-        "count": 1298,
+        "count": 2472,
         "color": "#f43f5e"
       },
       {
         "label": "3~7%",
-        "count": 131,
+        "count": 359,
         "color": "#f43f5e"
       },
       {
         "label": "≥7%",
-        "count": 55,
+        "count": 92,
         "color": "#f43f5e"
       }
     ]
@@ -56,24 +56,24 @@
   "micro_sentiment": {
     "date": "2026-12-11",
     "regime_tag": "分歧",
-    "non_st_lu": 39,
-    "non_st_ld": 7,
+    "non_st_lu": 58,
+    "non_st_ld": 6,
     "one_word_up": 3,
     "one_word_dn": 1,
-    "seal_rate_pct": 67.2,
-    "total_amount_yi": 9816,
-    "zb_count": 19,
+    "seal_rate_pct": 73.4,
+    "total_amount_yi": 17229,
+    "zb_count": 21,
     "max_board": 2,
     "zr_sample": 61,
-    "zr_avg_pct": 1.33,
-    "zr_red_rate": 62.3,
+    "zr_avg_pct": 2.14,
+    "zr_red_rate": 60.7,
     "zr_open_avg_pct": 1.46,
-    "promoted_cnt": 11,
-    "promote_rate": 18.0,
+    "promoted_cnt": 15,
+    "promote_rate": 24.6,
     "ladder": [
       {
         "board": 2,
-        "count": 11
+        "count": 15
       }
     ],
     "recent_days": [
@@ -171,45 +171,45 @@
         "date": "2026-12-11",
         "mmdd": "12-11",
         "tag": "分歧",
-        "lu": 39,
-        "ld": 7,
-        "up_count": 1484,
-        "down_count": 3898,
-        "flat_count": 200,
+        "lu": 58,
+        "ld": 6,
+        "up_count": 2923,
+        "down_count": 2479,
+        "flat_count": 176,
         "buckets": [
           {
             "label": "≤-7%",
-            "count": 105,
+            "count": 50,
             "color": "#10b981"
           },
           {
             "label": "-7~-3%",
-            "count": 972,
+            "count": 404,
             "color": "#10b981"
           },
           {
             "label": "-3~0%",
-            "count": 2821,
+            "count": 2025,
             "color": "#10b981"
           },
           {
             "label": "平",
-            "count": 200,
+            "count": 176,
             "color": "#64748b"
           },
           {
             "label": "0~3%",
-            "count": 1298,
+            "count": 2472,
             "color": "#f43f5e"
           },
           {
             "label": "3~7%",
-            "count": 131,
+            "count": 359,
             "color": "#f43f5e"
           },
           {
             "label": "≥7%",
-            "count": 55,
+            "count": 92,
             "color": "#f43f5e"
           }
         ]
@@ -231,11 +231,11 @@
       "entry_date": "2026-12-11",
       "date": "2026-12-11",
       "entry_price": 8.92,
-      "close_price": 9.01,
-      "last_price": 9.01,
+      "close_price": 8.93,
+      "last_price": 8.93,
       "stop_price": 8.59,
-      "change_pct": 1.01,
-      "cum_ret_pct": 1.01,
+      "change_pct": 0.11,
+      "cum_ret_pct": 0.11,
       "action": "持有"
     },
     {
@@ -252,11 +252,11 @@
       "entry_date": "2026-12-11",
       "date": "2026-12-11",
       "entry_price": 79.24,
-      "close_price": 77.33,
-      "last_price": 77.33,
+      "close_price": 77.61,
+      "last_price": 77.61,
       "stop_price": 75.43,
-      "change_pct": -2.41,
-      "cum_ret_pct": -2.41,
+      "change_pct": -2.06,
+      "cum_ret_pct": -2.06,
       "action": "持有"
     },
     {
@@ -273,11 +273,11 @@
       "entry_date": "2026-12-11",
       "date": "2026-12-11",
       "entry_price": 7.46,
-      "close_price": 7.53,
-      "last_price": 7.53,
+      "close_price": 7.47,
+      "last_price": 7.47,
       "stop_price": 7.2,
-      "change_pct": 0.94,
-      "cum_ret_pct": 0.94,
+      "change_pct": 0.13,
+      "cum_ret_pct": 0.13,
       "action": "持有"
     },
     {
@@ -294,11 +294,11 @@
       "entry_date": "2026-12-11",
       "date": "2026-12-11",
       "entry_price": 7.16,
-      "close_price": 7.07,
-      "last_price": 7.07,
+      "close_price": 7.04,
+      "last_price": 7.04,
       "stop_price": 6.91,
-      "change_pct": -1.26,
-      "cum_ret_pct": -1.26,
+      "change_pct": -1.68,
+      "cum_ret_pct": -1.68,
       "action": "持有"
     },
     {
@@ -316,11 +316,11 @@
       "entry_date": "2026-12-11",
       "date": "2026-12-11",
       "entry_price": 39.16,
-      "close_price": 39.72,
-      "last_price": 39.72,
+      "close_price": 39.75,
+      "last_price": 39.75,
       "stop_price": 37.79,
-      "change_pct": 1.43,
-      "cum_ret_pct": 1.43,
+      "change_pct": 1.51,
+      "cum_ret_pct": 1.51,
       "action": "持有"
     },
     {
@@ -337,11 +337,11 @@
       "entry_date": "2026-12-11",
       "date": "2026-12-11",
       "entry_price": 49.42,
-      "close_price": 50.51,
-      "last_price": 50.51,
+      "close_price": 50.44,
+      "last_price": 50.44,
       "stop_price": 47.69,
-      "change_pct": 2.21,
-      "cum_ret_pct": 2.21,
+      "change_pct": 2.06,
+      "cum_ret_pct": 2.06,
       "action": "持有"
     }
   ]
