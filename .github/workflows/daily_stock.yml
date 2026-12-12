@@ -62,6 +62,7 @@ jobs:
         run: |
           CN_HOUR=$(TZ=Asia/Shanghai date +%H)
           CN_HM=$(TZ=Asia/Shanghai date +%H:%M)
+          CN_DOW=$(TZ=Asia/Shanghai date +%u)
           INPUT_MODE="${{ github.event.inputs.run_mode || 'auto' }}"
           INPUT_SENT="${{ github.event.inputs.with_sentiment || 'auto' }}"
 
@@ -77,13 +78,15 @@ jobs:
 
           if [ "$INPUT_SENT" = "true" ] || [ "$INPUT_SENT" = "false" ]; then
             RUN_SENT="$INPUT_SENT"
+          elif [ "$CN_DOW" -ge 6 ]; then
+            RUN_SENT="false"
           elif [ "$CN_HOUR" -ge 17 ] || [ "$CN_HOUR" -lt 5 ]; then
             RUN_SENT="true"
           else
             RUN_SENT="false"
           fi
 
-          echo "北京时间=$CN_HM (hour=$CN_HOUR) -> mode=$MODE, run_sent=$RUN_SENT"
+          echo "北京时间=$CN_HM (周$CN_DOW, hour=$CN_HOUR) -> mode=$MODE, run_sent=$RUN_SENT"
           echo "mode=$MODE" >> $GITHUB_OUTPUT
           echo "run_sent=$RUN_SENT" >> $GITHUB_OUTPUT
 
@@ -94,7 +97,9 @@ jobs:
           BACKFILL_DAYS: "30"
         run: |
           echo "开始更新全市场情绪与连板梯队历史..."
-          python scripts/backfill_sentiment_30d.py
+          if ! python scripts/backfill_sentiment_30d.py; then
+            echo "::warning::全市场情绪历史接口限流或异常，已保留现有 sentiment_history.json 并继续执行后续流程"
+          fi
 
       - name: 执行策略选股 / 盘后复盘
         env:
