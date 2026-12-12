@@ -2,10 +2,12 @@
   window.APP_STATE = window.APP_STATE || { viewingDate: null };
 
   let activeStrategy = "ALL";
+  let activePattern = "ALL";
   let poolRows = [];
   let currentSnap = null;
   let currentReview = null;
   let currentPerf = null;
+  let currentRadar = null;
   let perfHorizon = "T+5";
   let perfTopOnly = true;
   let sentimentHistory = [];
@@ -412,14 +414,12 @@
       metaSub.textContent = `近${winDays}交易日滚动 · 已归档 ${snapCnt} 期 (${rangeStr}) · 窗口 ${perfHorizon}`;
     }
 
-    // 确定需要展示在折线图上的策略集合
     const topNames = leaderboard.slice(0, 3).map((x) => x.strategy);
     let visibleNames = perfTopOnly ? [...topNames] : leaderboard.map((x) => x.strategy);
     if (activeStrategy !== "ALL" && !visibleNames.includes(activeStrategy)) {
       visibleNames.push(activeStrategy);
     }
 
-    // 收集所有横轴日期
     const allDatesSet = new Set();
     visibleNames.forEach((sName) => {
       const pts = Array.isArray(seriesMap[sName]) ? seriesMap[sName] : [];
@@ -427,7 +427,6 @@
     });
     const allDates = Array.from(allDatesSet).sort();
 
-    // 渲染多策略收益走势 SVG 折线图
     if (allDates.length === 0) {
       const needMore = perfHorizon === "T+1" ? 2 : perfHorizon === "T+5" ? 6 : 11;
       chartWrap.innerHTML = `
@@ -446,7 +445,6 @@
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
 
-      // 优先使用累计超额收益 cum_excess_pct，若无基准则使用累计平均收益 cum_return_pct
       const useExcess = visibleNames.some((sName) =>
         (seriesMap[sName] || []).some((p) => p.cum_excess_pct !== null && p.cum_excess_pct !== undefined)
       );
@@ -485,7 +483,6 @@
         return padL + (dIdx / (allDates.length - 1)) * plotW;
       };
       const yOf = (val) => padT + ((maxY - val) / (maxY - minY)) * plotH;
-      const zeroY = yOf(0);
 
       const gridSvg = [maxY, 0, minY].map((yv) => {
         const yy = yOf(yv);
@@ -543,7 +540,6 @@
       `;
     }
 
-    // 渲染可点击锁定的策略图例胶囊
     legendEl.innerHTML = visibleNames.map((sName, idx) => {
       const color = getStrategyColor(sName, idx);
       const isAct = activeStrategy === sName;
@@ -555,7 +551,6 @@
       `;
     }).join("");
 
-    // 渲染近60日策略强弱排行条（赢多亏少第一，胜率辅助验证）
     rankListEl.innerHTML = leaderboard.map((row, idx) => {
       const sName = row.strategy;
       const color = getStrategyColor(sName, idx);
@@ -589,6 +584,169 @@
       `;
     }).join("");
   }
+
+  // 生成单只股票的 20 日迷你 K 线 SVG（含均线参考与高低极值）
+  function buildMiniKlineSvg(bars) {
+    if (!Array.isArray(bars) || bars.length < 2) {
+      return `<div class="radar-kline-empty">暂无20日K线序列</div>`;
+    }
+    const W = 230;
+    const H = 68;
+    const padX = 6;
+    const padY = 6;
+    const plotW = W - padX * 2;
+    const plotH = H - padY * 2;
+
+    let minP = Infinity;
+    let maxP = -Infinity;
+    bars.forEach((b) => {
+      minP = Math.min(minP, Number(b.l));
+      maxP = Math.max(maxP, Number(b.h));
+    });
+    if (!Number.isFinite(minP) || !Number.isFinite(maxP) || maxP <= minP) {
+      minP *= 0.98;
+      maxP *= 1.02;
+    }
+    const span = Math.max(1e-4, maxP - minP);
+    const yOf = (p) => padY + ((maxP - p) / span) * plotH;
+    const stepW = plotW / bars.length;
+    const bodyW = Math.max(3, Math.min(7, stepW * 0.62));
+
+    // 计算简易 5 日均线折线
+    const maPoints = [];
+    bars.forEach((b, idx) => {
+      const start = Math.max(0, idx - 4);
+      const slice = bars.slice(start, idx + 1);
+      const avg = slice.reduce((acc, cur) => acc + Number(cur.c), 0) / slice.length;
+      const cx = padX + (idx + 0.5) * stepW;
+      maPoints.push(`${idx === 0 ? "M" : "L"}${cx.toFixed(1)},${yOf(avg).toFixed(1)}`);
+    });
+
+    const candlesSvg = bars.map((b, idx) => {
+      const o = Number(b.o);
+      const c = Number(b.c);
+      const h = Number(b.h);
+      const l = Number(b.l);
+      const isUp = c >= o;
+      const color = isUp ? "#f43f5e" : "#10b981";
+      const cx = padX + (idx + 0.5) * stepW;
+      const yHigh = yOf(h);
+      const yLow = yOf(l);
+      const yTop = yOf(Math.max(o, c));
+      const yBot = yOf(Math.min(o, c));
+      const rectH = Math.max(1.5, yBot - yTop);
+      return `
+        <line x1="${cx.toFixed(1)}" y1="${yHigh.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yLow.toFixed(1)}" stroke="${color}" stroke-width="1" />
+        <rect x="${(cx - bodyW / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${bodyW.toFixed(1)}" height="${rectH.toFixed(1)}" fill="${color}" rx="0.6" />
+      `;
+    }).join("");
+
+    return `
+      <svg viewBox="0 0 ${W} ${H}" class="radar-svg" role="img" aria-label="20日迷你K线">
+        <line x1="${padX}" y1="${(H / 2).toFixed(1)}" x2="${W - padX}" y2="${(H / 2).toFixed(1)}" stroke="rgba(148,163,184,0.1)" stroke-dasharray="2,3" />
+        ${candlesSvg}
+        <path d="${maPoints.join(" ")}" fill="none" stroke="#38bdf8" stroke-width="1.15" opacity="0.85" />
+      </svg>
+    `;
+  }
+
+  // 渲染阶段 2：图像选股模式 · 形态雷达（20日迷你K线 + 上方套牢筹码）
+  function renderPatternRadar() {
+    const metaEl = document.getElementById("radarMetaSub");
+    const tabsEl = document.getElementById("radarPatternTabs");
+    const gridEl = document.getElementById("radarCardsGrid");
+    if (!tabsEl || !gridEl) return;
+
+    if (!currentRadar || !Array.isArray(currentRadar.items)) {
+      if (metaEl) metaEl.textContent = "等待生成 stock/pattern_radar.json（运行一次工作流即可自动扫描）";
+      tabsEl.innerHTML = "";
+      gridEl.innerHTML = `<div class="perf-empty" style="grid-column:1/-1">暂无图像形态雷达快照，执行一次盘后/盘前流水线即可自动识别箱体突破、双底突破、20日线缩量回踩、单阳不破与红三兵。</div>`;
+      return;
+    }
+
+    const items = currentRadar.items;
+    const tabsData = Array.isArray(currentRadar.pattern_tabs) ? currentRadar.pattern_tabs : [];
+    const scanned = currentRadar.scanned_count ?? items.length;
+    const matched = currentRadar.matched_count ?? items.length;
+
+    if (metaEl) {
+      metaEl.textContent = `快照 ${currentRadar.snapshot_date || "--"} · 扫描 ${scanned} 只 · 形态命中 ${matched} 只 · 蓝线为5日均线`;
+    }
+
+    const allTabs = [
+      { key: "ALL", name: "全部形态", count: items.length },
+      ...tabsData,
+      { key: "trend_align", name: "多头排列蓄势", count: items.filter((x) => (x.patterns || []).some((p) => p.key === "trend_align")).length }
+    ];
+
+    tabsEl.innerHTML = allTabs
+      .filter((t) => t.key === "ALL" || t.count > 0 || ["box_breakout", "double_bottom", "ma20_pullback", "single_yang_hold", "three_white_soldiers"].includes(t.key))
+      .map((t) => `
+        <button type="button" class="tab-btn ${activePattern === t.key ? "active" : ""}" onclick="window.__filterGuanlanPattern('${escapeHtml(t.key)}')">
+          ${escapeHtml(t.name)} <span class="mono" style="opacity:0.78">(${t.count})</span>
+        </button>
+      `).join("");
+
+    const filtered = activePattern === "ALL"
+      ? items
+      : items.filter((it) => Array.isArray(it.patterns) && it.patterns.some((p) => p.key === activePattern));
+
+    if (!filtered.length) {
+      gridEl.innerHTML = `<div class="perf-empty" style="grid-column:1/-1">当前过滤条件下暂无命中标的，可切换其他形态标签查看。</div>`;
+      return;
+    }
+
+    gridEl.innerHTML = filtered.slice(0, 8).map((it) => {
+      const code = escapeHtml(it.code);
+      const name = escapeHtml(it.name || it.code);
+      const chg = Number(it.day_chg_pct || 0);
+      const chgCls = chg >= 0 ? "pos" : "neg";
+      const chipPct = Math.max(0, Math.min(100, Number(it.overhead_chip_pct ?? 0)));
+      const chipCls = chipPct <= 20 ? "light" : chipPct <= 45 ? "mid" : "heavy";
+      const chipLabel = chipPct <= 20 ? "上方轻抛压" : chipPct <= 45 ? "上方抛压适中" : "上方套牢偏重";
+      const tagsHtml = (it.patterns || [])
+        .map((p) => `<span class="radar-tag">${escapeHtml(p.name)}</span>`)
+        .join("");
+
+      return `
+        <div class="radar-card" onclick="window.__openGuanlanChart('${code}', '${name}')">
+          <div class="radar-card-head">
+            <div>
+              <span class="stock-link">${name}</span>
+              <span class="stock-code">${code}</span>
+            </div>
+            <div class="mono ${chgCls}" style="font-weight:700;font-size:12px">
+              ${fmtNum(it.close, 2)} (${fmtPct(chg, 2)})
+            </div>
+          </div>
+
+          <div class="radar-tags-row">
+            ${tagsHtml || `<span class="badge">${escapeHtml(it.strategy || "--")}</span>`}
+            ${hasVal(it.q_score) ? `<span class="radar-score mono">${Number(it.q_score).toFixed(1)}分</span>` : ""}
+          </div>
+
+          <div class="radar-kline-box">
+            ${buildMiniKlineSvg(it.mini_kline_20d)}
+          </div>
+
+          <div class="radar-chip-meter">
+            <div class="radar-chip-head">
+              <span>上方套牢筹码：<b>${chipPct.toFixed(1)}%</b></span>
+              <span class="radar-chip-state ${chipCls}">${chipLabel}</span>
+            </div>
+            <div class="radar-chip-track">
+              <div class="radar-chip-fill ${chipCls}" style="width:${chipPct.toFixed(1)}%"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.__filterGuanlanPattern = function (patternKey) {
+    activePattern = activePattern === patternKey && patternKey !== "ALL" ? "ALL" : patternKey;
+    renderPatternRadar();
+  };
 
   function renderSecondLayer(snap, review, items) {
     const dateVal = (review && review.date) || (snap && snap.date) || "--";
@@ -797,6 +955,7 @@
     renderTopPanels(currentSnap, currentReview, Boolean(window.APP_STATE.viewingDate));
     renderRecentPills(currentSnap, currentReview);
     renderSecondLayer(currentSnap, currentReview, poolRows);
+    renderPatternRadar();
     renderPoolTable();
     renderReviewCenter(currentSnap, currentReview);
   }
@@ -832,6 +991,7 @@
     try { currentSnap = await fetchJsonSafe("./stock/today.json"); } catch (_) {}
     try { currentReview = await fetchJsonSafe("./stock/review.json"); } catch (_) {}
     try { currentPerf = await fetchJsonSafe("./stock/strategy_perf.json"); } catch (_) {}
+    try { currentRadar = await fetchJsonSafe("./stock/pattern_radar.json"); } catch (_) {}
     try {
       const hist = await fetchJsonSafe("./stock/sentiment_history.json");
       if (Array.isArray(hist)) sentimentHistory = hist;
