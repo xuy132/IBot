@@ -23,6 +23,7 @@ STOCK_DIR = Path("stock")
 HIST_CACHE_DIR = STOCK_DIR / "hist_cache"
 HISTORY_DIR = STOCK_DIR / "history"
 VERIFICATIONS_DIR = STOCK_DIR / "verifications"
+ZT_POOLS_DIR = STOCK_DIR / "zt_pools"
 
 TODAY_FILE = STOCK_DIR / "today.json"
 REVIEW_FILE = STOCK_DIR / "review.json"
@@ -252,11 +253,77 @@ def fetch_all_market_sina(max_pages: int = 75) -> List[Dict[str, Any]]:
     return rows
 
 
+def fetch_limit_up_pool_with_boards(trade_date: str) -> Tuple[Optional[int], List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """
+    获取指定交易日（YYYY-MM-DD）的非ST涨停池与连板数（lbc）：
+    返回 (max_board, ladder_desc, pool_rows)。抓取失败或无数据时返回 (None, [], [])。
+    """
+    ymd = trade_date.replace("-", "")
+    url = "https://push2ex.eastmoney.com/getTopicZTPool"
+    params = {
+        "ut": "7eea3edcaed734bea9cbfc24409ed989",
+        "dpt": "wz.ztzt",
+        "Pageindex": 0,
+        "pagesize": 300,
+        "sort": "lbc:desc",
+        "date": ymd,
+        "_": int(time.time() * 1000),
+    }
+    try:
+        resp = requests.get(
+            url,
+            params=params,
+            headers={
+                "User-Agent": HEADERS["User-Agent"],
+                "Referer": "https://quote.eastmoney.com/",
+            },
+            timeout=12,
+        )
+        payload = resp.json()
+        pool = payload.get("data", {}).get("pool") if isinstance(payload, dict) else None
+        if not isinstance(pool, list) or not pool:
+            return None, [], []
+
+        streaks: List[int] = []
+        counts: Dict[int, int] = {}
+        clean_rows: List[Dict[str, Any]] = []
+
+        for item in pool:
+            if not isinstance(item, dict):
+                continue
+            code = str(item.get("c") or "").strip()
+            name = str(item.get("n") or "").strip()
+            if not code or "ST" in name.upper():
+                continue
+            b = int(to_float(item.get("lbc"), 1.0) or 1)
+            if b < 1:
+                b = 1
+            streaks.append(b)
+            if b >= 2:
+                counts[b] = counts.get(b, 0) + 1
+            clean_rows.append({"code": code, "name": name, "streak": b})
+
+        if not streaks:
+            return None, [], []
+
+        max_board = max(streaks)
+        ladder = [
+            {"boards": k, "label": f"{k}板", "count": counts[k]}
+            for k in sorted(counts.keys(), reverse=True)
+        ]
+        return max_board, ladder, clean_rows
+    except Exception as exc:
+        print(f"[warn] 连板池抓取失败 ({trade_date}): {exc}")
+        return None, [], []
+
+
 def compute_breadth_and_micro(
     market_rows: List[Dict[str, Any]],
     trade_date: str,
     sampled_at: str,
-    prev_zt_codes: List[str],
+    prev_zt_entries: List[Any],
+    max_board: Optional[int],
+    ladder: List[Dict[str, Any]],
 ) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
     """仅当全市场有效样本 >= MIN_VALID_MARKET_SAMPLES 时计算真实宽度与微观盘面。"""
     total = len(market_rows)
@@ -332,7 +399,7 @@ def compute_breadth_and_micro(
     seal_rate = round(non_st_lu / seal_denom * 100.0, 1) if seal_denom > 0 else None
     amount_yi = round(total_amount / 1e8, 0)
 
-    # 昨日涨停今日跟踪（仅基于真实传入的昨涨停代码列表计算，无样本则置 None）
+    # 昨日涨停今日跟踪（仅基于真实传入的昨涨停样本计算，无样本则置 None）
     zr_sample = None
     zr_avg_pct = None
     zr_red_rate = None
@@ -340,22 +407,25 @@ def compute_breadth_and_micro(
     promoted_cnt = None
     promote_rate = None
 
-    if prev_zt_codes:
-        matched = [row_by_code[c] for c in prev_zt_codes if c in row_by_code]
+    if prev_zt_entries:
+        matched: List[Tuple[str, Dict[str, Any]]] = []
+        for raw in prev_zt_entries:
+            code = str(raw.get("code") or raw).strip() if isinstance(raw, dict) else str(raw or "").strip()
+            if code and code in row_by_code:
+                matched.append((code, row_by_code[code]))
         if matched:
             zr_sample = len(matched)
-            zr_avg_pct = round(sum(m["chg_pct"] for m in matched) / zr_sample, 2)
-            red_n = sum(1 for m in matched if m["chg_pct"] > 0)
+            zr_avg_pct = round(sum(m["chg_pct"] for _, m in matched) / zr_sample, 2)
+            red_n = sum(1 for _, m in matched if m["chg_pct"] > 0)
             zr_red_rate = round(red_n / zr_sample * 100.0, 1)
             open_rets = [
                 (m["open"] - m["prev_close"]) / m["prev_close"] * 100.0
-                for m in matched
-                if m["prev_close"] > 0
+                for _, m in matched
+                if m["prev_close"] > 0 and m["open"] > 0
             ]
             zr_open_avg_pct = round(sum(open_rets) / len(open_rets), 2) if open_rets else None
             prom_n = 0
-            for m in matched:
-                c = m["code"]
+            for c, m in matched:
                 lim = 19.5 if c.startswith(("30", "68")) else (29.5 if c.startswith(("8", "4", "92")) else 9.8)
                 if m["chg_pct"] >= lim:
                     prom_n += 1
@@ -403,14 +473,14 @@ def compute_breadth_and_micro(
         "seal_rate_pct": seal_rate,
         "total_amount_yi": int(amount_yi),
         "zb_count": zb_count,
-        "max_board": None,
+        "max_board": max_board,
         "zr_sample": zr_sample,
         "zr_avg_pct": zr_avg_pct,
         "zr_red_rate": zr_red_rate,
         "zr_open_avg_pct": zr_open_avg_pct,
         "promoted_cnt": promoted_cnt,
         "promote_rate": promote_rate,
-        "ladder": [],
+        "ladder": ladder,
         "recent_days": [],
     }
     return breadth, micro
@@ -432,7 +502,6 @@ def sanitize_recent_days(raw_days: Any) -> List[Dict[str, Any]]:
         down_c = int(float(entry["down_count"])) if is_valid_num(entry.get("down_count")) else None
         flat_c = int(float(entry["flat_count"])) if is_valid_num(entry.get("flat_count")) else None
 
-        # 剔除明显失真的单边硬凑记录
         if up_c is not None and up_c >= 4000 and (down_c or 0) == 0 and (flat_c or 0) == 0:
             up_c = down_c = flat_c = None
 
@@ -443,6 +512,9 @@ def sanitize_recent_days(raw_days: Any) -> List[Dict[str, Any]]:
             known_sum = (up_c or 0) + (down_c or 0) + (flat_c or 0)
             if known_sum > 0 and abs(b_sum - known_sum) <= max(50, int(known_sum * 0.15)):
                 valid_buckets = buckets
+
+        raw_ladder = entry.get("limit_up_ladder")
+        clean_ladder = raw_ladder if isinstance(raw_ladder, list) else []
 
         cleaned.append(
             {
@@ -464,7 +536,7 @@ def sanitize_recent_days(raw_days: Any) -> List[Dict[str, Any]]:
                 "zr_red_rate_pct": to_float(entry.get("zr_red_rate_pct")),
                 "promoted_count": int(float(entry["promoted_count"])) if is_valid_num(entry.get("promoted_count")) else None,
                 "promote_rate_pct": to_float(entry.get("promote_rate_pct")),
-                "limit_up_ladder": entry.get("limit_up_ladder"),
+                "limit_up_ladder": clean_ladder,
                 "turnover_yi": to_float(entry.get("turnover_yi")),
                 "buckets": valid_buckets,
             }
@@ -540,7 +612,6 @@ def score_candidates(
         chg = r["chg_pct"]
         amt_yi = r["amount"] / 1e8
 
-        # 7 维实测盘口因子（满分 100 基准）
         f_chg = max(4.0, min(16.0, 12.0 + (2.5 - abs(chg - 1.8)) * 1.4))
         f_amt = max(5.0, min(15.0, 8.0 + min(7.0, math.log10(max(1.0, amt_yi)) * 3.8)))
         f_val = 12.5
@@ -662,30 +733,38 @@ def main() -> None:
     trade_date = resolve_trade_date(indices)
 
     prev_today = load_json(TODAY_FILE, {})
-    prev_review = load_json(REVIEW_FILE, {})
     weights = prev_today.get("weights") if isinstance(prev_today.get("weights"), dict) else dict(DEFAULT_WEIGHTS)
 
-    # 读取上一交易日涨停池用于计算“昨涨停今日表现”
-    prev_zt_codes: List[str] = []
-    zt_dir = STOCK_DIR / "zt_pools"
-    if zt_dir.is_dir():
-        zt_files = sorted(p for p in zt_dir.glob("*.json") if p.stem < trade_date)
+    # 读取上一交易日涨停池用于计算“昨涨停今日表现与连板晋级率”
+    prev_zt_entries: List[Any] = []
+    if ZT_POOLS_DIR.is_dir():
+        zt_files = sorted(p for p in ZT_POOLS_DIR.glob("*.json") if p.stem < trade_date)
         if zt_files:
             zt_data = load_json(zt_files[-1], [])
             if isinstance(zt_data, list):
-                prev_zt_codes = [str(x.get("code") or x).strip() for x in zt_data if x]
+                prev_zt_entries = zt_data
 
+    max_board, ladder, zt_pool_rows = fetch_limit_up_pool_with_boards(trade_date)
     market_rows = fetch_all_market_sina()
-    breadth, micro = compute_breadth_and_micro(market_rows, trade_date, ts, prev_zt_codes)
+    breadth, micro = compute_breadth_and_micro(
+        market_rows,
+        trade_date,
+        ts,
+        prev_zt_entries,
+        max_board,
+        ladder,
+    )
 
-    # 合并并清洗历史情绪序列
+    # 若当天抓到了涨停池，落盘到 stock/zt_pools/{trade_date}.json 供下一交易日对比
+    if zt_pool_rows:
+        save_json(ZT_POOLS_DIR / f"{trade_date}.json", zt_pool_rows)
+
     sent_hist = load_json(SENTIMENT_HIST_FILE, [])
     if not isinstance(sent_hist, list):
         sent_hist = []
 
     if micro is not None:
         if run_mode == "post":
-            # 盘后允许更新/归档当日情绪记录
             sent_hist = [d for d in sent_hist if isinstance(d, dict) and d.get("date") != trade_date]
             sent_hist.append(
                 {
@@ -767,7 +846,6 @@ def main() -> None:
     }
     save_json(TODAY_FILE, today_payload)
 
-    # 盘后生成复盘归档与当日历史快照
     if run_mode == "post":
         row_map = {r["code"]: r for r in market_rows}
         prev_items = prev_today.get("items") if (prev_today.get("date") == trade_date and isinstance(prev_today.get("items"), list)) else items
@@ -823,7 +901,7 @@ def main() -> None:
         save_json(HISTORY_DIR / f"{trade_date}.json", today_payload)
         save_json(VERIFICATIONS_DIR / f"{trade_date}.json", review_payload)
 
-    print(f"[ok] {session_label}快照生成完成: date={trade_date}, breadth={'yes' if breadth else 'null'}, items={len(items)}")
+    print(f"[ok] {session_label}快照生成完成: date={trade_date}, max_board={max_board}, ladder_tiers={len(ladder)}, items={len(items)}")
 
 
 if __name__ == "__main__":
