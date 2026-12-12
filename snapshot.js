@@ -55,10 +55,103 @@
   }
 
   function findDayRecord(dateStr, snap, review) {
-    if (!dateStr) return null;
     const list = getHistorySeries(snap, review);
-    return list.find((d) => d && d.date === dateStr) || null;
+    if (!list.length) return null;
+    if (dateStr) {
+      const exact = list.find((d) => d && d.date === dateStr);
+      if (exact) return exact;
+    }
+    // 兜底返回最近一条有效情绪记录，确保非交易时段或盘中未回填时不留空白
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i] && (hasVal(list[i].up_count) || hasVal(list[i].lu))) {
+        return list[i];
+      }
+    }
+    return list[list.length - 1] || null;
   }
+
+  // 渲染大小盘风格剪刀差对比图（中证1000 vs 上证指数）
+  window.__renderStyleSpread = function (indicesObj) {
+    const idx = indicesObj || (currentSnap && currentSnap.indices) || {};
+    const sh = idx.sh000001 || {};
+    const zz1000 = idx.sh000852 || {};
+    const shChg = toNum(sh.chg_pct);
+    const zzChg = toNum(zz1000.chg_pct);
+
+    const badgeEl = document.getElementById("styleSpreadBadge");
+    const markerEl = document.getElementById("styleSpreadMarker");
+    const largeEl = document.getElementById("styleLargeLeg");
+    const smallEl = document.getElementById("styleSmallLeg");
+    const diffEl = document.getElementById("styleSpreadDiff");
+
+    if (largeEl) largeEl.textContent = `← 大盘权重(上证) ${fmtPct(shChg, 2)}`;
+    if (smallEl) smallEl.textContent = `题材小盘(中证1000) ${fmtPct(zzChg, 2)} →`;
+
+    if (shChg === null || zzChg === null) {
+      if (badgeEl) {
+        badgeEl.className = "style-spread-badge";
+        badgeEl.textContent = "等待指数行情";
+      }
+      if (diffEl) diffEl.textContent = "剪刀差 --";
+      if (markerEl) markerEl.style.left = "50%";
+      return;
+    }
+
+    const spread = Number((zzChg - shChg).toFixed(2));
+    // 将 [-2.5%, +2.5%] 映射到 [8%, 92%] 轨道位置
+    const clamped = Math.max(-2.5, Math.min(2.5, spread));
+    const posPct = 50 + (clamped / 2.5) * 42;
+
+    if (markerEl) {
+      markerEl.style.left = `${posPct.toFixed(1)}%`;
+      markerEl.style.background = spread > 0.35 ? "#fb7185" : spread < -0.35 ? "#fbbf24" : "#38bdf8";
+    }
+    if (diffEl) {
+      diffEl.textContent = `剪刀差 ${spread > 0 ? "+" : ""}${spread.toFixed(2)}%`;
+    }
+    if (badgeEl) {
+      if (spread > 0.35) {
+        badgeEl.className = "style-spread-badge small";
+        badgeEl.textContent = `小盘题材占优 (${spread > 0 ? "+" : ""}${spread.toFixed(2)}%)`;
+      } else if (spread < -0.35) {
+        badgeEl.className = "style-spread-badge large";
+        badgeEl.textContent = `大盘权重占优 (${spread.toFixed(2)}%)`;
+      } else {
+        badgeEl.className = "style-spread-badge";
+        badgeEl.textContent = `大小盘均衡 (${spread > 0 ? "+" : ""}${spread.toFixed(2)}%)`;
+      }
+    }
+  };
+
+  window.__renderLimitUpLadder = function (msData) {
+    const maxBadge = document.getElementById("ladderMaxBadge");
+    const bodyEl = document.getElementById("ladderBody");
+    const maxB = msData && hasVal(msData.max_board) ? msData.max_board : null;
+    const ladder = msData && Array.isArray(msData.ladder) ? msData.ladder : [];
+
+    if (maxBadge) {
+      maxBadge.textContent = maxB !== null ? `最高 ${maxB} 板` : "最高 -- 板";
+    }
+    if (!bodyEl) return;
+
+    if (!ladder.length) {
+      bodyEl.innerHTML = `<div style="color:var(--text-3);font-size:12px">${maxB === 1 ? "当日全市场均为首板，暂无2板及以上连板梯队" : "暂无2板及以上连板梯队数据"}</div>`;
+      return;
+    }
+
+    const maxCnt = Math.max(1, ...ladder.map((x) => Number(x.count) || 0));
+    bodyEl.innerHTML = ladder.map((tier) => {
+      const cnt = Number(tier.count) || 0;
+      const pct = Math.max(10, Math.round((cnt / maxCnt) * 100));
+      return `
+        <div class="ladder-row">
+          <span style="color:var(--text);font-weight:600">${tier.label || tier.boards + "板"}</span>
+          <div class="ladder-bar-wrap"><div class="ladder-bar-fill" style="width:${pct}%"></div></div>
+          <span class="mono" style="text-align:right;color:var(--text-2)">${cnt} 只</span>
+        </div>
+      `;
+    }).join("");
+  };
 
   function renderBreadthAndBuckets(breadth) {
     const barEl = document.getElementById("breadthBar");
@@ -163,21 +256,18 @@
       `;
     }
 
-    if (typeof window.__renderLimitUpLadder === "function") {
-      window.__renderLimitUpLadder({
-        ...m,
-        max_board: maxBoardVal,
-        ladder: ladderVal
-      });
-    }
+    window.__renderLimitUpLadder({
+      ...m,
+      max_board: maxBoardVal,
+      ladder: ladderVal
+    });
   }
 
-  // 当用户点击时间胶囊或下拉归档时，双向联动左侧温度与右侧微观盘面/连板梯队
-  function renderHistoricalTop(snap, review) {
+  function renderTopPanels(snap, review, isHistorical) {
     const viewDate = window.APP_STATE.viewingDate;
-    const dayRec = findDayRecord(viewDate, snap, review);
     const activeData = review || snap || {};
-    const dateStr = viewDate || activeData.date || "--";
+    const targetDate = isHistorical ? viewDate : (activeData.date || "");
+    const dayRec = findDayRecord(targetDate, snap, review);
     const indices = (snap && snap.indices) || {};
 
     ["sh000001", "sz399001", "sh000852"].forEach((sym) => {
@@ -189,6 +279,9 @@
       el.textContent = `${Number(item.price).toFixed(2)} ${fmtPct(chg, 2)}`;
     });
 
+    window.__renderStyleSpread(indices);
+
+    const displayDate = targetDate || (dayRec && dayRec.date) || "--";
     const tagStr = (dayRec && dayRec.tag)
       || (activeData.micro_sentiment && activeData.micro_sentiment.regime_tag)
       || "";
@@ -196,26 +289,45 @@
     const rDate = document.getElementById("regimeDateChip");
     const mDate = document.getElementById("microDateChip");
     const fDate = document.getElementById("breadthFooterDate");
-    if (rDate) rDate.textContent = `历史 ${dateStr}`;
-    if (mDate) mDate.textContent = `历史 ${dateStr}`;
-    if (fDate) fDate.textContent = `历史快照 · ${dateStr}`;
-
     const rMain = document.getElementById("regimeMain");
-    if (rMain) rMain.textContent = `${dateStr}${tagStr ? " · " + tagStr : ""}`;
+
+    if (isHistorical) {
+      if (rDate) rDate.textContent = `历史 ${displayDate}`;
+      if (mDate) mDate.textContent = `历史 ${displayDate}`;
+      if (fDate) fDate.textContent = `历史快照 · ${displayDate}`;
+      if (rMain) rMain.textContent = `${displayDate}${tagStr ? " · " + tagStr : ""}`;
+    } else {
+      const baseTag = dayRec && dayRec.date ? `情绪底座 ${dayRec.date}${tagStr ? " · " + tagStr : ""}` : "实时盘口";
+      if (rDate) rDate.textContent = `${displayDate} · 实时`;
+      if (mDate) mDate.textContent = dayRec && dayRec.date ? `归档 ${dayRec.date}` : `${displayDate} · 实时`;
+      if (fDate) fDate.textContent = `${displayDate} · 实时轮询 10s`;
+      if (rMain) rMain.textContent = baseTag;
+    }
 
     let breadth = activeData.breadth || (snap && snap.breadth) || null;
-    if (dayRec && hasVal(dayRec.up_count) && hasVal(dayRec.down_count)) {
+    if ((!breadth || !hasVal(breadth.total)) && dayRec && hasVal(dayRec.up_count) && hasVal(dayRec.down_count)) {
       const upC = Number(dayRec.up_count || 0);
       const dnC = Number(dayRec.down_count || 0);
       const flC = Number(dayRec.flat_count || 0);
-      const tot = upC + dnC + flC;
       breadth = {
-        total: tot,
+        total: upC + dnC + flC,
         up_count: upC,
         down_count: dnC,
         flat_count: flC,
         up_ratio_pct: dayRec.up_ratio_pct,
-        buckets: Array.isArray(dayRec.buckets) ? dayRec.buckets : (breadth && breadth.buckets)
+        buckets: Array.isArray(dayRec.buckets) ? dayRec.buckets : []
+      };
+    } else if (isHistorical && dayRec && hasVal(dayRec.up_count)) {
+      const upC = Number(dayRec.up_count || 0);
+      const dnC = Number(dayRec.down_count || 0);
+      const flC = Number(dayRec.flat_count || 0);
+      breadth = {
+        total: upC + dnC + flC,
+        up_count: upC,
+        down_count: dnC,
+        flat_count: flC,
+        up_ratio_pct: dayRec.up_ratio_pct,
+        buckets: Array.isArray(dayRec.buckets) ? dayRec.buckets : []
       };
     }
 
@@ -353,15 +465,21 @@
     if (!box) return;
     const rDate = (review && review.date) || (snap && snap.date) || "--";
     const rTime = (review && review.updated_at) || (snap && snap.snapshot_at) || "--";
+    const dayRec = findDayRecord(rDate, snap, review) || {};
     const ms = (review && review.micro_sentiment) || (snap && snap.micro_sentiment) || {};
     const winrate = review && hasVal(review.winrate_pct) ? `${Number(review.winrate_pct).toFixed(1)}%` : "--";
     const poolAvg = review && hasVal(review.pool_avg_pct) ? fmtPct(review.pool_avg_pct, 2) : "--";
 
+    const tagVal = ms.regime_tag || dayRec.tag || "--";
+    const luVal = ms.non_st_lu ?? dayRec.lu ?? "--";
+    const ldVal = ms.non_st_ld ?? dayRec.ld ?? "--";
+    const maxB = ms.max_board ?? dayRec.max_limit_up_boards ?? "--";
+
     box.innerHTML = `
       <div class="review-pane">
         <div class="review-pane-title">01 · 盘面与情绪归档 (${rDate})</div>
-        <div style="color:var(--text);margin-bottom:4px">情绪：<b>${ms.regime_tag || "--"}</b> · 涨跌停 ${ms.non_st_lu ?? "--"} / ${ms.non_st_ld ?? "--"}</div>
-        <div>封板率 ${ms.seal_rate_pct ?? "--"}% · 两市成交 ${ms.total_amount_yi ?? "--"} 亿</div>
+        <div style="color:var(--text);margin-bottom:4px">情绪：<b>${tagVal}</b> · 涨跌停 ${luVal} / ${ldVal}</div>
+        <div>最高连板 ${maxB} 板 · 上涨占比 ${dayRec.up_ratio_pct ?? "--"}%</div>
       </div>
       <div class="review-pane">
         <div class="review-pane-title">02 · 策略池收盘表现</div>
@@ -433,15 +551,7 @@
       };
     });
 
-    if (window.APP_STATE.viewingDate) {
-      renderHistoricalTop(currentSnap, currentReview);
-    } else {
-      const activeMs = (currentReview && currentReview.micro_sentiment) || (currentSnap && currentSnap.micro_sentiment) || {};
-      const activeDate = (currentReview && currentReview.date) || (currentSnap && currentSnap.date) || "";
-      const dayRec = findDayRecord(activeDate, currentSnap, currentReview);
-      renderMicroAndLadder(activeMs, dayRec);
-    }
-
+    renderTopPanels(currentSnap, currentReview, Boolean(window.APP_STATE.viewingDate));
     renderRecentPills(currentSnap, currentReview);
     renderSecondLayer(currentSnap, currentReview, poolRows);
     renderPoolTable();
@@ -472,15 +582,9 @@
     window.APP_STATE.viewingDate = null;
     const resetBtn = document.getElementById("resetLiveBtn");
     const statusText = document.getElementById("engineStatusText");
-    const rDate = document.getElementById("regimeDateChip");
-    const mDate = document.getElementById("microDateChip");
-    const fDate = document.getElementById("breadthFooterDate");
 
     if (resetBtn) resetBtn.classList.add("active");
     if (statusText) statusText.textContent = "实时引擎";
-    if (rDate) rDate.textContent = "实时";
-    if (mDate) mDate.textContent = "实时";
-    if (fDate) fDate.textContent = "实时模式";
 
     try { currentSnap = await fetchJsonSafe("./stock/today.json"); } catch (_) {}
     try { currentReview = await fetchJsonSafe("./stock/review.json"); } catch (_) {}
