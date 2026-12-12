@@ -125,6 +125,13 @@ jobs:
           echo "开始统计策略近 60 个交易日强弱排行与收益走势..."
           python scripts/strategy_benchmark.py
 
+      - name: 扫描图像选股形态雷达与20日迷你K线
+        env:
+          TZ: Asia/Shanghai
+        run: |
+          echo "开始扫描无状态K线形态雷达与上方套牢筹码..."
+          python scripts/pattern_radar.py
+
       - name: 校验关键快照产物
         run: |
           python3 - <<'PY'
@@ -146,6 +153,13 @@ jobs:
               print(f"策略排行产物: 快照数={perf.get('snapshot_count', 0)}, 区间={dr.get('start')} ~ {dr.get('end')}")
           else:
               print("::warning::未找到 stock/strategy_perf.json")
+
+          radar_p = pathlib.Path("stock/pattern_radar.json")
+          if radar_p.is_file():
+              radar = json.loads(radar_p.read_text(encoding="utf-8"))
+              print(f"形态雷达产物: 扫描={radar.get('scanned_count', 0)} 只, 形态命中={radar.get('matched_count', 0)} 只")
+          else:
+              print("::warning::未找到 stock/pattern_radar.json")
           PY
 
       - name: 统一提交更新后的情绪与策略复盘数据
