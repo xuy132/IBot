@@ -1,15 +1,10 @@
-name: A股盘前预测与盘后复盘与策略进化
+name: A股盘前预测、情绪梯队与盘后复盘
 
 on:
-  schedule:
-    # 北京时间 08:30 (UTC 00:30) 盘前预测
-    - cron: "30 0 * * 1-5"
-    # 北京时间 15:35 (UTC 07:35) 盘后复盘与策略进化（避开15:00-15:30收盘清算延迟）
-    - cron: "35 7 * * 1-5"
   workflow_dispatch:
     inputs:
       run_mode:
-        description: "运行模式 (auto / pre / post)"
+        description: "运行模式 (auto / pre / post；留 auto 则按北京时间时段自动判定)"
         required: true
         default: "auto"
         type: choice
@@ -17,9 +12,22 @@ on:
           - auto
           - pre
           - post
+      with_sentiment:
+        description: "是否同步更新情绪与连板梯队 (auto / true / false)"
+        required: true
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - "true"
+          - "false"
 
 permissions:
   contents: write
+
+concurrency:
+  group: daily-stock-unified
+  cancel-in-progress: false
 
 jobs:
   run-stock-pipeline:
@@ -49,18 +57,46 @@ jobs:
           python -m pip install --upgrade pip
           pip install openai requests akshare pandas
 
-      - name: 判定本次运行模式
+      - name: 按北京时间时段自动判定模式与情绪回填开关
         id: mode_step
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "mode=${{ github.event.inputs.run_mode }}" >> $GITHUB_OUTPUT
-          elif [ "${{ github.event.schedule }}" = "30 0 * * 1-5" ]; then
-            echo "mode=pre" >> $GITHUB_OUTPUT
+          CN_HOUR=$(TZ=Asia/Shanghai date +%H)
+          CN_HM=$(TZ=Asia/Shanghai date +%H:%M)
+          INPUT_MODE="${{ github.event.inputs.run_mode || 'auto' }}"
+          INPUT_SENT="${{ github.event.inputs.with_sentiment || 'auto' }}"
+
+          if [ "$INPUT_MODE" != "auto" ]; then
+            MODE="$INPUT_MODE"
+          elif [ "$CN_HOUR" -ge 17 ] || [ "$CN_HOUR" -lt 5 ]; then
+            MODE="post"
+          elif [ "$CN_HOUR" -lt 10 ]; then
+            MODE="pre"
           else
-            echo "mode=post" >> $GITHUB_OUTPUT
+            MODE="auto"
           fi
 
-      - name: 执行盘前预测 / 盘后复盘与策略进化
+          if [ "$INPUT_SENT" = "true" ] || [ "$INPUT_SENT" = "false" ]; then
+            RUN_SENT="$INPUT_SENT"
+          elif [ "$CN_HOUR" -ge 17 ] || [ "$CN_HOUR" -lt 5 ]; then
+            RUN_SENT="true"
+          else
+            RUN_SENT="false"
+          fi
+
+          echo "北京时间=$CN_HM (hour=$CN_HOUR) -> mode=$MODE, run_sent=$RUN_SENT"
+          echo "mode=$MODE" >> $GITHUB_OUTPUT
+          echo "run_sent=$RUN_SENT" >> $GITHUB_OUTPUT
+
+      - name: 更新全市场情绪与连板梯队历史
+        if: steps.mode_step.outputs.run_sent == 'true'
+        env:
+          TZ: Asia/Shanghai
+          BACKFILL_DAYS: "30"
+        run: |
+          echo "开始更新全市场情绪与连板梯队历史..."
+          python scripts/backfill_sentiment_30d.py
+
+      - name: 执行策略选股 / 盘后复盘
         env:
           TZ: Asia/Shanghai
           RUN_MODE: ${{ steps.mode_step.outputs.mode }}
@@ -89,20 +125,19 @@ jobs:
 
           data = json.loads(p.read_text(encoding="utf-8"))
           date_val = str(data.get("date") or "").strip()
-          recs = data.get("recommendations") or data.get("pool") or []
-          print(f"快照校验: date={date_val or '-'}, 推荐池数量={len(recs)}")
-          if not date_val:
-              print("::warning::快照缺少 date 字段")
+          items = data.get("items") or data.get("recommendations") or data.get("pool") or []
+          print(f"快照校验: date={date_val or '-'}, 推荐池数量={len(items)}")
           PY
 
-      - name: 提交更新后的盘前预测与复盘进化数据
+      - name: 统一提交更新后的情绪与策略复盘数据
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase --autostash origin main || true
           git add -A
           if git diff --staged --quiet; then
             echo "没有新的数据变更，跳过提交"
           else
-            git commit -m "chore(stock): update pre/post market data ($(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M'))"
+            git commit -m "chore(stock): update sentiment ladder & market data ($(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M'))"
             git push
           fi
