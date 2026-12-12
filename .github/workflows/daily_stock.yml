@@ -113,6 +113,13 @@ jobs:
           echo "当前执行模式 RUN_MODE=$RUN_MODE"
           python stock_daily.py
 
+      - name: 统计各策略近60日强弱与收益曲线
+        env:
+          TZ: Asia/Shanghai
+        run: |
+          echo "开始统计策略近 60 个交易日强弱排行与收益走势..."
+          python scripts/strategy_benchmark.py
+
       - name: 校验关键快照产物
         run: |
           python3 - <<'PY'
@@ -121,12 +128,19 @@ jobs:
           p = pathlib.Path("stock/today.json")
           if not p.is_file():
               print("::warning::未找到 stock/today.json")
-              raise SystemExit(0)
+          else:
+              data = json.loads(p.read_text(encoding="utf-8"))
+              date_val = str(data.get("date") or "").strip()
+              items = data.get("items") or data.get("recommendations") or data.get("pool") or []
+              print(f"快照校验: date={date_val or '-'}, 推荐池数量={len(items)}")
 
-          data = json.loads(p.read_text(encoding="utf-8"))
-          date_val = str(data.get("date") or "").strip()
-          items = data.get("items") or data.get("recommendations") or data.get("pool") or []
-          print(f"快照校验: date={date_val or '-'}, 推荐池数量={len(items)}")
+          perf_p = pathlib.Path("stock/strategy_perf.json")
+          if perf_p.is_file():
+              perf = json.loads(perf_p.read_text(encoding="utf-8"))
+              dr = perf.get("date_range") or {}
+              print(f"策略排行产物: 快照数={perf.get('snapshot_count', 0)}, 区间={dr.get('start')} ~ {dr.get('end')}")
+          else:
+              print("::warning::未找到 stock/strategy_perf.json")
           PY
 
       - name: 统一提交更新后的情绪与策略复盘数据
