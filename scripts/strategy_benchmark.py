@@ -2,8 +2,14 @@
 # -*- coding: utf-8 -*-
 """
 scripts/strategy_benchmark.py
-阶段 1 核心脚本：统计各选股策略在 T+1 / T+5 / T+10 窗口下的平均收益、胜率、
-超额收益与逐日收益走势序列，输出至 stock/strategy_perf.json。
+阶段 1 核心脚本：按近 60 个交易日滚动窗口，统计各选股策略在 T+1 / T+5 / T+10
+窗口下的平均收益、超额收益、胜率与逐日收益走势序列，输出至 stock/strategy_perf.json。
+
+排序口径（赢多亏少第一，胜率辅助验证）：
+1. 有效样本达标（>= MIN_EVALUATED_SAMPLES）的策略优先排在前面，避免偶发小样本霸榜；
+2. 第一排序键：超额收益（无同期指数基准时回退为平均收益），体现“赢多亏少”；
+3. 第二排序键：胜率（win_rate_pct），检验收益稳定性；
+4. 第三排序键：绝对平均收益（avg_return_pct）。
 """
 
 from __future__ import annotations
@@ -24,6 +30,16 @@ SENTIMENT_FILE = STOCK_DIR / "sentiment_history.json"
 TODAY_FILE = STOCK_DIR / "today.json"
 OUTPUT_FILE = STOCK_DIR / "strategy_perf.json"
 
+# 滚动评估周期：近 60 个交易日（约一个季度，过滤短期噪音且紧跟当前市场风格）
+ROLLING_DAYS = 60
+
+# 默认评估窗口（默认主看 T+5，兼顾 T+1 短线与 T+10 波段）
+HORIZONS = [1, 5, 10]
+DEFAULT_HORIZON = "T+5"
+
+# 防止仅 1~2 笔偶然样本直接霸榜的最小有效样本门槛
+MIN_EVALUATED_SAMPLES = 3
+
 # 默认关注的 6+1 策略名称映射（兼容不同命名写法）
 DEFAULT_STRATEGIES = [
     "顺势承接",
@@ -33,8 +49,6 @@ DEFAULT_STRATEGIES = [
     "缩量回踩",
     "稳健价值",
 ]
-
-HORIZONS = [1, 5, 10]
 
 
 def normalize_code(raw_code: Any) -> str:
@@ -113,7 +127,6 @@ def extract_strategies(item: Dict[str, Any]) -> List[str]:
                 if name:
                     found.append(name)
 
-    # 去重并保持顺序
     uniq: List[str] = []
     seen = set()
     for name in found:
@@ -155,7 +168,6 @@ def extract_picks(payload: Any) -> List[Dict[str, Any]]:
             if merged:
                 return merged
 
-    # 兜底：若按策略名分组为字典 { "顺势承接": [ {...} ] }
     strategies_block = payload.get("by_strategy") or payload.get("strategy_picks")
     if isinstance(strategies_block, dict):
         for strat_name, arr in strategies_block.items():
@@ -171,7 +183,7 @@ def extract_picks(payload: Any) -> List[Dict[str, Any]]:
 
 def load_benchmark_series() -> Dict[str, float]:
     """
-    从 sentiment_history.json 或 history 快照中提取各交易日基准指数点位（优先上证指数，其次中证1000/深证成指），
+    从 sentiment_history.json 提取各交易日基准指数点位（优先上证指数，其次中证1000），
     返回 { "YYYY-MM-DD": index_value }。
     """
     bench_map: Dict[str, float] = {}
@@ -199,9 +211,9 @@ def load_benchmark_series() -> Dict[str, float]:
     return bench_map
 
 
-def load_history_snapshots() -> List[Tuple[str, List[Dict[str, Any]], Dict[str, float]]]:
+def load_history_snapshots(rolling_days: int = ROLLING_DAYS) -> List[Tuple[str, List[Dict[str, Any]], Dict[str, float]]]:
     """
-    加载 stock/history/ 下所有 YYYY-MM-DD.json 快照，按日期升序返回：
+    加载 stock/history/ 下最近 rolling_days 个交易日的 YYYY-MM-DD.json 快照，按日期升序返回：
     [ (date_str, picks_list, {code: price}), ... ]
     """
     if not HISTORY_DIR.exists():
@@ -231,16 +243,16 @@ def load_history_snapshots() -> List[Tuple[str, List[Dict[str, Any]], Dict[str, 
         snapshots.append((d_str, picks, price_map))
 
     snapshots.sort(key=lambda x: x[0])
+    if rolling_days > 0 and len(snapshots) > rolling_days:
+        snapshots = snapshots[-rolling_days:]
     return snapshots
 
 
 def build_benchmark_perf(snapshots: List[Tuple[str, List[Dict[str, Any]], Dict[str, float]]]) -> Dict[str, Any]:
-    """计算各策略在 T+1 / T+5 / T+10 窗口的统计指标与逐日收益曲线。"""
+    """计算近 60 个交易日内各策略在 T+1 / T+5 / T+10 窗口的统计指标与逐日收益曲线。"""
     dates = [s[0] for s in snapshots]
-    date_to_idx = {d: i for i, d in enumerate(dates)}
     bench_prices = load_benchmark_series()
 
-    # 收集所有出现过的策略名，确保默认 6+1 策略都在其中
     discovered_strategies: List[str] = list(DEFAULT_STRATEGIES)
     seen_strats = set(discovered_strategies)
     for _, picks, _ in snapshots:
@@ -250,7 +262,6 @@ def build_benchmark_perf(snapshots: List[Tuple[str, List[Dict[str, Any]], Dict[s
                     seen_strats.add(s_name)
                     discovered_strategies.append(s_name)
 
-    # 按 周期 -> 策略 -> 按信号日聚合的样本收益列表 { date_str: [ret_pct, ...] }
     per_horizon_daily: Dict[str, Dict[str, Dict[str, List[float]]]] = {
         f"T+{h}": {s: {} for s in discovered_strategies} for h in HORIZONS
     }
@@ -267,8 +278,6 @@ def build_benchmark_perf(snapshots: List[Tuple[str, List[Dict[str, Any]], Dict[s
 
             target_date, _, target_price_map = snapshots[target_idx]
 
-            # 同期基准涨跌幅（若存在基准指数序列则按指数算，否则为 None）
-            b_ret: Optional[float] = None
             p0_b = bench_prices.get(d_str)
             p1_b = bench_prices.get(target_date)
             if p0_b and p1_b and p0_b > 0:
@@ -330,11 +339,16 @@ def build_benchmark_perf(snapshots: List[Tuple[str, List[Dict[str, Any]], Dict[s
                 avg_ret = sum(all_samples) / evaluated_n
                 win_count = sum(1 for r in all_samples if r > 0)
                 win_rate = (win_count / evaluated_n) * 100.0
+                gains = [r for r in all_samples if r > 0]
+                losses = [abs(r) for r in all_samples if r < 0]
+                avg_gain = (sum(gains) / len(gains)) if gains else 0.0
+                avg_loss = (sum(losses) / len(losses)) if losses else 0.0
+                payoff_ratio = round(avg_gain / avg_loss, 2) if avg_loss > 0 else (99.0 if avg_gain > 0 else None)
             else:
                 avg_ret = None
                 win_rate = None
+                payoff_ratio = None
 
-            # 计算同期基准均值与超额收益
             bench_vals = [
                 per_horizon_bench_daily[h_key][d]
                 for d in sorted(daily_dict.keys())
@@ -343,7 +357,6 @@ def build_benchmark_perf(snapshots: List[Tuple[str, List[Dict[str, Any]], Dict[s
             bench_avg = (sum(bench_vals) / len(bench_vals)) if bench_vals else None
             excess_avg = (avg_ret - bench_avg) if (avg_ret is not None and bench_avg is not None) else None
 
-            # 统计最新快照日该策略的命中数量（若存在）
             latest_hits = 0
             if snapshots:
                 _, latest_picks, _ = snapshots[-1]
@@ -354,8 +367,10 @@ def build_benchmark_perf(snapshots: List[Tuple[str, List[Dict[str, Any]], Dict[s
                 "latest_hits": latest_hits,
                 "active_days": len(curve_points),
                 "evaluated_samples": evaluated_n,
+                "sufficient_samples": evaluated_n >= MIN_EVALUATED_SAMPLES,
                 "avg_return_pct": round(avg_ret, 2) if avg_ret is not None else None,
                 "win_rate_pct": round(win_rate, 1) if win_rate is not None else None,
+                "payoff_ratio": payoff_ratio,
                 "benchmark_return_pct": round(bench_avg, 2) if bench_avg is not None else None,
                 "excess_return_pct": round(excess_avg, 2) if excess_avg is not None else None,
                 "cum_return_pct": round(cum_ret, 2) if evaluated_n > 0 else None,
@@ -363,13 +378,20 @@ def build_benchmark_perf(snapshots: List[Tuple[str, List[Dict[str, Any]], Dict[s
             })
             series_map[s_name] = curve_points
 
-        # 排序规则：优先按超额收益降序，无超额基准时按平均收益降序，无样本置后
-        def sort_key(item: Dict[str, Any]) -> Tuple[int, float, float]:
-            has_data = 1 if item["evaluated_samples"] > 0 else 0
-            primary = item["excess_return_pct"] if item["excess_return_pct"] is not None else item["avg_return_pct"]
-            primary_val = primary if primary is not None else -9999.0
-            secondary_val = item["avg_return_pct"] if item["avg_return_pct"] is not None else -9999.0
-            return (-has_data, -primary_val, -secondary_val)
+        # 排序规则（赢多亏少第一，胜率辅助验证）：
+        # 1) 达标样本数优先，小样本排在达标策略之后
+        # 2) 超额收益（无基准时用平均收益）降序 -> 衡量“赢多亏少”
+        # 3) 胜率降序 -> 衡量收益稳定性
+        # 4) 平均收益降序
+        def sort_key(item: Dict[str, Any]) -> Tuple[int, int, float, float, float]:
+            n = item["evaluated_samples"]
+            has_data = 1 if n > 0 else 0
+            is_sufficient = 1 if n >= MIN_EVALUATED_SAMPLES else 0
+            expectancy = item["excess_return_pct"] if item["excess_return_pct"] is not None else item["avg_return_pct"]
+            exp_val = expectancy if expectancy is not None else -9999.0
+            win_val = item["win_rate_pct"] if item["win_rate_pct"] is not None else -1.0
+            avg_val = item["avg_return_pct"] if item["avg_return_pct"] is not None else -9999.0
+            return (-has_data, -is_sufficient, -exp_val, -win_val, -avg_val)
 
         strat_rows.sort(key=sort_key)
         for idx, item in enumerate(strat_rows, start=1):
@@ -382,6 +404,10 @@ def build_benchmark_perf(snapshots: List[Tuple[str, List[Dict[str, Any]], Dict[s
 
     return {
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "rolling_window_days": ROLLING_DAYS,
+        "default_horizon": DEFAULT_HORIZON,
+        "min_evaluated_samples": MIN_EVALUATED_SAMPLES,
+        "ranking_rule": "expectancy_first_winrate_second",
         "snapshot_count": len(snapshots),
         "date_range": {
             "start": dates[0] if dates else None,
@@ -393,7 +419,7 @@ def build_benchmark_perf(snapshots: List[Tuple[str, List[Dict[str, Any]], Dict[s
 
 def main() -> None:
     STOCK_DIR.mkdir(parents=True, exist_ok=True)
-    snapshots = load_history_snapshots()
+    snapshots = load_history_snapshots(ROLLING_DAYS)
     result = build_benchmark_perf(snapshots)
     OUTPUT_FILE.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n",
@@ -401,7 +427,8 @@ def main() -> None:
     )
     print(
         f"[OK] 已生成 {OUTPUT_FILE.relative_to(REPO_ROOT)} "
-        f"(快照数: {result['snapshot_count']}, 区间: {result['date_range']['start']} ~ {result['date_range']['end']})"
+        f"(滚动窗口: 近{ROLLING_DAYS}交易日, 实际快照: {result['snapshot_count']}, "
+        f"区间: {result['date_range']['start']} ~ {result['date_range']['end']})"
     )
 
 
