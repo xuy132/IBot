@@ -1,25 +1,17 @@
 {
   "date": "2026-12-11",
-  "snapshot_at": "2026-12-12 13:05:45",
-  "report_generated_at": "2026-12-12 13:05:45",
+  "snapshot_at": "2026-12-12 13:52:55",
+  "report_generated_at": "2026-12-12 13:52:55",
   "report_session": "盘后",
-  "model": "6策略实测盘口量化引擎（纯实测口径，无虚构兜底）",
+  "model": "6策略实测盘口量化引擎（策略/选股/复盘精简版）",
   "market_regime": {
-    "label": "🟡 常态均衡模式 · 全市场上涨 --%",
+    "label": "🟡 常态均衡模式 · 全市场上涨 54.3%",
     "mode": "neutral",
     "target_count": 5,
     "max_position": "1.5%",
-    "summary": "仅基于实测行情与多策略共振筛选，跌破失效价严格止损。",
-    "note": "缺失字段按实留空，不合成假分布。",
-    "sentiment": {
-      "up_count": null,
-      "down_count": null,
-      "flat_count": null,
-      "limit_up": null,
-      "limit_down": null,
-      "median_chg": null
-    },
-    "snapshot_at": "2026-12-12 13:05:45"
+    "summary": "基于实测盘口与多策略共振筛选，跌破失效价严格止损。",
+    "note": "全市场情绪与连板梯队由 sentiment_history.json 统一维护。",
+    "snapshot_at": "2026-12-12 13:52:55"
   },
   "indices": {
     "sh000001": {
@@ -47,8 +39,6 @@
       "trade_date": "2026-12-11"
     }
   },
-  "breadth": null,
-  "micro_sentiment": null,
   "weights": {
     "chg_zone": 1.01,
     "amount": 1.01,

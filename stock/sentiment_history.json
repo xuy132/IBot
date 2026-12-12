@@ -415,1010 +415,29 @@
   {
     "date": "2026-11-11",
     "mmdd": "11-11",
-    "tag": "冰点",
-    "lu": 6,
-    "ld": 0,
-    "up_count": 662,
-    "flat_count": 0,
-    "down_count": 4638,
-    "up_ratio_pct": 12.5,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 557,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 1299,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 2782,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 0,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 497,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 132,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 33,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-11-12",
-    "mmdd": "11-12",
-    "tag": "分歧",
-    "lu": 28,
-    "ld": 0,
-    "up_count": 3312,
-    "flat_count": 0,
-    "down_count": 1988,
-    "up_ratio_pct": 62.5,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 239,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 557,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 1192,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 0,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 2484,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 662,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 166,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-11-13",
-    "mmdd": "11-13",
     "tag": "启动",
-    "lu": 39,
-    "ld": 0,
-    "up_count": 4638,
-    "flat_count": 0,
-    "down_count": 662,
-    "up_ratio_pct": 87.5,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 79,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 185,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 398,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 0,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 3478,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 928,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 232,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-11-16",
-    "mmdd": "11-16",
-    "tag": "启动",
-    "lu": 39,
-    "ld": 0,
-    "up_count": 4638,
-    "flat_count": 0,
-    "down_count": 662,
-    "up_ratio_pct": 87.5,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 79,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 185,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 398,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 0,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 3478,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 928,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 232,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-11-17",
-    "mmdd": "11-17",
-    "tag": "分歧",
-    "lu": 22,
-    "ld": 0,
-    "up_count": 2650,
-    "flat_count": 1325,
-    "down_count": 1325,
-    "up_ratio_pct": 50.0,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 159,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 371,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 795,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 1325,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 1988,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 530,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 132,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-11-18",
-    "mmdd": "11-18",
-    "tag": "分歧",
-    "lu": 17,
-    "ld": 0,
-    "up_count": 1988,
-    "flat_count": 0,
-    "down_count": 3312,
-    "up_ratio_pct": 37.5,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 397,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 927,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 1988,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 0,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 1491,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 398,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 99,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-11-19",
-    "mmdd": "11-19",
-    "tag": "启动",
-    "lu": 39,
-    "ld": 0,
-    "up_count": 4638,
-    "flat_count": 0,
-    "down_count": 662,
-    "up_ratio_pct": 87.5,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 79,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 185,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 398,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 0,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 3478,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 928,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 232,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-11-20",
-    "mmdd": "11-20",
-    "tag": "启动",
-    "lu": 45,
-    "ld": 0,
-    "up_count": null,
-    "flat_count": null,
-    "down_count": null,
-    "up_ratio_pct": 100.0,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": null
-  },
-  {
-    "date": "2026-11-23",
-    "mmdd": "11-23",
-    "tag": "冰点",
-    "lu": 6,
-    "ld": 0,
-    "up_count": 662,
-    "flat_count": 0,
-    "down_count": 4638,
-    "up_ratio_pct": 12.5,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 557,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 1299,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 2782,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 0,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 497,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 132,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 33,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-11-24",
-    "mmdd": "11-24",
-    "tag": "分歧",
-    "lu": 22,
-    "ld": 0,
-    "up_count": 2650,
-    "flat_count": 0,
-    "down_count": 2650,
-    "up_ratio_pct": 50.0,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 318,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 742,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 1590,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 0,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 1988,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 530,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 132,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-11-25",
-    "mmdd": "11-25",
-    "tag": "分歧",
-    "lu": 22,
-    "ld": 0,
-    "up_count": 2650,
-    "flat_count": 662,
-    "down_count": 1988,
-    "up_ratio_pct": 50.0,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 239,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 557,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 1192,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 662,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 1988,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 530,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 132,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-11-26",
-    "mmdd": "11-26",
-    "tag": "分歧",
-    "lu": 17,
-    "ld": 0,
-    "up_count": 1988,
-    "flat_count": 0,
-    "down_count": 3312,
-    "up_ratio_pct": 37.5,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 397,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 927,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 1988,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 0,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 1491,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 398,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 99,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-11-27",
-    "mmdd": "11-27",
-    "tag": "分歧",
-    "lu": 22,
-    "ld": 0,
-    "up_count": 2650,
-    "flat_count": 0,
-    "down_count": 2650,
-    "up_ratio_pct": 50.0,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 318,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 742,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 1590,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 0,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 1988,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 530,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 132,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-11-30",
-    "mmdd": "11-30",
-    "tag": "分歧",
-    "lu": 17,
-    "ld": 0,
-    "up_count": 1988,
-    "flat_count": 0,
-    "down_count": 3312,
-    "up_ratio_pct": 37.5,
-    "seal_rate_pct": null,
-    "broken_limit_count": null,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 397,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 927,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 1988,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 0,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 1491,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 398,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 99,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-01",
-    "mmdd": "12-01",
-    "tag": "分歧",
-    "lu": 65,
-    "ld": 0,
-    "up_count": null,
-    "flat_count": null,
-    "down_count": null,
-    "up_ratio_pct": 100.0,
-    "seal_rate_pct": 63.1,
-    "broken_limit_count": 38,
-    "max_limit_up_boards": 5,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": null
-  },
-  {
-    "date": "2026-12-02",
-    "mmdd": "12-02",
-    "tag": "分歧",
-    "lu": 85,
-    "ld": 0,
-    "up_count": null,
-    "flat_count": null,
-    "down_count": null,
-    "up_ratio_pct": 50.0,
-    "seal_rate_pct": 74.6,
-    "broken_limit_count": 29,
-    "max_limit_up_boards": 6,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": null
-  },
-  {
-    "date": "2026-12-03",
-    "mmdd": "12-03",
-    "tag": "分歧",
-    "lu": 88,
-    "ld": 0,
-    "up_count": null,
-    "flat_count": null,
-    "down_count": null,
-    "up_ratio_pct": 50.0,
-    "seal_rate_pct": 76.5,
-    "broken_limit_count": 27,
-    "max_limit_up_boards": 6,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": null
-  },
-  {
-    "date": "2026-12-04",
-    "mmdd": "12-04",
-    "tag": "冰点",
-    "lu": 37,
-    "ld": 0,
-    "up_count": null,
-    "flat_count": null,
-    "down_count": null,
-    "up_ratio_pct": 66.7,
-    "seal_rate_pct": 57.8,
-    "broken_limit_count": 27,
-    "max_limit_up_boards": 3,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": null
-  },
-  {
-    "date": "2026-12-07",
-    "mmdd": "12-07",
-    "tag": "分歧",
-    "lu": 51,
-    "ld": 0,
-    "up_count": null,
-    "flat_count": null,
-    "down_count": null,
-    "up_ratio_pct": 66.7,
-    "seal_rate_pct": 68.9,
-    "broken_limit_count": 23,
-    "max_limit_up_boards": 4,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": null
-  },
-  {
-    "date": "2026-12-08",
-    "mmdd": "12-08",
-    "tag": "主升",
-    "lu": 108,
-    "ld": 0,
-    "up_count": null,
-    "flat_count": null,
-    "down_count": null,
-    "up_ratio_pct": 16.7,
-    "seal_rate_pct": 81.2,
-    "broken_limit_count": 25,
-    "max_limit_up_boards": 4,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": null
-  },
-  {
-    "date": "2026-12-09",
-    "mmdd": "12-09",
-    "tag": "分歧",
-    "lu": 53,
-    "ld": 7,
-    "up_count": 1024,
-    "flat_count": 0,
-    "down_count": 4463,
-    "up_ratio_pct": 50.0,
-    "seal_rate_pct": 71.6,
-    "broken_limit_count": 21,
-    "max_limit_up_boards": 5,
-    "zr_avg_pct": null,
-    "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": null,
-    "turnover_yi": null,
-    "buckets": [
-      {
-        "label": "≤-7%",
-        "count": 536,
-        "color": "#10b981"
-      },
-      {
-        "label": "-7~-3%",
-        "count": 1250,
-        "color": "#10b981"
-      },
-      {
-        "label": "-3~0%",
-        "count": 2677,
-        "color": "#10b981"
-      },
-      {
-        "label": "平",
-        "count": 0,
-        "color": "#64748b"
-      },
-      {
-        "label": "0~3%",
-        "count": 768,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "3~7%",
-        "count": 205,
-        "color": "#f43f5e"
-      },
-      {
-        "label": "≥7%",
-        "count": 51,
-        "color": "#f43f5e"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-10",
-    "mmdd": "12-10",
-    "tag": "分歧",
-    "lu": 59,
+    "lu": 84,
     "ld": 1,
-    "up_count": 4670,
-    "flat_count": 126,
-    "down_count": 786,
-    "up_ratio_pct": 33.3,
-    "seal_rate_pct": 66.3,
-    "broken_limit_count": 30,
-    "max_limit_up_boards": 4,
+    "up_count": 3380,
+    "flat_count": 191,
+    "down_count": 1646,
+    "up_ratio_pct": 64.8,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 2,
     "zr_avg_pct": null,
     "zr_open_avg_pct": null,
     "zr_sample_count": null,
     "zr_red_rate_pct": null,
     "promoted_count": null,
     "promote_rate_pct": null,
-    "limit_up_ladder": null,
+    "limit_up_ladder": [
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 1
+      }
+    ],
     "turnover_yi": null,
     "buckets": [
       {
@@ -1428,27 +447,1077 @@
       },
       {
         "label": "-7~-3%",
-        "count": 46,
+        "count": 104,
         "color": "#10b981"
       },
       {
         "label": "-3~0%",
-        "count": 726,
+        "count": 1528,
         "color": "#10b981"
       },
       {
         "label": "平",
-        "count": 126,
+        "count": 191,
         "color": "#64748b"
       },
       {
         "label": "0~3%",
-        "count": 3853,
+        "count": 2458,
         "color": "#f43f5e"
       },
       {
         "label": "3~7%",
-        "count": 696,
+        "count": 726,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 196,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-12",
+    "mmdd": "11-12",
+    "tag": "冰点",
+    "lu": 37,
+    "ld": 5,
+    "up_count": 838,
+    "flat_count": 60,
+    "down_count": 4318,
+    "up_ratio_pct": 16.1,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 3,
+    "zr_avg_pct": -0.92,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 84,
+    "zr_red_rate_pct": 36.9,
+    "promoted_count": 11,
+    "promote_rate_pct": 13.1,
+    "limit_up_ladder": [
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 1
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 10
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 71,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 905,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 3342,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 60,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 649,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 122,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 67,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-13",
+    "mmdd": "11-13",
+    "tag": "冰点",
+    "lu": 37,
+    "ld": 38,
+    "up_count": 744,
+    "flat_count": 57,
+    "down_count": 4414,
+    "up_ratio_pct": 14.3,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 4,
+    "zr_avg_pct": -1.54,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 37,
+    "zr_red_rate_pct": 37.8,
+    "promoted_count": 7,
+    "promote_rate_pct": 18.9,
+    "limit_up_ladder": [
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 1
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 2
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 4
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 258,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 1209,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 2947,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 57,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 585,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 100,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 59,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-16",
+    "mmdd": "11-16",
+    "tag": "冰点",
+    "lu": 32,
+    "ld": 64,
+    "up_count": 1108,
+    "flat_count": 89,
+    "down_count": 4019,
+    "up_ratio_pct": 21.2,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 4,
+    "zr_avg_pct": 0.99,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 36,
+    "zr_red_rate_pct": 47.2,
+    "promoted_count": 11,
+    "promote_rate_pct": 30.6,
+    "limit_up_ladder": [
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 1
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 2
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 8
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 503,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 1462,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 2054,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 89,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 910,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 150,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 48,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-17",
+    "mmdd": "11-17",
+    "tag": "冰点",
+    "lu": 37,
+    "ld": 73,
+    "up_count": 1215,
+    "flat_count": 119,
+    "down_count": 3882,
+    "up_ratio_pct": 23.3,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 3,
+    "zr_avg_pct": 0.23,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 32,
+    "zr_red_rate_pct": 50.0,
+    "promoted_count": 6,
+    "promote_rate_pct": 18.8,
+    "limit_up_ladder": [
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 1
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 5
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 258,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 1022,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 2602,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 119,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 997,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 149,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 69,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-18",
+    "mmdd": "11-18",
+    "tag": "冰点",
+    "lu": 40,
+    "ld": 42,
+    "up_count": 1277,
+    "flat_count": 117,
+    "down_count": 3822,
+    "up_ratio_pct": 24.5,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 4,
+    "zr_avg_pct": 1.61,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 37,
+    "zr_red_rate_pct": 51.4,
+    "promoted_count": 8,
+    "promote_rate_pct": 21.6,
+    "limit_up_ladder": [
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 1
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 7
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 125,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 653,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 3044,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 117,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1005,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 186,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 86,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-19",
+    "mmdd": "11-19",
+    "tag": "冰点",
+    "lu": 24,
+    "ld": 78,
+    "up_count": 637,
+    "flat_count": 47,
+    "down_count": 4532,
+    "up_ratio_pct": 12.2,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 3,
+    "zr_avg_pct": 0.27,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 40,
+    "zr_red_rate_pct": 47.5,
+    "promoted_count": 5,
+    "promote_rate_pct": 12.5,
+    "limit_up_ladder": [
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 3
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 2
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 253,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 1775,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 2504,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 47,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 491,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 103,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 43,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-20",
+    "mmdd": "11-20",
+    "tag": "冰点",
+    "lu": 28,
+    "ld": 65,
+    "up_count": 297,
+    "flat_count": 22,
+    "down_count": 4896,
+    "up_ratio_pct": 5.7,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 4,
+    "zr_avg_pct": -3.5,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 24,
+    "zr_red_rate_pct": 29.2,
+    "promoted_count": 3,
+    "promote_rate_pct": 12.5,
+    "limit_up_ladder": [
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 2
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 1
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 1092,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 2864,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 940,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 22,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 208,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 45,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 44,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-23",
+    "mmdd": "11-23",
+    "tag": "主升",
+    "lu": 146,
+    "ld": 3,
+    "up_count": 4306,
+    "flat_count": 127,
+    "down_count": 779,
+    "up_ratio_pct": 82.6,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 5,
+    "zr_avg_pct": 7.69,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 28,
+    "zr_red_rate_pct": 92.9,
+    "promoted_count": 16,
+    "promote_rate_pct": 57.1,
+    "limit_up_ladder": [
+      {
+        "boards": 5,
+        "label": "5板",
+        "count": 2
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 1
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 13
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 14,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 94,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 671,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 127,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 2206,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 1593,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 507,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-24",
+    "mmdd": "11-24",
+    "tag": "分歧",
+    "lu": 56,
+    "ld": 2,
+    "up_count": 1837,
+    "flat_count": 114,
+    "down_count": 3267,
+    "up_ratio_pct": 35.2,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 4,
+    "zr_avg_pct": 4.18,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 146,
+    "zr_red_rate_pct": 75.3,
+    "promoted_count": 30,
+    "promote_rate_pct": 20.5,
+    "limit_up_ladder": [
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 1
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 4
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 25
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 16,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 248,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 3003,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 114,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1346,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 343,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 148,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-25",
+    "mmdd": "11-25",
+    "tag": "分歧",
+    "lu": 51,
+    "ld": 48,
+    "up_count": 567,
+    "flat_count": 61,
+    "down_count": 4587,
+    "up_ratio_pct": 10.9,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 5,
+    "zr_avg_pct": -1.37,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 56,
+    "zr_red_rate_pct": 33.9,
+    "promoted_count": 14,
+    "promote_rate_pct": 25.0,
+    "limit_up_ladder": [
+      {
+        "boards": 5,
+        "label": "5板",
+        "count": 1
+      },
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 2
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 6
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 5
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 755,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 2318,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1514,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 61,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 411,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 80,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 76,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-26",
+    "mmdd": "11-26",
+    "tag": "分歧",
+    "lu": 67,
+    "ld": 5,
+    "up_count": 1683,
+    "flat_count": 163,
+    "down_count": 3374,
+    "up_ratio_pct": 32.2,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 5,
+    "zr_avg_pct": 3.22,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 51,
+    "zr_red_rate_pct": 66.7,
+    "promoted_count": 15,
+    "promote_rate_pct": 29.4,
+    "limit_up_ladder": [
+      {
+        "boards": 5,
+        "label": "5板",
+        "count": 1
+      },
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 1
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 4
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 9
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 59,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 497,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 2818,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 163,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1302,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 264,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 117,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-27",
+    "mmdd": "11-27",
+    "tag": "主升",
+    "lu": 425,
+    "ld": 1,
+    "up_count": 5024,
+    "flat_count": 13,
+    "down_count": 181,
+    "up_ratio_pct": 96.3,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 6,
+    "zr_avg_pct": 5.49,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 67,
+    "zr_red_rate_pct": 82.1,
+    "promoted_count": 29,
+    "promote_rate_pct": 43.3,
+    "limit_up_ladder": [
+      {
+        "boards": 6,
+        "label": "6板",
+        "count": 1
+      },
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 3
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 3
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 22
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 5,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 28,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 148,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 13,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 650,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 1899,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 2475,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-30",
+    "mmdd": "11-30",
+    "tag": "主升",
+    "lu": 222,
+    "ld": 0,
+    "up_count": 4604,
+    "flat_count": 95,
+    "down_count": 521,
+    "up_ratio_pct": 88.2,
+    "seal_rate_pct": null,
+    "broken_limit_count": null,
+    "max_limit_up_boards": 5,
+    "zr_avg_pct": 8.54,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 425,
+    "zr_red_rate_pct": 97.9,
+    "promoted_count": 145,
+    "promote_rate_pct": 34.1,
+    "limit_up_ladder": [
+      {
+        "boards": 5,
+        "label": "5板",
+        "count": 2
+      },
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 2
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 10
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 131
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 3,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 12,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 506,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 95,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 2124,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 1694,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 786,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-01",
+    "mmdd": "12-01",
+    "tag": "分歧",
+    "lu": 64,
+    "ld": 16,
+    "up_count": 1498,
+    "flat_count": 135,
+    "down_count": 3582,
+    "up_ratio_pct": 28.7,
+    "seal_rate_pct": 63.1,
+    "broken_limit_count": 38,
+    "max_limit_up_boards": 5,
+    "zr_avg_pct": 0.45,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 221,
+    "zr_red_rate_pct": 48.9,
+    "promoted_count": 21,
+    "promote_rate_pct": 9.5,
+    "limit_up_ladder": [
+      {
+        "boards": 5,
+        "label": "5板",
+        "count": 1
+      },
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 3
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 11
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 6
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 87,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 900,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 2595,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 135,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1196,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 181,
         "color": "#f43f5e"
       },
       {
@@ -1459,60 +1528,611 @@
     ]
   },
   {
-    "date": "2026-12-11",
-    "mmdd": "12-11",
-    "tag": "分歧",
-    "lu": 58,
-    "ld": 6,
-    "up_count": 2923,
-    "flat_count": 177,
-    "down_count": 2479,
-    "up_ratio_pct": 52.4,
-    "seal_rate_pct": 67.4,
-    "broken_limit_count": 28,
-    "max_limit_up_boards": null,
-    "zr_avg_pct": null,
+    "date": "2026-12-02",
+    "mmdd": "12-02",
+    "tag": "启动",
+    "lu": 83,
+    "ld": 0,
+    "up_count": 3507,
+    "flat_count": 170,
+    "down_count": 1539,
+    "up_ratio_pct": 67.2,
+    "seal_rate_pct": 74.6,
+    "broken_limit_count": 29,
+    "max_limit_up_boards": 6,
+    "zr_avg_pct": 2.46,
     "zr_open_avg_pct": null,
-    "zr_sample_count": null,
-    "zr_red_rate_pct": null,
-    "promoted_count": null,
-    "promote_rate_pct": null,
-    "limit_up_ladder": [],
-    "turnover_yi": 17228.0,
+    "zr_sample_count": 64,
+    "zr_red_rate_pct": 62.5,
+    "promoted_count": 12,
+    "promote_rate_pct": 18.8,
+    "limit_up_ladder": [
+      {
+        "boards": 6,
+        "label": "6板",
+        "count": 1
+      },
+      {
+        "boards": 5,
+        "label": "5板",
+        "count": 2
+      },
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 2
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 1
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 6
+      }
+    ],
+    "turnover_yi": null,
     "buckets": [
       {
         "label": "≤-7%",
-        "count": 50,
+        "count": 9,
         "color": "#10b981"
       },
       {
         "label": "-7~-3%",
-        "count": 404,
+        "count": 96,
         "color": "#10b981"
       },
       {
         "label": "-3~0%",
-        "count": 2025,
+        "count": 1434,
         "color": "#10b981"
       },
       {
         "label": "平",
-        "count": 177,
+        "count": 170,
         "color": "#64748b"
       },
       {
         "label": "0~3%",
-        "count": 2468,
+        "count": 2568,
         "color": "#f43f5e"
       },
       {
         "label": "3~7%",
-        "count": 363,
+        "count": 755,
         "color": "#f43f5e"
       },
       {
         "label": "≥7%",
-        "count": 92,
+        "count": 184,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-03",
+    "mmdd": "12-03",
+    "tag": "分歧",
+    "lu": 87,
+    "ld": 16,
+    "up_count": 3367,
+    "flat_count": 160,
+    "down_count": 1690,
+    "up_ratio_pct": 64.5,
+    "seal_rate_pct": 76.5,
+    "broken_limit_count": 27,
+    "max_limit_up_boards": 6,
+    "zr_avg_pct": 1.16,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 83,
+    "zr_red_rate_pct": 55.4,
+    "promoted_count": 14,
+    "promote_rate_pct": 16.9,
+    "limit_up_ladder": [
+      {
+        "boards": 6,
+        "label": "6板",
+        "count": 1
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 1
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 12
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 51,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 249,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1390,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 160,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 2781,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 443,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 143,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-04",
+    "mmdd": "12-04",
+    "tag": "冰点",
+    "lu": 37,
+    "ld": 62,
+    "up_count": 449,
+    "flat_count": 21,
+    "down_count": 4749,
+    "up_ratio_pct": 8.6,
+    "seal_rate_pct": 57.8,
+    "broken_limit_count": 27,
+    "max_limit_up_boards": 3,
+    "zr_avg_pct": -3.01,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 87,
+    "zr_red_rate_pct": 28.7,
+    "promoted_count": 10,
+    "promote_rate_pct": 11.5,
+    "limit_up_ladder": [
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 3
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 7
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 614,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 2988,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1147,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 21,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 308,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 90,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 51,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "mmdd": "12-07",
+    "tag": "分歧",
+    "lu": 51,
+    "ld": 46,
+    "up_count": 1534,
+    "flat_count": 132,
+    "down_count": 3554,
+    "up_ratio_pct": 29.4,
+    "seal_rate_pct": 68.9,
+    "broken_limit_count": 23,
+    "max_limit_up_boards": 4,
+    "zr_avg_pct": 1.65,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 37,
+    "zr_red_rate_pct": 62.2,
+    "promoted_count": 10,
+    "promote_rate_pct": 27.0,
+    "limit_up_ladder": [
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 2
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 3
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 5
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 196,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 1380,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1978,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 132,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1141,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 305,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 88,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "mmdd": "12-08",
+    "tag": "主升",
+    "lu": 108,
+    "ld": 4,
+    "up_count": 4881,
+    "flat_count": 32,
+    "down_count": 306,
+    "up_ratio_pct": 93.5,
+    "seal_rate_pct": 81.2,
+    "broken_limit_count": 25,
+    "max_limit_up_boards": 4,
+    "zr_avg_pct": 3.51,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 51,
+    "zr_red_rate_pct": 76.5,
+    "promoted_count": 13,
+    "promote_rate_pct": 25.5,
+    "limit_up_ladder": [
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 1
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 3
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 9
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 28,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 35,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 243,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 32,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 1863,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 2638,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 380,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-09",
+    "mmdd": "12-09",
+    "tag": "分歧",
+    "lu": 53,
+    "ld": 8,
+    "up_count": 993,
+    "flat_count": 88,
+    "down_count": 4140,
+    "up_ratio_pct": 19.0,
+    "seal_rate_pct": 71.6,
+    "broken_limit_count": 21,
+    "max_limit_up_boards": 5,
+    "zr_avg_pct": 0.87,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 108,
+    "zr_red_rate_pct": 44.4,
+    "promoted_count": 15,
+    "promote_rate_pct": 13.9,
+    "limit_up_ladder": [
+      {
+        "boards": 5,
+        "label": "5板",
+        "count": 1
+      },
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 1
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 3
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 10
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 42,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 653,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 3445,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 88,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 740,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 162,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 91,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-10",
+    "mmdd": "12-10",
+    "tag": "分歧",
+    "lu": 61,
+    "ld": 1,
+    "up_count": 4361,
+    "flat_count": 113,
+    "down_count": 747,
+    "up_ratio_pct": 83.5,
+    "seal_rate_pct": 66.3,
+    "broken_limit_count": 30,
+    "max_limit_up_boards": 4,
+    "zr_avg_pct": 2.82,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 53,
+    "zr_red_rate_pct": 62.3,
+    "promoted_count": 13,
+    "promote_rate_pct": 24.5,
+    "limit_up_ladder": [
+      {
+        "boards": 4,
+        "label": "4板",
+        "count": 2
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 4
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 7
+      }
+    ],
+    "turnover_yi": null,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 14,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 45,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 688,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 113,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 3572,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 674,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 115,
+        "color": "#f43f5e"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-11",
+    "mmdd": "12-11",
+    "tag": "分歧",
+    "lu": 57,
+    "ld": 6,
+    "up_count": 2836,
+    "flat_count": 162,
+    "down_count": 2221,
+    "up_ratio_pct": 54.3,
+    "seal_rate_pct": 67.4,
+    "broken_limit_count": 28,
+    "max_limit_up_boards": 5,
+    "zr_avg_pct": 2.14,
+    "zr_open_avg_pct": null,
+    "zr_sample_count": 61,
+    "zr_red_rate_pct": 60.7,
+    "promoted_count": 15,
+    "promote_rate_pct": 24.6,
+    "limit_up_ladder": [
+      {
+        "boards": 5,
+        "label": "5板",
+        "count": 1
+      },
+      {
+        "boards": 3,
+        "label": "3板",
+        "count": 3
+      },
+      {
+        "boards": 2,
+        "label": "2板",
+        "count": 11
+      }
+    ],
+    "turnover_yi": 17228.0,
+    "buckets": [
+      {
+        "label": "≤-7%",
+        "count": 48,
+        "color": "#10b981"
+      },
+      {
+        "label": "-7~-3%",
+        "count": 373,
+        "color": "#10b981"
+      },
+      {
+        "label": "-3~0%",
+        "count": 1800,
+        "color": "#10b981"
+      },
+      {
+        "label": "平",
+        "count": 162,
+        "color": "#64748b"
+      },
+      {
+        "label": "0~3%",
+        "count": 2396,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "3~7%",
+        "count": 352,
+        "color": "#f43f5e"
+      },
+      {
+        "label": "≥7%",
+        "count": 88,
         "color": "#f43f5e"
       }
     ]
