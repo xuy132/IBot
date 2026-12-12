@@ -27,6 +27,12 @@
     return v !== undefined && v !== null && String(v).trim() !== "";
   }
 
+  function toNum(v) {
+    if (!hasVal(v)) return null;
+    const n = Number(v);
+    return Number.isNaN(n) ? null : n;
+  }
+
   function fmtPct(v, digits = 2) {
     if (!hasVal(v)) return "--";
     const num = Number(v);
@@ -100,7 +106,6 @@
     }
   }
 
-  // 近期情绪胶囊始终渲染（无论实时态还是历史态），方便随时点选切换
   function renderRecentPills(snap, review) {
     const pillsWrap = document.getElementById("recentDaysPills");
     if (!pillsWrap) return;
@@ -190,16 +195,23 @@
       const name = String(item.name || code).replace(/\s+/g, "");
       const priceVal = toNum(item.close_price) ?? toNum(item.last_price) ?? toNum(item.price);
       const stopVal = toNum(item.stop_price);
-      const chgRaw = toNum(item.change_pct) ?? toNum(item.cum_ret_pct);
       const stopPct = priceVal && stopVal ? (((stopVal - priceVal) / priceVal) * 100).toFixed(1) + "%" : "--";
       const resCount = Array.isArray(item.strategies) ? item.strategies.length : 1;
 
-      // 提取短盘口摘要
-      let brief = "--";
+      // 提取短盘口摘要，并去掉重复的“现价xxx(+x.xx%) / ”前缀
+      let rawBrief = "";
       if (item.analysis && item.analysis.includes("【实测盘口】")) {
-        brief = item.analysis.split("【实测盘口】")[1].trim();
+        rawBrief = item.analysis.split("【实测盘口】")[1].trim();
       } else if (item.factor_scores) {
-        brief = `承接 ${item.factor_scores.intraday_hold ?? "--"} · 均线 ${item.factor_scores.ma_trend ?? "--"}`;
+        rawBrief = `承接 ${item.factor_scores.intraday_hold ?? "--"} · 均线 ${item.factor_scores.ma_trend ?? "--"}`;
+      }
+      const brief = rawBrief.replace(/^现价[\d.]+\([+-]?[\d.]+%\)\s*\/\s*/, "") || "--";
+
+      // 若复盘 change_pct 为 0 或缺失，自动从实测盘口括号提取真实涨跌幅
+      let chgRaw = toNum(item.change_pct) ?? toNum(item.cum_ret_pct);
+      if (chgRaw === null || Math.abs(chgRaw) < 0.0001) {
+        const m = rawBrief.match(/\(([+-]?[\d.]+)%\)/);
+        if (m) chgRaw = Number(m[1]);
       }
 
       let statusHtml = `<span class="badge">入选</span>`;
@@ -222,12 +234,6 @@
         </tr>
       `;
     }).join("");
-  }
-
-  function toNum(v) {
-    if (!hasVal(v)) return null;
-    const n = Number(v);
-    return Number.isNaN(n) ? null : n;
   }
 
   function renderReviewCenter(snap, review) {
@@ -262,7 +268,6 @@
     renderAll();
   };
 
-  // 点击行打开分时/K线 + 7维因子打分明细弹窗
   window.__openGuanlanChart = function (code, name) {
     modalCode = String(code || "").trim();
     const mask = document.getElementById("stockModalMask");
@@ -318,7 +323,6 @@
       };
     });
 
-    // 只有在主动查看历史日期时才覆写顶部实时区；默认实时态下绝不覆写顶部
     if (window.APP_STATE.viewingDate) {
       renderHistoricalTop(currentSnap, currentReview);
     }
@@ -395,7 +399,6 @@
       });
     });
 
-    // 默认启动即为实时模式：加载 today/review 供下半截使用，绝不覆写顶部实时区
     await switchToLiveMode();
 
     const sel = document.getElementById("archiveSelect");
