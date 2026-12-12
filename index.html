@@ -8,7 +8,6 @@
     :root {
       --bg: #070b14;
       --panel: #0d1322;
-      --panel-2: #121a2e;
       --panel-hover: #162038;
       --border: rgba(148, 163, 184, 0.12);
       --border-hi: rgba(56, 189, 248, 0.36);
@@ -35,7 +34,7 @@
       font-size: 13px;
       line-height: 1.5;
       min-height: 100vh;
-      padding: 18px 20px 40px;
+      padding: 18px 20px 44px;
       font-variant-numeric: tabular-nums;
     }
 
@@ -44,107 +43,61 @@
     .pos { color: var(--up) !important; }
     .neg { color: var(--dn) !important; }
 
-    /* 通用 Bento 卡片与灵动悬停 */
     .card {
       background: linear-gradient(180deg, rgba(18, 26, 46, 0.86) 0%, rgba(13, 19, 34, 0.96) 100%);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 16px 18px;
-      transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+      transition: border-color 0.22s ease, box-shadow 0.22s ease;
     }
-    .card:hover {
-      border-color: rgba(148, 163, 184, 0.24);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
-    }
+    .card:hover { border-color: rgba(148, 163, 184, 0.24); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28); }
 
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .card-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .card-title { font-size: 14px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
 
     .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-family: var(--mono);
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid var(--border);
-      color: var(--text-2);
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-family: var(--mono);
+      background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border); color: var(--text-2);
     }
     .chip-gold { border-color: rgba(251, 191, 36, 0.35); color: var(--gold); background: rgba(251, 191, 36, 0.08); }
     .chip-sky { border-color: rgba(56, 189, 248, 0.35); color: var(--accent); background: rgba(56, 189, 248, 0.08); }
 
-    /* 顶栏 */
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 18px;
-    }
+    /* 顶栏与指数 */
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-logo {
       width: 34px; height: 34px; border-radius: 9px;
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(56, 189, 248, 0.06));
-      border: 1px solid var(--border-hi);
-      color: var(--accent);
-      font-family: var(--mono); font-weight: 700; font-size: 13px;
-      display: grid; place-items: center;
+      border: 1px solid var(--border-hi); color: var(--accent);
+      font-family: var(--mono); font-weight: 700; font-size: 13px; display: grid; place-items: center;
     }
     .brand-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
     .brand-sub { font-size: 11.5px; color: var(--text-3); margin-top: 1px; }
-    .live-dot {
-      width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
-      box-shadow: 0 0 8px var(--accent);
-      animation: pulse 2s infinite;
-    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse 2s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-    /* 指数栏 */
     .idx-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    .idx-card {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 16px;
-    }
+    .idx-card { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; }
     .idx-name { color: var(--text-2); font-size: 12.5px; }
     .idx-val { font-family: var(--mono); font-size: 14px; font-weight: 600; }
 
-    /* 第一层 Bento：左侧温度 + 右侧微观盘面 */
-    .bento-top { display: grid; grid-template-columns: 1fr 1.25fr; gap: 14px; }
+    /* 左右双栏网格 */
+    .bento-2col { display: grid; grid-template-columns: 1fr 1.15fr; gap: 14px; }
+    .bento-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
+    /* 温度与历史胶囊 */
     .regime-banner {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid var(--border);
-      border-left: 3px solid var(--gold);
-      border-radius: var(--radius-md);
-      padding: 12px 14px;
-      margin-bottom: 12px;
+      background: rgba(15, 23, 42, 0.72); border: 1px solid var(--border);
+      border-left: 3px solid var(--gold); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 12px;
     }
     .regime-main { font-size: 14.5px; font-weight: 700; color: var(--gold); margin-bottom: 3px; }
     .regime-sub { font-size: 12px; color: var(--text-2); }
-
     .day-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .day-pill {
-      background: rgba(15, 23, 42, 0.75);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 7px 10px;
-      font-family: var(--mono); font-size: 11.5px; color: var(--text-2);
-      cursor: pointer; text-align: center;
-      transition: all 0.18s ease;
+      background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 7px 10px; font-family: var(--mono); font-size: 11.5px; color: var(--text-2);
+      cursor: pointer; text-align: center; transition: all 0.18s ease;
     }
     .day-pill:hover { border-color: var(--border-hi); color: var(--text); transform: translateY(-1px); }
     .day-pill.active { border-color: var(--gold); color: var(--gold); background: rgba(251, 191, 36, 0.08); }
@@ -155,74 +108,46 @@
     .bucket-box {
       display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end;
       height: 112px; padding: 12px 10px 8px;
-      background: rgba(9, 13, 24, 0.65); border: 1px solid var(--border); border-radius: var(--radius-md);
-      margin-bottom: 12px;
+      background: rgba(9, 13, 24, 0.65); border: 1px solid var(--border); border-radius: var(--radius-md); margin-bottom: 12px;
     }
     .bucket-col { display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
     .bucket-num { font-family: var(--mono); font-size: 11px; color: var(--text-2); }
     .bucket-bar { width: 22px; border-radius: 4px; min-height: 4px; transition: height 0.35s ease; }
     .bucket-lbl { font-family: var(--mono); font-size: 10.5px; color: var(--text-3); }
 
-    .micro-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
-    .micro-cell {
-      background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border);
-      border-radius: var(--radius-md); padding: 10px 12px;
-    }
+    .micro-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .micro-cell { background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; }
     .micro-k { font-size: 11.5px; color: var(--text-2); margin-bottom: 4px; }
     .micro-v { font-family: var(--mono); font-size: 15px; font-weight: 700; margin-bottom: 3px; }
     .micro-sub { font-size: 11px; color: var(--text-3); font-family: var(--mono); }
 
-    /* 第二层 Bento：策略表现 + 因子权重 + 紧凑策略共振条 */
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
-    .stat-mini {
-      background: rgba(15, 23, 42, 0.68); border: 1px solid var(--border);
-      border-radius: var(--radius-md); padding: 10px 12px;
-    }
+    /* 第二层：左策略表现 + 右7维权重条形图 */
+    .kpi-2x2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stat-mini { background: rgba(15, 23, 42, 0.68); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; }
     .stat-mini-k { font-size: 11.5px; color: var(--text-2); margin-bottom: 4px; }
     .stat-mini-v { font-family: var(--mono); font-size: 15px; font-weight: 700; }
 
     .strip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .strip-label { font-size: 11.5px; color: var(--text-3); margin-right: 4px; }
-    .weight-tag, .judge-pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 5px 10px; border-radius: var(--radius-sm);
-      background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border);
-      font-size: 12px; color: var(--text-2);
-      transition: all 0.18s ease;
+    .judge-pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border); font-size: 12px; color: var(--text-2);
+      cursor: pointer; transition: all 0.18s ease;
     }
+    .judge-pill:hover, .judge-pill.active { border-color: var(--border-hi); color: var(--text); background: rgba(56, 189, 248, 0.1); }
     .weight-val { font-family: var(--mono); color: var(--text); font-weight: 600; }
-    .judge-pill { cursor: pointer; }
-    .judge-pill:hover, .judge-pill.active {
-      border-color: var(--border-hi); color: var(--text); background: rgba(56, 189, 248, 0.1);
-    }
 
-    /* 超额走势（无数据时自动隐藏，不留黑框） */
-    .curve-card.is-empty { display: none; }
-    .curve-stage {
-      height: 210px; background: rgba(9, 13, 24, 0.65);
-      border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden;
-    }
-    .curve-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; flex-wrap: wrap; gap: 8px; }
-    .legend-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .legend-chip {
-      display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px;
-      border-radius: 6px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.8);
-      color: var(--text-2); font-size: 11.5px; cursor: pointer;
-    }
-    .legend-chip.locked { border-color: var(--accent); color: var(--text); }
-    .legend-chip.dimmed { opacity: 0.35; }
-    .legend-swatch { width: 12px; height: 2px; display: inline-block; }
+    .factor-bars { display: flex; flex-direction: column; gap: 11px; margin-top: 2px; }
+    .factor-row { display: grid; grid-template-columns: 72px 1fr 44px; align-items: center; gap: 10px; }
+    .factor-name { font-size: 12px; color: var(--text-2); }
+    .factor-track { height: 7px; border-radius: 999px; background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border); overflow: hidden; }
+    .factor-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0284c7, #38bdf8); transition: width 0.4s ease; }
+    .factor-num { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text); text-align: right; }
 
-    /* 第三层 Bento：左侧推荐池 + 右侧复盘与模拟账本 */
-    .bento-bottom { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; align-items: start; }
-    .side-stack { display: flex; flex-direction: column; gap: 14px; }
-
+    /* 第三层：全宽精选池表格 */
     .tab-group { display: flex; flex-wrap: wrap; gap: 6px; }
     .tab-btn {
-      background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border);
-      color: var(--text-2); border-radius: var(--radius-sm);
-      padding: 4px 10px; font-size: 11.5px; cursor: pointer;
-      transition: all 0.16s ease;
+      background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border); color: var(--text-2);
+      border-radius: var(--radius-sm); padding: 4px 10px; font-size: 11.5px; cursor: pointer; transition: all 0.16s ease;
     }
     .tab-btn:hover { color: var(--text); border-color: rgba(148, 163, 184, 0.3); }
     .tab-btn.active { background: rgba(56, 189, 248, 0.14); border-color: var(--border-hi); color: var(--accent); font-weight: 600; }
@@ -231,45 +156,55 @@
     table { width: 100%; border-collapse: collapse; }
     th {
       text-align: left; font-size: 11.5px; font-weight: 500; color: var(--text-3);
-      padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap;
+      padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap;
     }
-    td {
-      padding: 10px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.07);
-      vertical-align: middle;
-    }
-    tbody tr { transition: background 0.15s ease; }
+    td { padding: 10px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.07); vertical-align: middle; }
+    tbody tr { cursor: pointer; transition: background 0.15s ease; }
     tbody tr:hover { background: var(--panel-hover); }
     tbody tr:last-child td { border-bottom: none; }
 
-    .stock-link { font-weight: 600; color: var(--text); cursor: pointer; transition: color 0.15s; }
-    .stock-link:hover { color: var(--accent); }
-    .stock-code { font-family: var(--mono); font-size: 11.5px; color: var(--text-3); margin-left: 5px; }
+    .stock-link { font-weight: 600; color: var(--text); transition: color 0.15s; }
+    tbody tr:hover .stock-link { color: var(--accent); }
+    .stock-code { font-family: var(--mono); font-size: 11.5px; color: var(--text-3); margin-left: 6px; }
 
     .badge {
-      display: inline-block; padding: 2px 7px; border-radius: 5px;
-      font-size: 11px; font-family: var(--mono); border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.8); color: var(--text-2);
+      display: inline-block; padding: 2px 8px; border-radius: 5px; font-size: 11px; font-family: var(--mono);
+      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.8); color: var(--text-2);
     }
     .badge-hold { border-color: rgba(56, 189, 248, 0.32); color: var(--accent); background: rgba(56, 189, 248, 0.08); }
     .badge-stop { border-color: rgba(16, 185, 129, 0.35); color: var(--dn); background: var(--dn-bg); }
-    .badge-buy { border-color: rgba(244, 63, 94, 0.38); color: var(--up); background: var(--up-bg); }
 
-    select.archive-sel {
-      background: rgba(15, 23, 42, 0.9); color: var(--text);
-      border: 1px solid var(--border); border-radius: var(--radius-sm);
-      padding: 4px 10px; font-family: var(--mono); font-size: 11.5px; outline: none;
-    }
-
-    .kv-box {
+    /* 第四层：独立收盘复盘中心（预留扩展槽） */
+    .review-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .review-pane {
       background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border);
-      border-radius: var(--radius-md); padding: 12px 14px;
-      font-size: 12.5px; color: var(--text-2); line-height: 1.65;
+      border-radius: var(--radius-md); padding: 12px 14px; font-size: 12.5px; color: var(--text-2); line-height: 1.65;
     }
+    .review-pane-title { font-size: 11.5px; color: var(--text-3); margin-bottom: 6px; font-family: var(--mono); }
+    select.archive-sel {
+      background: rgba(15, 23, 42, 0.9); color: var(--text); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 4px 10px; font-family: var(--mono); font-size: 11.5px; outline: none;
+    }
+
+    /* 行情与7维打分弹窗 */
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(3, 7, 18, 0.78); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px;
+    }
+    .modal-mask.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 780px; background: #0c1222; border: 1px solid var(--border-hi);
+      border-radius: var(--radius-lg); padding: 18px 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .modal-chart-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .modal-img-wrap {
+      background: #070b14; border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 8px; text-align: center; min-height: 240px; display: flex; align-items: center; justify-content: center;
+    }
+    .modal-img-wrap img { max-width: 100%; height: auto; border-radius: 6px; filter: invert(0.92) hue-rotate(180deg); }
 
     @media (max-width: 1024px) {
-      .bento-top, .bento-bottom { grid-template-columns: 1fr; }
-      .idx-grid { grid-template-columns: 1fr; }
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .bento-2col, .bento-equal, .review-grid, .idx-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -287,40 +222,40 @@
           <div class="brand-sub">观澜听涛 · 6+1 多策略因子矩阵与实测盘口引擎</div>
         </div>
       </div>
-      <div class="chip chip-sky"><span class="live-dot"></span><span>实时引擎</span></div>
+      <div class="chip chip-sky" id="engineStatusChip"><span class="live-dot"></span><span id="engineStatusText">实时引擎</span></div>
     </header>
 
-    <!-- 三大指数 -->
+    <!-- 三大指数（默认实时，历史查看态锁定对应快照） -->
     <section class="idx-grid" id="indicesRow">
       <div class="card idx-card"><span class="idx-name">上证指数</span><span class="idx-val" id="idx-sh000001">--</span></div>
       <div class="card idx-card"><span class="idx-name">深证成指</span><span class="idx-val" id="idx-sz399001">--</span></div>
       <div class="card idx-card"><span class="idx-name">中证1000</span><span class="idx-val" id="idx-sh000852">--</span></div>
     </section>
 
-    <!-- 第一层 Bento：左温度纪律 + 右微观盘面 -->
-    <section class="bento-top">
+    <!-- 第一层 Bento：左温度纪律 + 右微观盘面（默认实时，不被昨夜快照覆盖） -->
+    <section class="bento-2col">
       <div class="card" style="display:flex;flex-direction:column;justify-content:space-between">
         <div>
           <div class="card-head">
             <div class="card-title">市场温度与风控纪律</div>
-            <span class="chip chip-gold" id="regimeDateChip">--</span>
+            <span class="chip chip-gold" id="regimeDateChip">实时</span>
           </div>
           <div class="regime-banner">
-            <div class="regime-main" id="regimeMain">--</div>
+            <div class="regime-main" id="regimeMain">实时盘口监测中...</div>
             <div class="regime-sub" id="regimeSub">高阈值严选 · 不足阈值空仓</div>
           </div>
           <div class="day-pills" id="recentDaysPills"></div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:10px;border-top:1px solid var(--border)">
-          <span class="mono" style="font-size:11.5px;color:var(--text-3)" id="breadthFooterDate">--</span>
-          <button type="button" class="tab-btn" id="resetLiveBtn">切回最新</button>
+          <span class="mono" style="font-size:11.5px;color:var(--text-3)" id="breadthFooterDate">实时模式</span>
+          <button type="button" class="tab-btn active" id="resetLiveBtn">切回实时</button>
         </div>
       </div>
 
       <div class="card">
         <div class="card-head">
           <div class="card-title">A股微观盘面与情绪分布</div>
-          <span class="chip chip-gold" id="microDateChip">--</span>
+          <span class="chip chip-gold" id="microDateChip">实时</span>
         </div>
         <div class="breadth-bar" id="breadthBar"></div>
         <div class="breadth-meta" id="breadthMeta">
@@ -330,83 +265,96 @@
         </div>
         <div class="bucket-box" id="bucketBox"></div>
         <div class="micro-grid" id="microGrid"></div>
-        <div id="ladderBox" style="font-size:12px;color:var(--text-2)"></div>
       </div>
     </section>
 
-    <!-- 第二层 Bento：策略表现 + 因子权重 + 策略共振过滤条 -->
-    <section class="card">
-      <div class="card-head">
-        <div class="card-title">策略表现与因子矩阵</div>
-        <span class="chip" id="snapDateChip">快照 --</span>
-      </div>
-      <div class="kpi-grid" id="kpiRow"></div>
-      <div class="strip-row" id="weightsWrap" style="margin-bottom:10px"></div>
-      <div class="strip-row" id="judgeStrip"></div>
-    </section>
-
-    <!-- 分赛道超额走势（仅快照含曲线数据时展示，空态自动收起不留黑框） -->
-    <section class="card curve-card is-empty" id="curveSection">
-      <div class="card-head">
-        <div class="card-title">分赛道扩展均值超额走势</div>
-        <div class="tab-group" id="curveHorizonGroup">
-          <button type="button" class="tab-btn active" data-horizon="T+5">T+5</button>
-          <button type="button" class="tab-btn" data-horizon="T+10">T+10</button>
-          <button type="button" class="tab-btn" data-horizon="T+20">T+20</button>
+    <!-- 第二层 Bento：左策略表现与共振 + 右7维因子动态权重图 -->
+    <section class="bento-equal">
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between">
+        <div>
+          <div class="card-head">
+            <div class="card-title">策略表现与共振矩阵</div>
+            <span class="chip" id="snapDateChip">快照 --</span>
+          </div>
+          <div class="kpi-2x2" id="kpiRow"></div>
+        </div>
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+          <div style="font-size:11.5px;color:var(--text-3);margin-bottom:8px">策略共振筛选（点击过滤下方精选池）</div>
+          <div class="strip-row" id="judgeStrip"></div>
         </div>
       </div>
-      <div class="curve-stage" id="curveStage"></div>
-      <div class="curve-foot">
-        <div class="legend-row" id="curveLegend"></div>
-        <div class="mono" style="font-size:11.5px;color:var(--text-3)" id="curveHud"></div>
-      </div>
-    </section>
 
-    <!-- 第三层 Bento：左侧推荐/复盘池 + 右侧复盘归档与模拟账本 -->
-    <section class="bento-bottom">
       <div class="card">
         <div class="card-head">
-          <div class="card-title">精选候选与复盘跟踪池</div>
-          <div class="tab-group" id="poolFilters"></div>
+          <div class="card-title">7维因子动态权重分布</div>
+          <span class="chip chip-sky">实测自适应</span>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>标的</th>
-                <th>主策略</th>
-                <th>综合分</th>
-                <th>价格 / 涨跌</th>
-                <th>状态与信号</th>
-              </tr>
-            </thead>
-            <tbody id="poolTbody"></tbody>
-          </table>
-        </div>
+        <div class="factor-bars" id="weightsWrap"></div>
       </div>
+    </section>
 
-      <div class="side-stack">
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">10万人民币实盘模拟账本</div>
-            <span class="chip chip-sky" id="ledgerEquityChip">账户 --</span>
-          </div>
-          <div class="kv-box" id="ledgerSummary">加载中...</div>
-        </div>
+    <!-- 第三层 Bento：全宽精选候选与复盘跟踪池 -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">精选候选与复盘跟踪池 <span style="font-size:11.5px;color:var(--text-3);font-weight:400">（点击任意行查看分时/K线与7维打分）</span></div>
+        <div class="tab-group" id="poolFilters"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>标的</th>
+              <th>主策略 / 共振</th>
+              <th>综合分</th>
+              <th>参考现价</th>
+              <th>止损失效价</th>
+              <th>实测盘口摘要</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody id="poolTbody"></tbody>
+        </table>
+      </div>
+    </section>
 
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">收盘复盘归档</div>
-            <select class="archive-sel" id="archiveSelect"></select>
+    <!-- 第四层 Bento：独立全宽收盘复盘中心（预留功能 Tab 扩展槽） -->
+    <section class="card" id="reviewCenterSection">
+      <div class="card-head">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <div class="card-title">收盘复盘中心</div>
+          <div class="tab-group" id="reviewSubTabs">
+            <button type="button" class="tab-btn active" data-rtab="overview">复盘总览</button>
+            <button type="button" class="tab-btn" data-rtab="curve">超额曲线扩展槽</button>
           </div>
-          <div class="kv-box" id="reviewSummary">加载中...</div>
         </div>
+        <select class="archive-sel" id="archiveSelect"></select>
+      </div>
+      <div id="reviewOverviewPane" class="review-grid"></div>
+      <div id="reviewCurvePane" style="display:none;padding:18px;text-align:center;color:var(--text-3);background:rgba(15,23,42,0.6);border-radius:10px;border:1px solid var(--border)">
+        预留扩展模块：积累多日实测曲线真值后自动在此渲染超额走势对比
       </div>
     </section>
   </div>
 
+  <!-- 个股分时/K线与7维打分弹窗 -->
+  <div class="modal-mask" id="stockModalMask">
+    <div class="modal-box">
+      <div class="card-head" style="margin-bottom:10px">
+        <div class="card-title" id="modalStockTitle">标的详情</div>
+        <button type="button" class="tab-btn" id="closeModalBtn">关闭</button>
+      </div>
+      <div class="modal-chart-tabs" id="modalPeriodTabs">
+        <button type="button" class="tab-btn active" data-period="min">分时</button>
+        <button type="button" class="tab-btn" data-period="daily">日K</button>
+        <button type="button" class="tab-btn" data-period="weekly">周K</button>
+      </div>
+      <div class="modal-img-wrap" id="modalChartWrap"></div>
+      <div id="modalFactorsWrap" style="margin-top:12px"></div>
+    </div>
+  </div>
+
   <script src="./snapshot.js"></script>
   <script src="./realtime.js"></script>
-  <script src="./quote-modal.js"></script>
+  <script src="./chart.js"></script>
 </body>
 </html>
