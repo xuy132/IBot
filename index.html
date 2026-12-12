@@ -223,7 +223,7 @@
       </article>
     </section>
 
-    <!-- 第二层：策略表现与7维因子权重 -->
+    <!-- 第二层：策略表现与共振矩阵（含近60日强弱排行 & 收益走势曲线）+ 7维因子权重 -->
     <section class="grid-2">
       <article class="card">
         <div class="card-head">
@@ -231,8 +231,30 @@
           <span class="chip" id="snapDateChip">快照 --</span>
         </div>
         <div class="kpi-row" id="kpiRow"></div>
-        <div class="sub-label">策略共振筛选（点击过滤下方精选池）</div>
+        <div class="sub-label">策略共振筛选（点击过滤下方精选池并高亮走势）</div>
         <div class="strip-row" id="judgeStrip"></div>
+
+        <!-- 阶段 1 新增：近60日策略强弱排行榜 & 收益走势曲线 -->
+        <div class="perf-box" id="strategyPerfBox">
+          <div class="perf-head">
+            <div>
+              <div class="perf-title">近60日策略强弱榜 & 收益走势 <span class="perf-rule-tag">赢多亏少优先</span></div>
+              <div class="perf-sub" id="perfMetaSub">滚动评估加载中...</div>
+            </div>
+            <div class="perf-controls">
+              <div class="tab-group" id="perfHorizonTabs">
+                <button type="button" class="tab-btn" data-horizon="T+1">T+1</button>
+                <button type="button" class="tab-btn active" data-horizon="T+5">T+5</button>
+                <button type="button" class="tab-btn" data-horizon="T+10">T+10</button>
+              </div>
+              <button type="button" class="btn-ghost" id="perfScopeBtn" title="切换仅显示前3名或全部策略">Top 3</button>
+            </div>
+          </div>
+
+          <div class="perf-chart-wrap" id="perfChartWrap"></div>
+          <div class="perf-legend" id="perfLegend"></div>
+          <div class="perf-rank-list" id="perfRankList"></div>
+        </div>
       </article>
 
       <article class="card">
@@ -280,7 +302,7 @@
       </div>
       <div id="reviewOverviewPane" class="review-grid"></div>
       <div id="reviewCurvePane" style="display:none;color:var(--text-2);font-size:12.5px;line-height:1.7">
-        系统按北京交易时段由外置调度准点触发：盘前/午间执行 7 维量化因子与 6 策略共振扫描；晚间收盘后先同步更新近 30 个交易日全市场涨跌分布、连板高度与连板梯队历史，再执行收盘复盘归档。
+        系统按北京交易时段由外置调度准点触发：盘前/午间执行 7 维量化因子与 6 策略共振扫描；晚间收盘后先同步更新近 30 个交易日全市场涨跌分布、连板高度与连板梯队历史，再执行收盘复盘归档与近 60 日策略强弱评估。
       </div>
     </section>
   </div>
