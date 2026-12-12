@@ -234,7 +234,7 @@
         <div class="sub-label">策略共振筛选（点击过滤下方精选池并高亮走势）</div>
         <div class="strip-row" id="judgeStrip"></div>
 
-        <!-- 阶段 1 新增：近60日策略强弱排行榜 & 收益走势曲线 -->
+        <!-- 阶段 1：近60日策略强弱排行榜 & 收益走势曲线 -->
         <div class="perf-box" id="strategyPerfBox">
           <div class="perf-head">
             <div>
@@ -264,6 +264,18 @@
         </div>
         <div id="weightsWrap"></div>
       </article>
+    </section>
+
+    <!-- 阶段 2 新增：图像选股模式 · 形态雷达（20日迷你K线 + 上方套牢筹码） -->
+    <section class="card" id="patternRadarSection">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">图像选股模式 · 形态雷达 <span class="sub-inline">（20日迷你K线 + 近60日上方套牢筹码测算，点击卡片看大图）</span></h2>
+          <div class="perf-sub" id="radarMetaSub">无状态 K 线结构识别加载中...</div>
+        </div>
+        <div class="tab-group" id="radarPatternTabs"></div>
+      </div>
+      <div class="radar-grid" id="radarCardsGrid"></div>
     </section>
 
     <!-- 第三层：精选候选与复盘跟踪池 -->
@@ -302,7 +314,7 @@
       </div>
       <div id="reviewOverviewPane" class="review-grid"></div>
       <div id="reviewCurvePane" style="display:none;color:var(--text-2);font-size:12.5px;line-height:1.7">
-        系统按北京交易时段由外置调度准点触发：盘前/午间执行 7 维量化因子与 6 策略共振扫描；晚间收盘后先同步更新近 30 个交易日全市场涨跌分布、连板高度与连板梯队历史，再执行收盘复盘归档与近 60 日策略强弱评估。
+        系统按北京交易时段由外置调度准点触发：盘前/午间执行 7 维量化因子与 6 策略共振扫描；晚间收盘后先同步更新近 30 个交易日全市场涨跌分布、连板高度与连板梯队历史，再执行收盘复盘归档、近 60 日策略强弱评估与图像形态雷达扫描。
       </div>
     </section>
   </div>
