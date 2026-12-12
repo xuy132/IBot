@@ -354,7 +354,7 @@ body {
   gap: 6px;
 }
 
-/* 第二层 KPI、策略强弱榜与 7 维权重 */
+/* 第二层 KPI、策略强弱榜与 7 维权重 + 分赛道扩展均值超额走势 */
 .kpi-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -399,7 +399,6 @@ body {
   font-weight: 600;
 }
 
-/* 近60日策略强弱榜 & 收益走势面板 */
 .perf-box {
   margin-top: 12px;
   padding-top: 12px;
@@ -803,7 +802,7 @@ body {
   color: var(--up);
 }
 
-/* 第四层复盘中心 */
+/* 第四层复盘中心 + 10万模拟账本 + 明日锦囊 */
 .review-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -830,6 +829,83 @@ body {
   font-weight: 700;
   color: var(--accent);
   margin-bottom: 6px;
+}
+
+.ledger-panel-wrap {
+  margin-top: 10px;
+}
+
+.ledger-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .ledger-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ledger-box {
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.ledger-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ledger-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ledger-metrics > div {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(7, 11, 20, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ledger-metrics span {
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+
+.ledger-metrics b {
+  font-size: 12.5px;
+  color: #f8fafc;
+}
+
+.brief-line {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-bottom: 4px;
+}
+
+.brief-line b {
+  color: var(--text);
+}
+
+.ledger-card-empty {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px dashed rgba(148, 163, 184, 0.16);
+  font-size: 11.5px;
+  color: var(--text-3);
+  text-align: center;
 }
 
 .select-mini {
