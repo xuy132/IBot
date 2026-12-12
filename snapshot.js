@@ -5,6 +5,7 @@
   let poolRows = [];
   let currentSnap = null;
   let currentReview = null;
+  let sentimentHistory = [];
   let modalCode = "";
   let modalPeriod = "min";
 
@@ -47,28 +48,136 @@
     return Number.isNaN(num) ? String(v) : num.toFixed(digits);
   }
 
-  function syncLadderForDate(ms, dateStr) {
-    if (typeof window.__renderLimitUpLadder !== "function") return;
-    const baseObj = (ms && typeof ms === "object") ? { ...ms } : {};
-    const recent = Array.isArray(baseObj.recent_days) ? baseObj.recent_days : [];
-    const hitDay = dateStr ? recent.find((d) => d && d.date === dateStr) : null;
-    if (hitDay) {
-      if (!hasVal(baseObj.max_board) && hasVal(hitDay.max_limit_up_boards)) {
-        baseObj.max_board = hitDay.max_limit_up_boards;
-      }
-      if ((!Array.isArray(baseObj.ladder) || !baseObj.ladder.length) && Array.isArray(hitDay.limit_up_ladder)) {
-        baseObj.ladder = hitDay.limit_up_ladder;
-      }
-    }
-    window.__renderLimitUpLadder(baseObj);
+  function getHistorySeries(snap, review) {
+    if (Array.isArray(sentimentHistory) && sentimentHistory.length) return sentimentHistory;
+    const ms = (review && review.micro_sentiment) || (snap && snap.micro_sentiment) || {};
+    return Array.isArray(ms.recent_days) ? ms.recent_days : [];
   }
 
-  // 仅当用户主动查看某历史日期时，才用快照覆盖顶部实时区域
+  function findDayRecord(dateStr, snap, review) {
+    if (!dateStr) return null;
+    const list = getHistorySeries(snap, review);
+    return list.find((d) => d && d.date === dateStr) || null;
+  }
+
+  function renderBreadthAndBuckets(breadth) {
+    const barEl = document.getElementById("breadthBar");
+    const metaEl = document.getElementById("breadthMeta");
+    const bucketEl = document.getElementById("bucketBox");
+
+    if (!breadth || !hasVal(breadth.total) || Number(breadth.total) <= 0) {
+      if (barEl) barEl.innerHTML = "";
+      if (metaEl) metaEl.innerHTML = `<span>涨 --</span><span>平 --</span><span>跌 --</span>`;
+      if (bucketEl) bucketEl.innerHTML = "";
+      return;
+    }
+
+    const total = Number(breadth.total);
+    const upC = Number(breadth.up_count || 0);
+    const flatC = Number(breadth.flat_count || 0);
+    const dnC = Number(breadth.down_count || 0);
+    const upPct = (upC / total) * 100;
+    const flatPct = (flatC / total) * 100;
+    const dnPct = (dnC / total) * 100;
+
+    if (barEl) {
+      barEl.innerHTML = `
+        <div style="width:${upPct.toFixed(1)}%;background:var(--up)"></div>
+        <div style="width:${flatPct.toFixed(1)}%;background:#64748b"></div>
+        <div style="width:${dnPct.toFixed(1)}%;background:var(--dn)"></div>
+      `;
+    }
+    if (metaEl) {
+      metaEl.innerHTML = `
+        <span class="pos">涨 ${upC} (${breadth.up_ratio_pct ?? upPct.toFixed(1)}%)</span>
+        <span style="color:var(--text-3)">平 ${flatC}</span>
+        <span class="neg">跌 ${dnC}</span>
+      `;
+    }
+    if (bucketEl && Array.isArray(breadth.buckets)) {
+      const maxB = Math.max(1, ...breadth.buckets.map((b) => Number(b.count) || 0));
+      bucketEl.innerHTML = breadth.buckets.map((b) => {
+        const h = Math.max(4, Math.round(((Number(b.count) || 0) / maxB) * 62));
+        return `
+          <div class="bucket-col">
+            <div class="bucket-num">${b.count ?? "--"}</div>
+            <div class="bucket-bar" style="height:${h}px;background:${b.color || "#64748b"}"></div>
+            <div class="bucket-lbl">${b.label}</div>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
+  function renderMicroAndLadder(msObj, dayRec) {
+    const m = { ...(msObj || {}) };
+    const d = dayRec || {};
+
+    const maxBoardVal = hasVal(m.max_board) ? m.max_board : d.max_limit_up_boards;
+    const ladderVal = (Array.isArray(m.ladder) && m.ladder.length)
+      ? m.ladder
+      : (Array.isArray(d.limit_up_ladder) ? d.limit_up_ladder : []);
+
+    const nonStLu = hasVal(m.non_st_lu) ? m.non_st_lu : d.lu;
+    const nonStLd = hasVal(m.non_st_ld) ? m.non_st_ld : d.ld;
+    const sealRate = hasVal(m.seal_rate_pct) ? m.seal_rate_pct : d.seal_rate_pct;
+    const amountYi = hasVal(m.total_amount_yi) ? m.total_amount_yi : d.turnover_yi;
+    const zbCount = hasVal(m.zb_count) ? m.zb_count : d.broken_limit_count;
+
+    const zrAvg = hasVal(m.zr_avg_pct) ? m.zr_avg_pct : d.zr_avg_pct;
+    const zrSample = hasVal(m.zr_sample) ? m.zr_sample : d.zr_sample_count;
+    const zrRed = hasVal(m.zr_red_rate) ? m.zr_red_rate : d.zr_red_rate_pct;
+    const zrOpen = hasVal(m.zr_open_avg_pct) ? m.zr_open_avg_pct : d.zr_open_avg_pct;
+    const promCnt = hasVal(m.promoted_cnt) ? m.promoted_cnt : d.promoted_count;
+    const promRate = hasVal(m.promote_rate) ? m.promote_rate : d.promote_rate_pct;
+
+    const microEl = document.getElementById("microGrid");
+    if (microEl) {
+      const maxBoardText = hasVal(maxBoardVal) ? `最高 ${maxBoardVal} 板` : "最高 -- 板";
+      const zrSampleText = hasVal(zrSample) ? `${zrSample} 只` : "-- 只";
+      const zrRedText = hasVal(zrRed) ? `${zrRed}%` : "--";
+      const promCntText = hasVal(promCnt) ? `${promCnt} 只` : "-- 只";
+      const promRateText = hasVal(promRate) ? `${promRate}%` : "--";
+
+      microEl.innerHTML = `
+        <div class="micro-cell">
+          <div class="micro-k">非 ST 涨停 / 跌停</div>
+          <div class="micro-v"><span class="pos">${nonStLu ?? "--"}</span> / <span class="neg">${nonStLd ?? "--"}</span></div>
+          <div class="micro-sub">一字 ${m.one_word_up ?? "--"}涨 / ${m.one_word_dn ?? "--"}跌</div>
+        </div>
+        <div class="micro-cell">
+          <div class="micro-k">封板率 / 两市成交额</div>
+          <div class="micro-v">${hasVal(sealRate) ? sealRate + "%" : "--"} · ${hasVal(amountYi) ? amountYi + " 亿" : "--"}</div>
+          <div class="micro-sub">炸板 ${zbCount ?? "--"} 只 · ${maxBoardText}</div>
+        </div>
+        <div class="micro-cell">
+          <div class="micro-k">昨涨停今日均表现</div>
+          <div class="micro-v ${Number(zrAvg) >= 0 ? "pos" : "neg"}">${fmtPct(zrAvg, 2)}</div>
+          <div class="micro-sub">样本 ${zrSampleText} · 红盘 ${zrRedText}</div>
+        </div>
+        <div class="micro-cell">
+          <div class="micro-k">昨涨停早盘 / 晋级率</div>
+          <div class="micro-v ${Number(zrOpen) >= 0 ? "pos" : "neg"}">${fmtPct(zrOpen, 2)}</div>
+          <div class="micro-sub">连板晋级 ${promCntText} (${promRateText})</div>
+        </div>
+      `;
+    }
+
+    if (typeof window.__renderLimitUpLadder === "function") {
+      window.__renderLimitUpLadder({
+        ...m,
+        max_board: maxBoardVal,
+        ladder: ladderVal
+      });
+    }
+  }
+
+  // 当用户点击时间胶囊或下拉归档时，双向联动左侧温度与右侧微观盘面/连板梯队
   function renderHistoricalTop(snap, review) {
+    const viewDate = window.APP_STATE.viewingDate;
+    const dayRec = findDayRecord(viewDate, snap, review);
     const activeData = review || snap || {};
-    const dateStr = activeData.date || "--";
-    const breadth = activeData.breadth || (snap && snap.breadth) || null;
-    const ms = activeData.micro_sentiment || (snap && snap.micro_sentiment) || null;
+    const dateStr = viewDate || activeData.date || "--";
     const indices = (snap && snap.indices) || {};
 
     ["sh000001", "sz399001", "sh000852"].forEach((sym) => {
@@ -80,6 +189,10 @@
       el.textContent = `${Number(item.price).toFixed(2)} ${fmtPct(chg, 2)}`;
     });
 
+    const tagStr = (dayRec && dayRec.tag)
+      || (activeData.micro_sentiment && activeData.micro_sentiment.regime_tag)
+      || "";
+
     const rDate = document.getElementById("regimeDateChip");
     const mDate = document.getElementById("microDateChip");
     const fDate = document.getElementById("breadthFooterDate");
@@ -88,56 +201,33 @@
     if (fDate) fDate.textContent = `历史快照 · ${dateStr}`;
 
     const rMain = document.getElementById("regimeMain");
-    if (rMain) rMain.textContent = `${dateStr}${ms && ms.regime_tag ? " · " + ms.regime_tag : ""}`;
+    if (rMain) rMain.textContent = `${dateStr}${tagStr ? " · " + tagStr : ""}`;
 
-    const barEl = document.getElementById("breadthBar");
-    const metaEl = document.getElementById("breadthMeta");
-    const bucketEl = document.getElementById("bucketBox");
-
-    if (breadth && breadth.total > 0) {
-      const upPct = (breadth.up_count / breadth.total) * 100;
-      const flatPct = (breadth.flat_count / breadth.total) * 100;
-      const dnPct = (breadth.down_count / breadth.total) * 100;
-
-      if (barEl) {
-        barEl.innerHTML = `<div style="width:${upPct.toFixed(1)}%;background:var(--up)"></div><div style="width:${flatPct.toFixed(1)}%;background:#64748b"></div><div style="width:${dnPct.toFixed(1)}%;background:var(--dn)"></div>`;
-      }
-      if (metaEl) {
-        metaEl.innerHTML = `<span class="pos">涨 ${breadth.up_count} (${breadth.up_ratio_pct ?? upPct.toFixed(1)}%)</span><span style="color:var(--text-3)">平 ${breadth.flat_count}</span><span class="neg">跌 ${breadth.down_count}</span>`;
-      }
-      if (bucketEl && Array.isArray(breadth.buckets)) {
-        const maxB = Math.max(1, ...breadth.buckets.map((b) => Number(b.count) || 0));
-        bucketEl.innerHTML = breadth.buckets.map((b) => {
-          const h = Math.max(4, Math.round(((Number(b.count) || 0) / maxB) * 62));
-          return `<div class="bucket-col"><div class="bucket-num">${b.count ?? "--"}</div><div class="bucket-bar" style="height:${h}px;background:${b.color || "#64748b"}"></div><div class="bucket-lbl">${b.label}</div></div>`;
-        }).join("");
-      }
+    let breadth = activeData.breadth || (snap && snap.breadth) || null;
+    if (dayRec && hasVal(dayRec.up_count) && hasVal(dayRec.down_count)) {
+      const upC = Number(dayRec.up_count || 0);
+      const dnC = Number(dayRec.down_count || 0);
+      const flC = Number(dayRec.flat_count || 0);
+      const tot = upC + dnC + flC;
+      breadth = {
+        total: tot,
+        up_count: upC,
+        down_count: dnC,
+        flat_count: flC,
+        up_ratio_pct: dayRec.up_ratio_pct,
+        buckets: Array.isArray(dayRec.buckets) ? dayRec.buckets : (breadth && breadth.buckets)
+      };
     }
 
-    const microEl = document.getElementById("microGrid");
-    if (microEl && ms) {
-      const maxBoardText = hasVal(ms.max_board) ? `最高 ${ms.max_board} 板` : "最高 -- 板";
-      const zrSampleText = hasVal(ms.zr_sample) ? `${ms.zr_sample} 只` : "-- 只";
-      const zrRedText = hasVal(ms.zr_red_rate) ? `${ms.zr_red_rate}%` : "--";
-      const promCntText = hasVal(ms.promoted_cnt) ? `${ms.promoted_cnt} 只` : "-- 只";
-      const promRateText = hasVal(ms.promote_rate) ? `${ms.promote_rate}%` : "--";
-
-      microEl.innerHTML = `
-        <div class="micro-cell"><div class="micro-k">非 ST 涨停 / 跌停</div><div class="micro-v"><span class="pos">${ms.non_st_lu ?? "--"}</span> / <span class="neg">${ms.non_st_ld ?? "--"}</span></div><div class="micro-sub">一字 ${ms.one_word_up ?? "--"}涨 / ${ms.one_word_dn ?? "--"}跌</div></div>
-        <div class="micro-cell"><div class="micro-k">封板率 / 两市成交额</div><div class="micro-v">${hasVal(ms.seal_rate_pct) ? ms.seal_rate_pct + "%" : "--"} · ${hasVal(ms.total_amount_yi) ? ms.total_amount_yi + " 亿" : "--"}</div><div class="micro-sub">炸板 ${ms.zb_count ?? "--"} 只 · ${maxBoardText}</div></div>
-        <div class="micro-cell"><div class="micro-k">昨涨停今日均表现</div><div class="micro-v ${Number(ms.zr_avg_pct) >= 0 ? "pos" : "neg"}">${fmtPct(ms.zr_avg_pct, 2)}</div><div class="micro-sub">样本 ${zrSampleText} · 红盘 ${zrRedText}</div></div>
-        <div class="micro-cell"><div class="micro-k">昨涨停早盘 / 晋级率</div><div class="micro-v ${Number(ms.zr_open_avg_pct) >= 0 ? "pos" : "neg"}">${fmtPct(ms.zr_open_avg_pct, 2)}</div><div class="micro-sub">连板晋级 ${promCntText} (${promRateText})</div></div>
-      `;
-    }
-
-    syncLadderForDate(ms, dateStr);
+    renderBreadthAndBuckets(breadth);
+    const ms = activeData.micro_sentiment || (snap && snap.micro_sentiment) || {};
+    renderMicroAndLadder(ms, dayRec);
   }
 
   function renderRecentPills(snap, review) {
     const pillsWrap = document.getElementById("recentDaysPills");
     if (!pillsWrap) return;
-    const ms = (review && review.micro_sentiment) || (snap && snap.micro_sentiment) || {};
-    const recent = Array.isArray(ms.recent_days) ? ms.recent_days : [];
+    const recent = getHistorySeries(snap, review);
     const activeD = window.APP_STATE.viewingDate || "";
     pillsWrap.innerHTML = recent.slice(-6).map((d) => {
       const isCur = d.date === activeD;
@@ -348,7 +438,8 @@
     } else {
       const activeMs = (currentReview && currentReview.micro_sentiment) || (currentSnap && currentSnap.micro_sentiment) || {};
       const activeDate = (currentReview && currentReview.date) || (currentSnap && currentSnap.date) || "";
-      syncLadderForDate(activeMs, activeDate);
+      const dayRec = findDayRecord(activeDate, currentSnap, currentReview);
+      renderMicroAndLadder(activeMs, dayRec);
     }
 
     renderRecentPills(currentSnap, currentReview);
@@ -393,6 +484,10 @@
 
     try { currentSnap = await fetchJsonSafe("./stock/today.json"); } catch (_) {}
     try { currentReview = await fetchJsonSafe("./stock/review.json"); } catch (_) {}
+    try {
+      const hist = await fetchJsonSafe("./stock/sentiment_history.json");
+      if (Array.isArray(hist)) sentimentHistory = hist;
+    } catch (_) {}
 
     renderAll();
     if (typeof window.__forceRealtimeRefresh === "function") {
@@ -433,9 +528,7 @@
     const sel = document.getElementById("archiveSelect");
     if (!sel) return;
     const dates = [];
-    const hist = (currentReview && currentReview.micro_sentiment && currentReview.micro_sentiment.recent_days)
-      || (currentSnap && currentSnap.micro_sentiment && currentSnap.micro_sentiment.recent_days)
-      || [];
+    const hist = getHistorySeries(currentSnap, currentReview);
     hist.forEach((d) => { if (d && d.date && !dates.includes(d.date)) dates.push(d.date); });
     const latest = (currentReview && currentReview.date) || (currentSnap && currentSnap.date);
     if (latest && !dates.includes(latest)) dates.unshift(latest);
