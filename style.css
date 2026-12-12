@@ -353,7 +353,7 @@ body {
   gap: 6px;
 }
 
-/* 第二层 KPI 与 7 维权重 */
+/* 第二层 KPI、策略强弱榜与 7 维权重 */
 .kpi-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -396,6 +396,182 @@ body {
 .weight-val {
   color: var(--accent);
   font-weight: 600;
+}
+
+/* 近60日策略强弱榜 & 收益走势面板 */
+.perf-box {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.perf-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.perf-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f1f5f9;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.perf-rule-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.perf-sub {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+.perf-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.perf-chart-wrap {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.52);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.perf-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.perf-chart-caption {
+  font-size: 10.5px;
+  color: var(--text-3);
+  text-align: right;
+  margin-top: 2px;
+}
+
+.perf-empty {
+  padding: 12px 10px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.perf-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.perf-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.55);
+  color: var(--text-2);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.perf-legend-item:hover,
+.perf-legend-item.active {
+  border-color: var(--accent);
+  color: #f8fafc;
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.perf-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.perf-rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.perf-rank-row {
+  display: grid;
+  grid-template-columns: 112px 1fr 86px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.08);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.perf-rank-row:hover,
+.perf-rank-row.active {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.perf-rank-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.perf-rank-no {
+  width: 15px;
+  text-align: center;
+  font-family: ui-monospace, monospace;
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+
+.perf-rank-name {
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perf-rank-mid {
+  color: var(--text-3);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perf-rank-right {
+  text-align: right;
+  font-weight: 700;
+  color: var(--text-2);
+  white-space: nowrap;
 }
 
 .factor-row {
