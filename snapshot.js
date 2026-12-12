@@ -5,9 +5,22 @@
   let poolRows = [];
   let currentSnap = null;
   let currentReview = null;
+  let currentPerf = null;
+  let perfHorizon = "T+5";
+  let perfTopOnly = true;
   let sentimentHistory = [];
   let modalCode = "";
   let modalPeriod = "min";
+
+  const STRATEGY_COLORS = {
+    "顺势承接": "#38bdf8",
+    "均衡多因子": "#f43f5e",
+    "资金热度": "#f59e0b",
+    "放量突破": "#a855f7",
+    "缩量回踩": "#10b981",
+    "稳健价值": "#06b6d4"
+  };
+  const FALLBACK_PALETTE = ["#38bdf8", "#f43f5e", "#f59e0b", "#10b981", "#a855f7", "#ec4899", "#eab308"];
 
   const FACTOR_CN = {
     chg_zone: "涨跌区间",
@@ -18,6 +31,19 @@
     intraday_hold: "日内承接",
     vol_price: "量价配合"
   };
+
+  function getStrategyColor(name, idx = 0) {
+    return STRATEGY_COLORS[name] || FALLBACK_PALETTE[idx % FALLBACK_PALETTE.length];
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
 
   async function fetchJsonSafe(url) {
     const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}_=${Date.now()}`, { cache: "no-store" });
@@ -61,7 +87,6 @@
       const exact = list.find((d) => d && d.date === dateStr);
       if (exact) return exact;
     }
-    // 兜底返回最近一条有效情绪记录，确保非交易时段或盘中未回填时不留空白
     for (let i = list.length - 1; i >= 0; i--) {
       if (list[i] && (hasVal(list[i].up_count) || hasVal(list[i].lu))) {
         return list[i];
@@ -98,7 +123,6 @@
     }
 
     const spread = Number((zzChg - shChg).toFixed(2));
-    // 将 [-2.5%, +2.5%] 映射到 [8%, 92%] 轨道位置
     const clamped = Math.max(-2.5, Math.min(2.5, spread));
     const posPct = 50 + (clamped / 2.5) * 42;
 
@@ -351,6 +375,221 @@
     });
   }
 
+  // 渲染近60日策略强弱排行榜 & 多策略收益走势 SVG 折线图
+  function renderStrategyBenchmark() {
+    const metaSub = document.getElementById("perfMetaSub");
+    const chartWrap = document.getElementById("perfChartWrap");
+    const legendEl = document.getElementById("perfLegend");
+    const rankListEl = document.getElementById("perfRankList");
+    const scopeBtn = document.getElementById("perfScopeBtn");
+    if (!chartWrap || !legendEl || !rankListEl) return;
+
+    document.querySelectorAll("#perfHorizonTabs .tab-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.horizon === perfHorizon);
+    });
+    if (scopeBtn) {
+      scopeBtn.classList.toggle("active", perfTopOnly);
+      scopeBtn.textContent = perfTopOnly ? "Top 3" : "全部策略";
+    }
+
+    if (!currentPerf || !currentPerf.horizons || !currentPerf.horizons[perfHorizon]) {
+      if (metaSub) metaSub.textContent = "等待生成 stock/strategy_perf.json";
+      chartWrap.innerHTML = `<div class="perf-empty">暂无策略强弱统计文件，运行一次盘后流水线即可自动生成。</div>`;
+      legendEl.innerHTML = "";
+      rankListEl.innerHTML = "";
+      return;
+    }
+
+    const winDays = currentPerf.rolling_window_days || 60;
+    const snapCnt = currentPerf.snapshot_count || 0;
+    const dr = currentPerf.date_range || {};
+    const hData = currentPerf.horizons[perfHorizon];
+    const leaderboard = Array.isArray(hData.leaderboard) ? hData.leaderboard : [];
+    const seriesMap = hData.series || {};
+
+    if (metaSub) {
+      const rangeStr = dr.start && dr.end ? `${dr.start} ~ ${dr.end}` : "累计归档中";
+      metaSub.textContent = `近${winDays}交易日滚动 · 已归档 ${snapCnt} 期 (${rangeStr}) · 窗口 ${perfHorizon}`;
+    }
+
+    // 确定需要展示在折线图上的策略集合
+    const topNames = leaderboard.slice(0, 3).map((x) => x.strategy);
+    let visibleNames = perfTopOnly ? [...topNames] : leaderboard.map((x) => x.strategy);
+    if (activeStrategy !== "ALL" && !visibleNames.includes(activeStrategy)) {
+      visibleNames.push(activeStrategy);
+    }
+
+    // 收集所有横轴日期
+    const allDatesSet = new Set();
+    visibleNames.forEach((sName) => {
+      const pts = Array.isArray(seriesMap[sName]) ? seriesMap[sName] : [];
+      pts.forEach((p) => { if (p && p.date) allDatesSet.add(p.date); });
+    });
+    const allDates = Array.from(allDatesSet).sort();
+
+    // 渲染多策略收益走势 SVG 折线图
+    if (allDates.length === 0) {
+      const needMore = perfHorizon === "T+1" ? 2 : perfHorizon === "T+5" ? 6 : 11;
+      chartWrap.innerHTML = `
+        <div class="perf-empty">
+          当前已归档 <b>${snapCnt}</b> 个交易日快照，<b>${perfHorizon}</b> 窗口需累计至少 <b>${needMore}</b> 个交易日才会产生首笔到期样本。<br/>
+          下个交易日收盘自动归档后，此处将实时绘制各策略累计收益与超额走势曲线。
+        </div>
+      `;
+    } else {
+      const W = 540;
+      const H = 148;
+      const padL = 40;
+      const padR = 14;
+      const padT = 14;
+      const padB = 22;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      // 优先使用累计超额收益 cum_excess_pct，若无基准则使用累计平均收益 cum_return_pct
+      const useExcess = visibleNames.some((sName) =>
+        (seriesMap[sName] || []).some((p) => p.cum_excess_pct !== null && p.cum_excess_pct !== undefined)
+      );
+
+      let minY = 0;
+      let maxY = 0;
+      const parsedLines = visibleNames.map((sName, idx) => {
+        const pts = Array.isArray(seriesMap[sName]) ? seriesMap[sName] : [];
+        const byDate = new Map(pts.map((p) => [p.date, p]));
+        const coords = [];
+        allDates.forEach((dStr, dIdx) => {
+          const p = byDate.get(dStr);
+          if (!p) return;
+          const rawVal = useExcess && p.cum_excess_pct !== null && p.cum_excess_pct !== undefined
+            ? Number(p.cum_excess_pct)
+            : Number(p.cum_return_pct ?? 0);
+          if (Number.isFinite(rawVal)) {
+            minY = Math.min(minY, rawVal);
+            maxY = Math.max(maxY, rawVal);
+            coords.push({ dIdx, date: dStr, val: rawVal, point: p });
+          }
+        });
+        return {
+          strategy: sName,
+          color: getStrategyColor(sName, idx),
+          coords
+        };
+      });
+
+      const spanY = Math.max(1.0, maxY - minY);
+      minY -= spanY * 0.12;
+      maxY += spanY * 0.12;
+
+      const xOf = (dIdx) => {
+        if (allDates.length === 1) return padL + plotW / 2;
+        return padL + (dIdx / (allDates.length - 1)) * plotW;
+      };
+      const yOf = (val) => padT + ((maxY - val) / (maxY - minY)) * plotH;
+      const zeroY = yOf(0);
+
+      const gridSvg = [maxY, 0, minY].map((yv) => {
+        const yy = yOf(yv);
+        const isZero = Math.abs(yv) < 1e-6;
+        return `
+          <line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}"
+                stroke="${isZero ? "rgba(148,163,184,0.34)" : "rgba(148,163,184,0.10)"}"
+                stroke-dasharray="${isZero ? "3,3" : "2,4"}" stroke-width="1" />
+          <text x="${padL - 5}" y="${(yy + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9.5" font-family="ui-monospace,monospace">
+            ${yv >= 0 ? "+" : ""}${yv.toFixed(1)}%
+          </text>
+        `;
+      }).join("");
+
+      const xLabelsSvg = (() => {
+        const idxs = allDates.length === 1 ? [0] : [0, Math.floor((allDates.length - 1) / 2), allDates.length - 1];
+        const uniq = Array.from(new Set(idxs));
+        return uniq.map((i) => `
+          <text x="${xOf(i).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="#64748b" font-size="9.5" font-family="ui-monospace,monospace">
+            ${allDates[i].slice(5)}
+          </text>
+        `).join("");
+      })();
+
+      const linesSvg = parsedLines.map((line) => {
+        if (!line.coords.length) return "";
+        const isLocked = activeStrategy !== "ALL";
+        const isHighlighted = !isLocked || activeStrategy === line.strategy;
+        const opacity = isHighlighted ? 1 : 0.22;
+        const strokeW = activeStrategy === line.strategy ? 2.6 : 1.9;
+        const pathD = line.coords
+          .map((c, idx) => `${idx === 0 ? "M" : "L"}${xOf(c.dIdx).toFixed(1)},${yOf(c.val).toFixed(1)}`)
+          .join(" ");
+        const dots = line.coords.map((c) => `
+          <circle cx="${xOf(c.dIdx).toFixed(1)}" cy="${yOf(c.val).toFixed(1)}" r="${activeStrategy === line.strategy ? 3.4 : 2.5}"
+                  fill="${line.color}" opacity="${opacity}">
+            <title>${escapeHtml(line.strategy)} · ${c.date}：单日均值 ${fmtPct(c.point.avg_return_pct, 2)}，累计${useExcess ? "超额" : "收益"} ${fmtPct(c.val, 2)}（样本 ${c.point.sample_count} 只）</title>
+          </circle>
+        `).join("");
+        return `
+          <g style="transition:opacity 0.2s ease">
+            <path d="${pathD}" fill="none" stroke="${line.color}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}" />
+            ${dots}
+          </g>
+        `;
+      }).join("");
+
+      chartWrap.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="perf-svg" role="img" aria-label="近60日多策略收益走势图">
+          ${gridSvg}
+          ${xLabelsSvg}
+          ${linesSvg}
+        </svg>
+        <div class="perf-chart-caption">口径：${useExcess ? "累计跑赢基准超额收益 (%)" : "累计单期平均收益 (%)"} · 悬停节点看单日明细</div>
+      `;
+    }
+
+    // 渲染可点击锁定的策略图例胶囊
+    legendEl.innerHTML = visibleNames.map((sName, idx) => {
+      const color = getStrategyColor(sName, idx);
+      const isAct = activeStrategy === sName;
+      return `
+        <button type="button" class="perf-legend-item ${isAct ? "active" : ""}" onclick="window.__filterGuanlanPool('${escapeHtml(sName)}')">
+          <span class="perf-dot" style="background:${color}"></span>
+          <span>${escapeHtml(sName)}</span>
+        </button>
+      `;
+    }).join("");
+
+    // 渲染近60日策略强弱排行条（赢多亏少第一，胜率辅助验证）
+    rankListEl.innerHTML = leaderboard.map((row, idx) => {
+      const sName = row.strategy;
+      const color = getStrategyColor(sName, idx);
+      const n = Number(row.evaluated_samples || 0);
+      const hasSamples = n > 0;
+      const primaryPct = row.excess_return_pct !== null && row.excess_return_pct !== undefined
+        ? Number(row.excess_return_pct)
+        : (row.avg_return_pct !== null && row.avg_return_pct !== undefined ? Number(row.avg_return_pct) : null);
+      const metricLabel = row.excess_return_pct !== null && row.excess_return_pct !== undefined ? "超额" : "均幅";
+      const valCls = primaryPct === null ? "" : primaryPct >= 0 ? "pos" : "neg";
+      const isAct = activeStrategy === sName;
+
+      const detailText = hasSamples
+        ? `胜率 ${fmtNum(row.win_rate_pct, 1)}% · 盈亏比 ${row.payoff_ratio ?? "--"} · 样本 ${n}笔`
+        : `本期命中 ${row.latest_hits ?? 0} 只 · 待到期验证`;
+
+      const rightText = hasSamples
+        ? `${metricLabel} ${fmtPct(primaryPct, 2)}`
+        : "待验证";
+
+      return `
+        <div class="perf-rank-row ${isAct ? "active" : ""}" onclick="window.__filterGuanlanPool('${escapeHtml(sName)}')" title="点击锁定该策略并过滤下方精选池">
+          <div class="perf-rank-left">
+            <span class="perf-rank-no">${row.rank ?? "-"}</span>
+            <span class="perf-dot" style="background:${color}"></span>
+            <span class="perf-rank-name">${escapeHtml(sName)}</span>
+          </div>
+          <div class="perf-rank-mid">${detailText}</div>
+          <div class="perf-rank-right mono ${valCls}">${rightText}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
   function renderSecondLayer(snap, review, items) {
     const dateVal = (review && review.date) || (snap && snap.date) || "--";
     const sessionTag = snap && snap.report_session ? ` · ${snap.report_session}` : "";
@@ -385,6 +624,8 @@
         : `<span style="color:var(--text-3)">--</span>`;
     }
 
+    renderStrategyBenchmark();
+
     const weightsWrap = document.getElementById("weightsWrap");
     if (weightsWrap) {
       const weights = (snap && snap.weights) || {};
@@ -408,11 +649,13 @@
     if (filterBox) {
       filterBox.innerHTML = names.map((s) => `<button type="button" class="tab-btn ${activeStrategy === s ? "active" : ""}" onclick="window.__filterGuanlanPool('${String(s).replace(/'/g, "\\'")}')">${s === "ALL" ? "全部" : s}</button>`).join("");
     }
-    const filtered = activeStrategy === "ALL" ? poolRows : poolRows.filter((r) => r.strategy === activeStrategy);
+    const filtered = activeStrategy === "ALL"
+      ? poolRows
+      : poolRows.filter((r) => r.strategy === activeStrategy || (Array.isArray(r.strategies) && r.strategies.includes(activeStrategy)));
     const tbody = document.getElementById("poolTbody");
     if (!tbody) return;
     if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-3)">当前筛选下暂无标的</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-3)">当前策略（${escapeHtml(activeStrategy)}）下暂无入选精选池标的</td></tr>`;
       return;
     }
 
@@ -588,6 +831,7 @@
 
     try { currentSnap = await fetchJsonSafe("./stock/today.json"); } catch (_) {}
     try { currentReview = await fetchJsonSafe("./stock/review.json"); } catch (_) {}
+    try { currentPerf = await fetchJsonSafe("./stock/strategy_perf.json"); } catch (_) {}
     try {
       const hist = await fetchJsonSafe("./stock/sentiment_history.json");
       if (Array.isArray(hist)) sentimentHistory = hist;
@@ -616,6 +860,21 @@
         updateModalChartImage();
       });
     });
+
+    document.querySelectorAll("#perfHorizonTabs .tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        perfHorizon = btn.dataset.horizon || "T+5";
+        renderStrategyBenchmark();
+      });
+    });
+
+    const scopeBtn = document.getElementById("perfScopeBtn");
+    if (scopeBtn) {
+      scopeBtn.addEventListener("click", () => {
+        perfTopOnly = !perfTopOnly;
+        renderStrategyBenchmark();
+      });
+    }
 
     document.querySelectorAll("#reviewSubTabs .tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
