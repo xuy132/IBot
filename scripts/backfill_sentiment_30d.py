@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-全市场A股近30个交易日真实情绪与7档涨跌分布回填脚本（新浪全市场列表 + 腾讯日K线高速版）
+全市场A股近30个交易日真实情绪、连板梯队、昨涨停接力与7档涨跌分布回填脚本
+（新浪全市场列表 + 腾讯日K线高速版）
 - 专为 GitHub Actions 海外节点优化，绕开东方财富 IP 限制
-- 精确聚合每日真实涨跌平家数、非ST涨跌停及7档 buckets
+- 精确聚合每日真实涨跌平家数、非ST涨跌停、最高连板、连板梯队、昨涨停晋级率及7档 buckets
 """
 
 import json
@@ -11,6 +12,8 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
 import requests
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -23,7 +26,7 @@ HEADERS = {
 }
 
 
-def load_json_safe(path: Path, default):
+def load_json_safe(path: Path, default: Any) -> Any:
     if not path.exists():
         return default
     try:
@@ -32,15 +35,15 @@ def load_json_safe(path: Path, default):
         return default
 
 
-def write_json(path: Path, data):
+def write_json(path: Path, data: Any) -> None:
     tmp = path.with_name(f"{path.name}.tmp.{os.getpid()}")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(tmp, path)
 
 
-def fetch_all_ashare_codes_sina() -> list[tuple[str, str]]:
+def fetch_all_ashare_codes_sina() -> List[Tuple[str, str]]:
     """通过新浪财经接口获取全市场沪深京A股代码与名称"""
-    codes_map: dict[str, str] = {}
+    codes_map: Dict[str, str] = {}
     sina_headers = {**HEADERS, "Referer": "https://vip.stock.finance.sina.com.cn/"}
     for node in ("hs_a", "bz_a"):
         for page in range(1, 80):
@@ -85,7 +88,23 @@ def _limit_ratio(code: str) -> float:
     return 0.10
 
 
-def fetch_single_kline_tencent(code: str, name: str, days: int = 22) -> tuple[str, str, list[tuple[str, float, float, float]]]:
+def _is_limit_up(code: str, is_st: bool, close_p: float, prev_c: float) -> bool:
+    if is_st or prev_c <= 0 or close_p <= 0:
+        return False
+    ratio = _limit_ratio(code)
+    lu_p = round(prev_c * (1.0 + ratio) + 1e-6, 2)
+    return close_p >= lu_p - 0.005
+
+
+def _is_limit_down(code: str, is_st: bool, close_p: float, prev_c: float) -> bool:
+    if is_st or prev_c <= 0 or close_p <= 0:
+        return False
+    ratio = _limit_ratio(code)
+    ld_p = round(prev_c * (1.0 - ratio) + 1e-6, 2)
+    return close_p <= ld_p + 0.005
+
+
+def fetch_single_kline_tencent(code: str, name: str, days: int = 24) -> Tuple[str, str, List[Tuple[str, float, float, float]]]:
     """通过腾讯财经日K接口拉取单只股票近 days 日行情：(日期, 收盘价, 涨跌幅%, 昨收价)"""
     sym = _to_tencent_sym(code)
     url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,{days},qfq"
@@ -95,7 +114,7 @@ def fetch_single_kline_tencent(code: str, name: str, days: int = 22) -> tuple[st
             payload = resp.json()
             stock_node = (payload.get("data") or {}).get(sym) or {}
             klines = stock_node.get("qfqday") or stock_node.get("day") or []
-            bars = []
+            bars: List[Tuple[str, float, float, float]] = []
             prev_c = 0.0
             for row in klines:
                 if not isinstance(row, list) or len(row) < 6:
@@ -124,18 +143,89 @@ def _classify_tag(lu: int, ld: int, up_ratio: float) -> str:
     return "分歧"
 
 
-def main():
+def _build_ladder(day_zt_records: List[Dict[str, Any]]) -> Tuple[Optional[int], List[Dict[str, Any]]]:
+    """根据当日所有非 ST 涨停股的连板数 streak 生成最高板与 >=2 连板梯队"""
+    if not day_zt_records:
+        return None, []
+    streaks = [int(r["streak"]) for r in day_zt_records if int(r.get("streak") or 0) >= 1]
+    if not streaks:
+        return None, []
+    max_board = max(streaks)
+    counts: Dict[int, int] = {}
+    for b in streaks:
+        if b >= 2:
+            counts[b] = counts.get(b, 0) + 1
+    ladder = [
+        {"boards": k, "label": f"{k}板", "count": counts[k]}
+        for k in sorted(counts.keys(), reverse=True)
+    ]
+    return max_board, ladder
+
+
+def _compute_prev_zt_metrics(
+    prev_zt_records: List[Dict[str, Any]],
+    today_stock_map: Dict[str, Dict[str, Any]],
+) -> Dict[str, Any]:
+    """计算昨日非 ST 涨停股在今日的表现与连板晋级率"""
+    if not prev_zt_records:
+        return {
+            "zr_avg_pct": None,
+            "zr_open_avg_pct": None,
+            "zr_sample_count": None,
+            "zr_red_rate_pct": None,
+            "promoted_count": None,
+            "promote_rate_pct": None,
+        }
+
+    matched = [
+        (prev_item, today_stock_map[prev_item["code"]])
+        for prev_item in prev_zt_records
+        if prev_item.get("code") in today_stock_map
+    ]
+    if not matched:
+        return {
+            "zr_avg_pct": None,
+            "zr_open_avg_pct": None,
+            "zr_sample_count": None,
+            "zr_red_rate_pct": None,
+            "promoted_count": None,
+            "promote_rate_pct": None,
+        }
+
+    n = len(matched)
+    zr_avg_pct = round(sum(float(cur["chg_pct"]) for _, cur in matched) / n, 2)
+    red_cnt = sum(1 for _, cur in matched if float(cur["chg_pct"]) > 0)
+    zr_red_rate_pct = round(red_cnt / n * 100.0, 1)
+    promoted_cnt = sum(1 for _, cur in matched if int(cur.get("streak") or 0) >= 2)
+    promote_rate_pct = round(promoted_cnt / n * 100.0, 1)
+
+    return {
+        "zr_avg_pct": zr_avg_pct,
+        "zr_open_avg_pct": None,
+        "zr_sample_count": n,
+        "zr_red_rate_pct": zr_red_rate_pct,
+        "promoted_count": promoted_cnt,
+        "promote_rate_pct": promote_rate_pct,
+    }
+
+
+def main() -> None:
     codes = fetch_all_ashare_codes_sina()
     if len(codes) < 3000:
         raise RuntimeError(f"获取股票列表数量异常 ({len(codes)})，终止回填")
 
     # daily_acc[date] = [up, down, flat, non_st_lu, non_st_ld, b0, b1, b2, b3, b4, b5, b6]
-    daily_acc: dict[str, list[int]] = {}
+    daily_acc: Dict[str, List[int]] = {}
+    # daily_zt[date] = [{"code": ..., "name": ..., "streak": ...}, ...]
+    daily_zt: Dict[str, List[Dict[str, Any]]] = {}
+    # daily_stocks[date][code] = {"chg_pct": ..., "streak": ...}
+    daily_stocks: Dict[str, Dict[str, Dict[str, Any]]] = {}
+
     ok_stocks = 0
     done_cnt = 0
 
     with ThreadPoolExecutor(max_workers=28) as pool:
-        futures = [pool.submit(fetch_single_kline_tencent, c, n, 22) for c, n in codes]
+        futures = [pool.submit(fetch_single_kline_tencent, c, n, 24) for c, n in codes]
         for fut in as_completed(futures):
             code, name, bars = fut.result()
             done_cnt += 1
@@ -145,7 +235,7 @@ def main():
                 print(f"[PROGRESS] 已扫描 {done_cnt}/{len(codes)} 只（成功 {ok_stocks} 只）...")
 
             is_st = ("ST" in name.upper()) or ("退" in name)
-            ratio = _limit_ratio(code)
+            streak = 0
 
             for d_str, close_p, chg_pct, prev_c in bars:
                 acc = daily_acc.get(d_str)
@@ -160,13 +250,26 @@ def main():
                 else:
                     acc[2] += 1
 
-                if not is_st and prev_c > 0:
-                    lu_p = round(prev_c * (1.0 + ratio) + 1e-6, 2)
-                    ld_p = round(prev_c * (1.0 - ratio) + 1e-6, 2)
-                    if close_p >= lu_p - 0.005:
-                        acc[3] += 1
-                    elif close_p <= ld_p + 0.005:
+                is_lu = _is_limit_up(code, is_st, close_p, prev_c)
+                is_ld = _is_limit_down(code, is_st, close_p, prev_c)
+
+                if is_lu:
+                    acc[3] += 1
+                    streak += 1
+                    daily_zt.setdefault(d_str, []).append({
+                        "code": code,
+                        "name": name,
+                        "streak": streak,
+                    })
+                else:
+                    streak = 0
+                    if is_ld:
                         acc[4] += 1
+
+                daily_stocks.setdefault(d_str, {})[code] = {
+                    "chg_pct": chg_pct,
+                    "streak": streak,
+                }
 
                 if chg_pct <= -7.0:
                     acc[5] += 1
@@ -188,22 +291,31 @@ def main():
         raise RuntimeError(f"腾讯K线有效股票数过低 ({ok_stocks})，未覆盖历史文件")
 
     existing = load_json_safe(HIST_FILE, [])
-    hist_map: dict[str, dict] = {}
+    hist_map: Dict[str, Dict[str, Any]] = {}
     if isinstance(existing, list):
         for item in existing:
             if isinstance(item, dict) and item.get("date"):
                 hist_map[str(item["date"])] = item
 
+    sorted_dates = sorted(daily_acc.keys())
+    prev_date_str: Optional[str] = None
     updated_days = 0
-    for d_str, acc in sorted(daily_acc.items()):
+
+    for d_str in sorted_dates:
+        acc = daily_acc[d_str]
         total = acc[0] + acc[1] + acc[2]
         if total < 4500:
             continue
+
         old_rec = hist_map.get(d_str, {})
         up_ratio = round(acc[0] / total * 100.0, 1)
         lu_val = acc[3]
         ld_val = acc[4]
         tag = old_rec.get("tag") if (d_str >= "2026-12-09" and old_rec.get("tag")) else _classify_tag(lu_val, ld_val, up_ratio)
+
+        max_board, ladder = _build_ladder(daily_zt.get(d_str, []))
+        prev_zt_list = daily_zt.get(prev_date_str, []) if prev_date_str else []
+        prev_metrics = _compute_prev_zt_metrics(prev_zt_list, daily_stocks.get(d_str, {}))
 
         buckets = [
             {"label": "≤-7%", "count": acc[5], "color": "#10b981"},
@@ -226,15 +338,19 @@ def main():
             "down_count": acc[1],
             "flat_count": acc[2],
             "up_ratio_pct": up_ratio,
+            "max_limit_up_boards": max_board,
+            "limit_up_ladder": ladder,
+            **prev_metrics,
             "buckets": buckets,
         })
         hist_map[d_str] = merged
+        prev_date_str = d_str
         updated_days += 1
-        print(f"[OK] {d_str} ({tag}): 涨 {acc[0]} / 平 {acc[2]} / 跌 {acc[1]} (涨停 {lu_val} / 跌停 {ld_val})")
+        print(f"[OK] {d_str} ({tag}): 涨 {acc[0]} / 平 {acc[2]} / 跌 {acc[1]} | 最高板 {max_board} | 梯队 {len(ladder)}档")
 
     final_list = [hist_map[k] for k in sorted(hist_map.keys())[-30:]]
     write_json(HIST_FILE, final_list)
-    print(f"[DONE] 真实全市场日线回填完成，共更新 {updated_days} 个交易日")
+    print(f"[DONE] 真实全市场日线与连板梯队回填完成，共更新 {updated_days} 个交易日")
 
 
 if __name__ == "__main__":
