@@ -1,5 +1,6 @@
 (function () {
   window.APP_STATE = window.APP_STATE || { viewingDate: null };
+
   let activeStrategy = "ALL";
   let poolRows = [];
   let currentSnap = null;
@@ -46,6 +47,22 @@
     return Number.isNaN(num) ? String(v) : num.toFixed(digits);
   }
 
+  function syncLadderForDate(ms, dateStr) {
+    if (typeof window.__renderLimitUpLadder !== "function") return;
+    const baseObj = (ms && typeof ms === "object") ? { ...ms } : {};
+    const recent = Array.isArray(baseObj.recent_days) ? baseObj.recent_days : [];
+    const hitDay = dateStr ? recent.find((d) => d && d.date === dateStr) : null;
+    if (hitDay) {
+      if (!hasVal(baseObj.max_board) && hasVal(hitDay.max_limit_up_boards)) {
+        baseObj.max_board = hitDay.max_limit_up_boards;
+      }
+      if ((!Array.isArray(baseObj.ladder) || !baseObj.ladder.length) && Array.isArray(hitDay.limit_up_ladder)) {
+        baseObj.ladder = hitDay.limit_up_ladder;
+      }
+    }
+    window.__renderLimitUpLadder(baseObj);
+  }
+
   // 仅当用户主动查看某历史日期时，才用快照覆盖顶部实时区域
   function renderHistoricalTop(snap, review) {
     const activeData = review || snap || {};
@@ -76,10 +93,12 @@
     const barEl = document.getElementById("breadthBar");
     const metaEl = document.getElementById("breadthMeta");
     const bucketEl = document.getElementById("bucketBox");
+
     if (breadth && breadth.total > 0) {
       const upPct = (breadth.up_count / breadth.total) * 100;
       const flatPct = (breadth.flat_count / breadth.total) * 100;
       const dnPct = (breadth.down_count / breadth.total) * 100;
+
       if (barEl) {
         barEl.innerHTML = `<div style="width:${upPct.toFixed(1)}%;background:var(--up)"></div><div style="width:${flatPct.toFixed(1)}%;background:#64748b"></div><div style="width:${dnPct.toFixed(1)}%;background:var(--dn)"></div>`;
       }
@@ -97,13 +116,21 @@
 
     const microEl = document.getElementById("microGrid");
     if (microEl && ms) {
+      const maxBoardText = hasVal(ms.max_board) ? `最高 ${ms.max_board} 板` : "最高 -- 板";
+      const zrSampleText = hasVal(ms.zr_sample) ? `${ms.zr_sample} 只` : "-- 只";
+      const zrRedText = hasVal(ms.zr_red_rate) ? `${ms.zr_red_rate}%` : "--";
+      const promCntText = hasVal(ms.promoted_cnt) ? `${ms.promoted_cnt} 只` : "-- 只";
+      const promRateText = hasVal(ms.promote_rate) ? `${ms.promote_rate}%` : "--";
+
       microEl.innerHTML = `
         <div class="micro-cell"><div class="micro-k">非 ST 涨停 / 跌停</div><div class="micro-v"><span class="pos">${ms.non_st_lu ?? "--"}</span> / <span class="neg">${ms.non_st_ld ?? "--"}</span></div><div class="micro-sub">一字 ${ms.one_word_up ?? "--"}涨 / ${ms.one_word_dn ?? "--"}跌</div></div>
-        <div class="micro-cell"><div class="micro-k">封板率 / 两市成交额</div><div class="micro-v">${hasVal(ms.seal_rate_pct) ? ms.seal_rate_pct + "%" : "--"} · ${hasVal(ms.total_amount_yi) ? ms.total_amount_yi + " 亿" : "--"}</div><div class="micro-sub">炸板 ${ms.zb_count ?? "--"} 只 · 最高 ${ms.max_board ?? "--"} 板</div></div>
-        <div class="micro-cell"><div class="micro-k">昨涨停今日均表现</div><div class="micro-v ${Number(ms.zr_avg_pct) >= 0 ? "pos" : "neg"}">${fmtPct(ms.zr_avg_pct, 2)}</div><div class="micro-sub">样本 ${ms.zr_sample ?? "--"} 只 · 红盘 ${hasVal(ms.zr_red_rate) ? ms.zr_red_rate + "%" : "--"}</div></div>
-        <div class="micro-cell"><div class="micro-k">昨涨停早盘 / 晋级率</div><div class="micro-v ${Number(ms.zr_open_avg_pct) >= 0 ? "pos" : "neg"}">${fmtPct(ms.zr_open_avg_pct, 2)}</div><div class="micro-sub">连板晋级 ${ms.promoted_cnt ?? "--"} 只 (${hasVal(ms.promote_rate) ? ms.promote_rate + "%" : "--"})</div></div>
+        <div class="micro-cell"><div class="micro-k">封板率 / 两市成交额</div><div class="micro-v">${hasVal(ms.seal_rate_pct) ? ms.seal_rate_pct + "%" : "--"} · ${hasVal(ms.total_amount_yi) ? ms.total_amount_yi + " 亿" : "--"}</div><div class="micro-sub">炸板 ${ms.zb_count ?? "--"} 只 · ${maxBoardText}</div></div>
+        <div class="micro-cell"><div class="micro-k">昨涨停今日均表现</div><div class="micro-v ${Number(ms.zr_avg_pct) >= 0 ? "pos" : "neg"}">${fmtPct(ms.zr_avg_pct, 2)}</div><div class="micro-sub">样本 ${zrSampleText} · 红盘 ${zrRedText}</div></div>
+        <div class="micro-cell"><div class="micro-k">昨涨停早盘 / 晋级率</div><div class="micro-v ${Number(ms.zr_open_avg_pct) >= 0 ? "pos" : "neg"}">${fmtPct(ms.zr_open_avg_pct, 2)}</div><div class="micro-sub">连板晋级 ${promCntText} (${promRateText})</div></div>
       `;
     }
+
+    syncLadderForDate(ms, dateStr);
   }
 
   function renderRecentPills(snap, review) {
@@ -117,7 +144,6 @@
       const luLd = hasVal(d.lu) || hasVal(d.ld) ? ` ${d.lu ?? "--"}/${d.ld ?? "--"}` : "";
       return `<button type="button" class="day-pill ${isCur ? "active" : ""}" data-hist-date="${d.date}">${d.mmdd || d.date.slice(5)} · ${d.tag || "--"}${luLd}</button>`;
     }).join("");
-
     pillsWrap.querySelectorAll("[data-hist-date]").forEach((btn) => {
       btn.addEventListener("click", () => switchToHistoryDate(btn.getAttribute("data-hist-date")));
     });
@@ -180,11 +206,9 @@
     if (filterBox) {
       filterBox.innerHTML = names.map((s) => `<button type="button" class="tab-btn ${activeStrategy === s ? "active" : ""}" onclick="window.__filterGuanlanPool('${String(s).replace(/'/g, "\\'")}')">${s === "ALL" ? "全部" : s}</button>`).join("");
     }
-
     const filtered = activeStrategy === "ALL" ? poolRows : poolRows.filter((r) => r.strategy === activeStrategy);
     const tbody = document.getElementById("poolTbody");
     if (!tbody) return;
-
     if (!filtered.length) {
       tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-3)">当前筛选下暂无标的</td></tr>`;
       return;
@@ -198,7 +222,6 @@
       const stopPct = priceVal && stopVal ? (((stopVal - priceVal) / priceVal) * 100).toFixed(1) + "%" : "--";
       const resCount = Array.isArray(item.strategies) ? item.strategies.length : 1;
 
-      // 提取短盘口摘要，并去掉重复的“现价xxx(+x.xx%) / ”前缀
       let rawBrief = "";
       if (item.analysis && item.analysis.includes("【实测盘口】")) {
         rawBrief = item.analysis.split("【实测盘口】")[1].trim();
@@ -207,7 +230,6 @@
       }
       const brief = rawBrief.replace(/^现价[\d.]+\([+-]?[\d.]+%\)\s*\/\s*/, "") || "--";
 
-      // 若复盘 change_pct 为 0 或缺失，自动从实测盘口括号提取真实涨跌幅
       let chgRaw = toNum(item.change_pct) ?? toNum(item.cum_ret_pct);
       if (chgRaw === null || Math.abs(chgRaw) < 0.0001) {
         const m = rawBrief.match(/\(([+-]?[\d.]+)%\)/);
@@ -279,7 +301,6 @@
     if (titleEl) {
       titleEl.textContent = `${name || item.name || modalCode} (${modalCode}) · 综合分 ${item.q_score ?? "--"}`;
     }
-
     updateModalChartImage();
 
     if (factorsEl) {
@@ -308,9 +329,8 @@
     if (currentSnap && Array.isArray(currentSnap.items)) {
       currentSnap.items.forEach((it) => snapMap.set(String(it.code), it));
     }
-    const rawItems =
-      (currentReview && Array.isArray(currentReview.items) && currentReview.items.length ? currentReview.items : null) ||
-      (currentSnap && Array.isArray(currentSnap.items) ? currentSnap.items : []);
+    const rawItems = (currentReview && Array.isArray(currentReview.items) && currentReview.items.length ? currentReview.items : null)
+      || (currentSnap && Array.isArray(currentSnap.items) ? currentSnap.items : []);
 
     poolRows = rawItems.map((it) => {
       const base = snapMap.get(String(it.code)) || {};
@@ -325,7 +345,12 @@
 
     if (window.APP_STATE.viewingDate) {
       renderHistoricalTop(currentSnap, currentReview);
+    } else {
+      const activeMs = (currentReview && currentReview.micro_sentiment) || (currentSnap && currentSnap.micro_sentiment) || {};
+      const activeDate = (currentReview && currentReview.date) || (currentSnap && currentSnap.date) || "";
+      syncLadderForDate(activeMs, activeDate);
     }
+
     renderRecentPills(currentSnap, currentReview);
     renderSecondLayer(currentSnap, currentReview, poolRows);
     renderPoolTable();
@@ -343,8 +368,10 @@
     let revData = null;
     try { snapData = await fetchJsonSafe(`./stock/history/${dateStr}.json`); } catch (_) {}
     try { revData = await fetchJsonSafe(`./stock/verifications/${dateStr}.json`); } catch (_) {}
+
     if (!snapData && currentSnap && currentSnap.date === dateStr) snapData = currentSnap;
     if (!revData && currentReview && currentReview.date === dateStr) revData = currentReview;
+
     currentSnap = snapData || currentSnap;
     currentReview = revData || currentReview;
     renderAll();
@@ -357,6 +384,7 @@
     const rDate = document.getElementById("regimeDateChip");
     const mDate = document.getElementById("microDateChip");
     const fDate = document.getElementById("breadthFooterDate");
+
     if (resetBtn) resetBtn.classList.add("active");
     if (statusText) statusText.textContent = "实时引擎";
     if (rDate) rDate.textContent = "实时";
@@ -365,6 +393,7 @@
 
     try { currentSnap = await fetchJsonSafe("./stock/today.json"); } catch (_) {}
     try { currentReview = await fetchJsonSafe("./stock/review.json"); } catch (_) {}
+
     renderAll();
     if (typeof window.__forceRealtimeRefresh === "function") {
       window.__forceRealtimeRefresh();
@@ -404,20 +433,17 @@
     const sel = document.getElementById("archiveSelect");
     if (!sel) return;
     const dates = [];
-    const hist = (currentReview && currentReview.micro_sentiment && currentReview.micro_sentiment.recent_days) ||
-      (currentSnap && currentSnap.micro_sentiment && currentSnap.micro_sentiment.recent_days) || [];
+    const hist = (currentReview && currentReview.micro_sentiment && currentReview.micro_sentiment.recent_days)
+      || (currentSnap && currentSnap.micro_sentiment && currentSnap.micro_sentiment.recent_days)
+      || [];
     hist.forEach((d) => { if (d && d.date && !dates.includes(d.date)) dates.push(d.date); });
     const latest = (currentReview && currentReview.date) || (currentSnap && currentSnap.date);
     if (latest && !dates.includes(latest)) dates.unshift(latest);
-
     sel.innerHTML = dates.length
       ? dates.map((d) => `<option value="${d}">${d}</option>`).join("")
       : `<option value="">暂无归档</option>`;
     if (latest) sel.value = latest;
-
-    sel.addEventListener("change", () => {
-      if (sel.value) switchToHistoryDate(sel.value);
-    });
+    sel.addEventListener("change", () => { if (sel.value) switchToHistoryDate(sel.value); });
   }
 
   init();
