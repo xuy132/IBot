@@ -8,8 +8,10 @@
   let currentReview = null;
   let currentPerf = null;
   let currentRadar = null;
+  let currentLedger = null;
   let perfHorizon = "T+5";
   let perfTopOnly = true;
+  let trackSpreadMode = "excess"; // "excess" | "avg"
   let sentimentHistory = [];
   let modalCode = "";
   let modalPeriod = "min";
@@ -76,6 +78,12 @@
     return Number.isNaN(num) ? String(v) : num.toFixed(digits);
   }
 
+  function fmtMoney(v) {
+    const n = toNum(v);
+    if (n === null) return "--";
+    return n.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
   function getHistorySeries(snap, review) {
     if (Array.isArray(sentimentHistory) && sentimentHistory.length) return sentimentHistory;
     const ms = (review && review.micro_sentiment) || (snap && snap.micro_sentiment) || {};
@@ -97,7 +105,6 @@
     return list[list.length - 1] || null;
   }
 
-  // 渲染大小盘风格剪刀差对比图（中证1000 vs 上证指数）
   window.__renderStyleSpread = function (indicesObj) {
     const idx = indicesObj || (currentSnap && currentSnap.indices) || {};
     const sh = idx.sh000001 || {};
@@ -377,7 +384,6 @@
     });
   }
 
-  // 渲染近60日策略强弱排行榜 & 多策略收益走势 SVG 折线图
   function renderStrategyBenchmark() {
     const metaSub = document.getElementById("perfMetaSub");
     const chartWrap = document.getElementById("perfChartWrap");
@@ -399,6 +405,7 @@
       chartWrap.innerHTML = `<div class="perf-empty">暂无策略强弱统计文件，运行一次盘后流水线即可自动生成。</div>`;
       legendEl.innerHTML = "";
       rankListEl.innerHTML = "";
+      renderTrackSpreadChart(null);
       return;
     }
 
@@ -583,9 +590,155 @@
         </div>
       `;
     }).join("");
+
+    renderTrackSpreadChart(hData);
   }
 
-  // 生成单只股票的 20 日迷你 K 线 SVG（含均线参考与高低极值）
+  function renderTrackSpreadChart(hData) {
+    const subEl = document.getElementById("trackSpreadSub");
+    const wrapEl = document.getElementById("trackSpreadChartWrap");
+    const listEl = document.getElementById("trackSpreadSummaryList");
+    if (!wrapEl || !listEl) return;
+
+    document.querySelectorAll("#trackModeTabs .tab-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.tmode === trackSpreadMode);
+    });
+
+    if (!hData) {
+      if (subEl) subEl.textContent = "等待生成 strategy_perf.json 统计序列";
+      wrapEl.innerHTML = `<div class="perf-empty">暂无分赛道扩展均值与超额收益序列。</div>`;
+      listEl.innerHTML = "";
+      return;
+    }
+
+    const leaderboard = Array.isArray(hData.leaderboard) ? hData.leaderboard : [];
+    const seriesMap = hData.series || {};
+    const topNames = leaderboard.slice(0, 3).map((x) => x.strategy);
+    let visibleNames = perfTopOnly ? [...topNames] : leaderboard.map((x) => x.strategy);
+    if (activeStrategy !== "ALL" && !visibleNames.includes(activeStrategy)) {
+      visibleNames.push(activeStrategy);
+    }
+
+    const modeLabel = trackSpreadMode === "excess" ? "相对基准超额收益 (%)" : "扩展期单期/累计均幅 (%)";
+    if (subEl) {
+      subEl.textContent = `${perfHorizon} 窗口 · ${modeLabel} · 点击策略可联动高亮`;
+    }
+
+    const allDatesSet = new Set();
+    visibleNames.forEach((sName) => {
+      (seriesMap[sName] || []).forEach((p) => { if (p && p.date) allDatesSet.add(p.date); });
+    });
+    const allDates = Array.from(allDatesSet).sort();
+
+    if (allDates.length === 0) {
+      wrapEl.innerHTML = `<div class="perf-empty"><b>${perfHorizon}</b> 窗口尚无到期样本，累计满周期后自动绘制各赛道均值与超额走势。</div>`;
+    } else {
+      const W = 460;
+      const H = 136;
+      const padL = 38;
+      const padR = 12;
+      const padT = 12;
+      const padB = 20;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      let minY = 0;
+      let maxY = 0;
+      const lines = visibleNames.map((sName, idx) => {
+        const pts = Array.isArray(seriesMap[sName]) ? seriesMap[sName] : [];
+        const byDate = new Map(pts.map((p) => [p.date, p]));
+        const coords = [];
+        allDates.forEach((dStr, dIdx) => {
+          const p = byDate.get(dStr);
+          if (!p) return;
+          const v = trackSpreadMode === "excess"
+            ? Number(p.cum_excess_pct ?? p.excess_pct ?? p.avg_return_pct ?? 0)
+            : Number(p.cum_return_pct ?? p.avg_return_pct ?? 0);
+          if (Number.isFinite(v)) {
+            minY = Math.min(minY, v);
+            maxY = Math.max(maxY, v);
+            coords.push({ dIdx, date: dStr, val: v, point: p });
+          }
+        });
+        return { strategy: sName, color: getStrategyColor(sName, idx), coords };
+      });
+
+      const spanY = Math.max(1.0, maxY - minY);
+      minY -= spanY * 0.14;
+      maxY += spanY * 0.14;
+
+      const xOf = (dIdx) => allDates.length === 1 ? padL + plotW / 2 : padL + (dIdx / (allDates.length - 1)) * plotW;
+      const yOf = (val) => padT + ((maxY - val) / (maxY - minY)) * plotH;
+
+      const gridSvg = [maxY, 0, minY].map((yv) => {
+        const yy = yOf(yv);
+        const isZero = Math.abs(yv) < 1e-6;
+        return `
+          <line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}"
+                stroke="${isZero ? "rgba(148,163,184,0.34)" : "rgba(148,163,184,0.10)"}"
+                stroke-dasharray="${isZero ? "3,3" : "2,4"}" stroke-width="1" />
+          <text x="${padL - 5}" y="${(yy + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9" font-family="ui-monospace,monospace">
+            ${yv >= 0 ? "+" : ""}${yv.toFixed(1)}%
+          </text>
+        `;
+      }).join("");
+
+      const xLabelsSvg = (() => {
+        const idxs = allDates.length === 1 ? [0] : [0, Math.floor((allDates.length - 1) / 2), allDates.length - 1];
+        return Array.from(new Set(idxs)).map((i) => `
+          <text x="${xOf(i).toFixed(1)}" y="${H - 4}" text-anchor="middle" fill="#64748b" font-size="9" font-family="ui-monospace,monospace">
+            ${allDates[i].slice(5)}
+          </text>
+        `).join("");
+      })();
+
+      const linesSvg = lines.map((line) => {
+        if (!line.coords.length) return "";
+        const isLocked = activeStrategy !== "ALL";
+        const opacity = !isLocked || activeStrategy === line.strategy ? 1 : 0.22;
+        const strokeW = activeStrategy === line.strategy ? 2.5 : 1.85;
+        const pathD = line.coords
+          .map((c, idx) => `${idx === 0 ? "M" : "L"}${xOf(c.dIdx).toFixed(1)},${yOf(c.val).toFixed(1)}`)
+          .join(" ");
+        const dots = line.coords.map((c) => `
+          <circle cx="${xOf(c.dIdx).toFixed(1)}" cy="${yOf(c.val).toFixed(1)}" r="2.5" fill="${line.color}" opacity="${opacity}">
+            <title>${escapeHtml(line.strategy)} · ${c.date}：${modeLabel} ${fmtPct(c.val, 2)}（单日均幅 ${fmtPct(c.point.avg_return_pct, 2)}）</title>
+          </circle>
+        `).join("");
+        return `<g><path d="${pathD}" fill="none" stroke="${line.color}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}" />${dots}</g>`;
+      }).join("");
+
+      wrapEl.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="perf-svg" role="img" aria-label="分赛道扩展均值超额走势图">
+          ${gridSvg}
+          ${xLabelsSvg}
+          ${linesSvg}
+        </svg>
+        <div class="perf-chart-caption">当前指标：${modeLabel} · 与左侧强弱榜联动</div>
+      `;
+    }
+
+    listEl.innerHTML = leaderboard.slice(0, 6).map((row, idx) => {
+      const sName = row.strategy;
+      const color = getStrategyColor(sName, idx);
+      const avgVal = row.avg_return_pct !== null && row.avg_return_pct !== undefined ? Number(row.avg_return_pct) : null;
+      const exVal = row.excess_return_pct !== null && row.excess_return_pct !== undefined ? Number(row.excess_return_pct) : null;
+      const showVal = trackSpreadMode === "excess" ? exVal : avgVal;
+      const valCls = showVal === null ? "" : showVal >= 0 ? "pos" : "neg";
+      const isAct = activeStrategy === sName;
+      return `
+        <div class="perf-rank-row ${isAct ? "active" : ""}" onclick="window.__filterGuanlanPool('${escapeHtml(sName)}')">
+          <div class="perf-rank-left">
+            <span class="perf-dot" style="background:${color}"></span>
+            <span class="perf-rank-name">${escapeHtml(sName)}</span>
+          </div>
+          <div class="perf-rank-mid">均值 ${avgVal !== null ? fmtPct(avgVal, 2) : "--"} · 超额 ${exVal !== null ? fmtPct(exVal, 2) : "--"}</div>
+          <div class="perf-rank-right mono ${valCls}">${showVal !== null ? fmtPct(showVal, 2) : "--"}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
   function buildMiniKlineSvg(bars) {
     if (!Array.isArray(bars) || bars.length < 2) {
       return `<div class="radar-kline-empty">暂无20日K线序列</div>`;
@@ -612,7 +765,6 @@
     const stepW = plotW / bars.length;
     const bodyW = Math.max(3, Math.min(7, stepW * 0.62));
 
-    // 计算简易 5 日均线折线
     const maPoints = [];
     bars.forEach((b, idx) => {
       const start = Math.max(0, idx - 4);
@@ -650,7 +802,6 @@
     `;
   }
 
-  // 渲染阶段 2：图像选股模式 · 形态雷达（20日迷你K线 + 上方套牢筹码）
   function renderPatternRadar() {
     const metaEl = document.getElementById("radarMetaSub");
     const tabsEl = document.getElementById("radarPatternTabs");
@@ -863,7 +1014,10 @@
 
   function renderReviewCenter(snap, review) {
     const box = document.getElementById("reviewOverviewPane");
+    const ledgerBox = document.getElementById("ledgerPanelWrap");
+    const curvePane = document.getElementById("reviewCurvePane");
     if (!box) return;
+
     const rDate = (review && review.date) || (snap && snap.date) || "--";
     const rTime = (review && review.updated_at) || (snap && snap.snapshot_at) || "--";
     const dayRec = findDayRecord(rDate, snap, review) || {};
@@ -892,6 +1046,71 @@
         <div style="color:var(--text)">${(review && review.evolve_summary) || "实测口径归档完成"}</div>
       </div>
     `;
+
+    const led = (currentLedger && currentLedger.ledger) || null;
+    const brief = (currentLedger && currentLedger.tomorrow_brief) || null;
+    const cal = (currentLedger && currentLedger.calendar_audit) || null;
+
+    if (ledgerBox) {
+      if (!led) {
+        ledgerBox.innerHTML = `<div class="ledger-card-empty">等待生成 stock/ledger.json（2027-01-01 10万账本清零起跑 · 交易日历双联验证 · 隔日明日锦囊）</div>`;
+      } else {
+        const eqCls = Number(led.return_pct || 0) >= 0 ? "pos" : "neg";
+        const openPos = Array.isArray(led.open_positions) ? led.open_positions : [];
+        const openHtml = openPos.length
+          ? openPos.map((p) => `<span class="badge badge-hold">${escapeHtml(p.name)} ${p.shares}股 @ ${fmtNum(p.entry_price, 2)} (${fmtPct(p.float_pnl_pct, 2)})</span>`).join(" ")
+          : `<span style="color:var(--text-3);font-size:11.5px">当前空仓观望（单笔上限 ${fmtMoney(led.max_single_position).replace(".00", "")} 元 · 买卖摩擦各10元）</span>`;
+
+        ledgerBox.innerHTML = `
+          <div class="ledger-grid">
+            <div class="ledger-box">
+              <div class="ledger-box-head">
+                <span class="review-pane-title" style="margin:0">10万模拟账本 · ${escapeHtml(led.phase || "沙盒试跑期")}</span>
+                <span class="chip">起跑线 ${escapeHtml(led.reset_date || "2027-01-01")}</span>
+              </div>
+              <div class="ledger-metrics">
+                <div><span>账户净值</span><b class="mono ${eqCls}">¥${fmtMoney(led.total_equity)}</b></div>
+                <div><span>累计盈亏</span><b class="mono ${eqCls}">${fmtPct(led.return_pct, 2)}</b></div>
+                <div><span>可用现金</span><b class="mono">¥${fmtMoney(led.cash)}</b></div>
+                <div><span>已扣摩擦</span><b class="mono">¥${fmtMoney(led.total_friction)}</b></div>
+              </div>
+              <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                <span style="font-size:11px;color:var(--text-3)">当前持仓：</span>${openHtml}
+              </div>
+            </div>
+
+            <div class="ledger-box">
+              <div class="ledger-box-head">
+                <span class="review-pane-title" style="margin:0">隔日明日锦囊（基于 ${escapeHtml((brief && brief.for_after_date) || rDate)} 收盘）</span>
+                <span class="chip">${escapeHtml((brief && brief.regime_tag) || tagVal)}</span>
+              </div>
+              <div class="brief-line"><b>仓位建议：</b>${escapeHtml((brief && brief.position_advice) || "不足高分阈值空仓")}</div>
+              <div class="brief-line"><b>重点盯盘：</b>${escapeHtml((brief && brief.top_watch) || "--")} · ${escapeHtml((brief && brief.board_text) || "")}</div>
+              <div class="brief-line" style="color:var(--text-3);font-size:11.5px">${escapeHtml((brief && brief.focus_advice) || "")}</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    if (curvePane) {
+      const calHtml = cal
+        ? `
+          <div style="margin-bottom:8px;padding:10px 12px;border-radius:10px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.12)">
+            <div class="review-pane-title">交易日历双联验证（${cal.status === "aligned" ? "已对齐" : "待关注"}）</div>
+            <div style="color:var(--text)">${escapeHtml(cal.summary || "--")}</div>
+            <div style="font-size:11.5px;color:var(--text-3);margin-top:4px">
+              最新行情归档：${escapeHtml(cal.latest_history_date || "--")} · 最新复盘归档：${escapeHtml(cal.latest_verif_date || "--")}
+              ${Array.isArray(cal.unarchived_weekdays) && cal.unarchived_weekdays.length ? ` · 工作日待补：${cal.unarchived_weekdays.join(", ")}` : ""}
+            </div>
+          </div>
+        `
+        : "";
+      curvePane.innerHTML = `
+        ${calHtml}
+        <div>系统按北京交易时段由外置调度准点触发：盘前/午间执行 7 维量化因子与 6 策略共振扫描；晚间收盘后先同步更新近 30 个交易日全市场涨跌分布、连板高度与连板梯队历史，再执行收盘复盘归档、近 60 日策略强弱评估、图像形态雷达扫描与 10 万模拟账本结算。</div>
+      `;
+    }
   }
 
   window.__filterGuanlanPool = function (strategyName) {
@@ -992,6 +1211,7 @@
     try { currentReview = await fetchJsonSafe("./stock/review.json"); } catch (_) {}
     try { currentPerf = await fetchJsonSafe("./stock/strategy_perf.json"); } catch (_) {}
     try { currentRadar = await fetchJsonSafe("./stock/pattern_radar.json"); } catch (_) {}
+    try { currentLedger = await fetchJsonSafe("./stock/ledger.json"); } catch (_) {}
     try {
       const hist = await fetchJsonSafe("./stock/sentiment_history.json");
       if (Array.isArray(hist)) sentimentHistory = hist;
@@ -1028,6 +1248,13 @@
       });
     });
 
+    document.querySelectorAll("#trackModeTabs .tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        trackSpreadMode = btn.dataset.tmode || "excess";
+        renderStrategyBenchmark();
+      });
+    });
+
     const scopeBtn = document.getElementById("perfScopeBtn");
     if (scopeBtn) {
       scopeBtn.addEventListener("click", () => {
@@ -1042,6 +1269,7 @@
         btn.classList.add("active");
         const tab = btn.dataset.rtab;
         document.getElementById("reviewOverviewPane").style.display = tab === "overview" ? "grid" : "none";
+        document.getElementById("ledgerPanelWrap").style.display = tab === "overview" ? "block" : "none";
         document.getElementById("reviewCurvePane").style.display = tab === "curve" ? "block" : "none";
       });
     });
