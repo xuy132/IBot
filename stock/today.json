@@ -1,7 +1,7 @@
 {
   "date": "2026-12-11",
-  "snapshot_at": "2026-12-12 13:52:55",
-  "report_generated_at": "2026-12-12 13:52:55",
+  "snapshot_at": "2026-12-12 15:09:35",
+  "report_generated_at": "2026-12-12 15:09:35",
   "report_session": "盘后",
   "model": "6策略实测盘口量化引擎（策略/选股/复盘精简版）",
   "market_regime": {
@@ -11,7 +11,7 @@
     "max_position": "1.5%",
     "summary": "基于实测盘口与多策略共振筛选，跌破失效价严格止损。",
     "note": "全市场情绪与连板梯队由 sentiment_history.json 统一维护。",
-    "snapshot_at": "2026-12-12 13:52:55"
+    "snapshot_at": "2026-12-12 15:09:35"
   },
   "indices": {
     "sh000001": {
