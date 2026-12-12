@@ -131,12 +131,18 @@
     if (overlay) overlay.classList.remove("open");
   }
 
-  function toSecid(code) {
+  function toEmSecid(code) {
+    const c = String(code || "").trim();
+    const mkt = (c.startsWith("6") || c.startsWith("5") || c.startsWith("9")) ? "1" : "0";
+    return `${mkt}.${c}`;
+  }
+
+  function toQtCode(code) {
     const c = String(code || "").trim();
     return (c.startsWith("6") || c.startsWith("5") || c.startsWith("9")) ? `sh${c}` : `sz${c}`;
   }
 
-  function fetchJsonp(url) {
+  function fetchJsonp(url, cbParam = "cb") {
     return new Promise((resolve, reject) => {
       const cbName = `__qm_cb_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
       const script = document.createElement("script");
@@ -157,12 +163,22 @@
       };
 
       const sep = url.includes("?") ? "&" : "?";
-      script.src = `${url}${sep}_cb=${cbName}`;
+      script.src = `${url}${sep}${cbParam}=${cbName}`;
       script.onerror = () => {
         cleanup();
         reject(new Error("script error"));
       };
       document.head.appendChild(script);
+    });
+  }
+
+  function loadScriptTag(url) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = url;
+      s.onload = () => { s.remove(); resolve(); };
+      s.onerror = () => { s.remove(); reject(new Error("err")); };
+      document.head.appendChild(s);
     });
   }
 
@@ -198,7 +214,7 @@
         parts.push(`<span class="qm-ftag">${FACTOR_CN[k] || k} <b>${v}</b></span>`);
       });
     }
-    box.innerHTML = parts.length ? parts.join("") : `<span class="qm-hud">数据源：腾讯公开盘口与复权 K 线</span>`;
+    box.innerHTML = parts.length ? parts.join("") : `<span class="qm-hud">数据源：东方财富公开分时与复权 K 线</span>`;
   }
 
   function renderMinuteSvg(points, prevClose) {
@@ -354,38 +370,43 @@
     const stage = document.getElementById("qmStage");
     if (stage) stage.innerHTML = `<div class="qm-msg">正在拉取行情...</div>`;
 
-    const secid = toSecid(curCode);
+    const secid = toEmSecid(curCode);
     try {
       if (curTab === "min") {
-        const res = await fetchJsonp(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${secid}`);
-        const stockObj = res && res.data && res.data[secid];
-        const prevClose = stockObj && stockObj.data && stockObj.data.date
-          ? Number(stockObj.qt && stockObj.qt[secid] && stockObj.qt[secid][4] || 0)
-          : 0;
-        const rawList = (stockObj && stockObj.data && stockObj.data.data) || [];
-        const pts = rawList.map((line) => {
-          const parts = String(line).trim().split(/\s+/);
-          const t = parts[0] || "";
+        const res = await fetchJsonp(
+          `https://push2.eastmoney.com/api/qt/stock/trends2/get?secid=${secid}&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58&iscr=0&iscca=0&ndays=1`,
+          "cb"
+        );
+        const d = res && res.data;
+        const preClose = d ? Number(d.preClose || 0) : 0;
+        const lines = (d && Array.isArray(d.trends)) ? d.trends : [];
+        const pts = lines.map((line) => {
+          const p = String(line).split(",");
           return {
-            time: t.length === 4 ? `${t.slice(0, 2)}:${t.slice(2)}` : t,
-            price: Number(parts[1] || 0),
-            vol: Number(parts[2] || 0)
+            time: (p[0] || "").slice(11) || p[0] || "",
+            price: Number(p[2] || 0),
+            vol: Number(p[5] || 0)
           };
-        }).filter((p) => p.price > 0);
-        renderMinuteSvg(pts, prevClose);
+        }).filter((pt) => pt.price > 0);
+        renderMinuteSvg(pts, preClose);
       } else {
-        const periodMap = { day: "day", week: "week", month: "month" };
-        const p = periodMap[curTab] || "day";
-        const res = await fetchJsonp(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${secid},${p},,,80,qfq`);
-        const stockObj = res && res.data && res.data[secid];
-        const rawBars = (stockObj && (stockObj[`qfq${p}`] || stockObj[p])) || [];
-        const bars = rawBars.map((row) => ({
-          date: String(row[0] || ""),
-          open: Number(row[1] || 0),
-          close: Number(row[2] || 0),
-          high: Number(row[3] || 0),
-          low: Number(row[4] || 0)
-        })).filter((b) => b.close > 0);
+        const kltMap = { day: "101", week: "102", month: "103" };
+        const klt = kltMap[curTab] || "101";
+        const res = await fetchJsonp(
+          `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${secid}&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61&klt=${klt}&fqt=1&end=20500101&lmt=80`,
+          "cb"
+        );
+        const klines = (res && res.data && Array.isArray(res.data.klines)) ? res.data.klines : [];
+        const bars = klines.map((row) => {
+          const cols = String(row).split(",");
+          return {
+            date: cols[0] || "",
+            open: Number(cols[1] || 0),
+            close: Number(cols[2] || 0),
+            high: Number(cols[3] || 0),
+            low: Number(cols[4] || 0)
+          };
+        }).filter((b) => b.close > 0);
         renderKlineSvg(bars);
       }
     } catch (_) {
@@ -411,9 +432,9 @@
     overlay.classList.add("open");
     loadAndRenderChart();
 
-    // 顺带拉取当前实时报价显示在标题栏右侧
-    fetchJsonp(`https://qt.gtimg.cn/q=s_${toSecid(curCode)}`).then(() => {
-      const raw = window[`v_s_${toSecid(curCode)}`];
+    const qtCode = toQtCode(curCode);
+    loadScriptTag(`https://qt.gtimg.cn/q=s_${qtCode}&_=${Date.now()}`).then(() => {
+      const raw = window[`v_s_${qtCode}`];
       if (!raw) return;
       const parts = String(raw).split("~");
       const price = Number(parts[3]);
