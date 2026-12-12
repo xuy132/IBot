@@ -575,7 +575,7 @@ def score_candidates(
             "稳健价值": round(base_score + (2.0 if abs(chg) <= 2.2 and amt_yi >= 10.0 else -1.5), 2),
         }
 
-        hit_strategies = [k for k, v in s_scores.items() if v >= 82.0]
+        hit_strategies = [k for k, v in s_scores.items() if v >= 89.5]
         for hs in hit_strategies:
             summary[hs] += 1
 
