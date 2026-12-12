@@ -4,434 +4,254 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>观澜 · 量化终端 · GUANLAN QUANT</title>
+  <link rel="stylesheet" href="./style.css" />
   <style>
-    :root {
-      --bg: #070b14;
-      --bg-card: #0d1322;
-      --bg-card-2: #11192c;
-      --border: rgba(148, 163, 184, 0.14);
-      --border-strong: rgba(56, 189, 248, 0.35);
-      --text: #f1f5f9;
-      --text-2: #94a3b8;
-      --text-3: #64748b;
-      --accent: #38bdf8;
-      --up: #f43f5e;
-      --dn: #10b981;
-      --warn: #f59e0b;
-      --radius-lg: 14px;
-      --radius-md: 10px;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    .style-spread-card {
+      margin: 12px 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.14);
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: radial-gradient(circle at top center, #0e172a 0%, var(--bg) 60%);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-      font-size: 13px;
-      line-height: 1.5;
-      font-variant-numeric: tabular-nums;
-      min-height: 100vh;
-    }
-
-    .pos { color: var(--up) !important; }
-    .neg { color: var(--dn) !important; }
-    .mono { font-family: var(--mono); }
-
-    .wrap {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 16px 20px 36px;
-    }
-
-    /* 顶栏 */
-    .topbar {
+    .style-spread-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      background: rgba(13, 19, 34, 0.88);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 12px 16px;
-      margin-bottom: 14px;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-logo {
-      width: 30px; height: 30px; border-radius: 8px;
-      background: linear-gradient(135deg, #38bdf8, #0284c7);
-      color: #030712; font-weight: 800; font-size: 13px;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.3px; }
-    .brand-sub { font-size: 11px; color: var(--text-3); }
-
-    .indices-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .idx-chip {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 5px 10px;
-      display: flex; align-items: center; gap: 8px;
       font-size: 12px;
-    }
-    .idx-name { color: var(--text-2); }
-    .idx-val { font-family: var(--mono); font-weight: 600; }
-
-    /* 双栏主网格 */
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-    @media (max-width: 960px) {
-      .grid-2 { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: linear-gradient(180deg, var(--bg-card-2) 0%, var(--bg-card) 100%);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 16px 18px;
-    }
-    .card-head {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
-    }
-    .card-title { font-size: 14px; font-weight: 700; color: #f8fafc; }
-    .chip {
-      font-family: var(--mono); font-size: 11px;
-      padding: 2px 9px; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.32);
-      color: var(--accent);
-    }
-
-    /* 左侧市场温度卡片 */
-    .regime-banner {
-      background: rgba(245, 158, 11, 0.08);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      border-radius: var(--radius-md);
-      padding: 11px 13px;
-      margin-bottom: 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    }
-    .regime-main { font-size: 14px; font-weight: 700; color: #fbbf24; }
-    .regime-rule { font-size: 11.5px; color: var(--text-2); }
-
-    .day-pills {
-      display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px;
-    }
-    .day-pill {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid var(--border);
-      color: var(--text-2);
-      border-radius: 7px;
-      padding: 4px 9px;
-      font-family: var(--mono);
-      font-size: 11px;
-      cursor: pointer;
-    }
-    .day-pill:hover, .day-pill.active {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
-    }
-
-    .card-footer-row {
-      margin-top: 14px; padding-top: 10px;
-      border-top: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      font-size: 11.5px; color: var(--text-3);
-    }
-    .live-btn {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid var(--border);
-      color: var(--text-2);
-      border-radius: 7px;
-      padding: 4px 11px;
-      font-size: 11.5px;
-      cursor: pointer;
-    }
-    .live-btn.active, .live-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    /* 右侧微观盘面 */
-    .breadth-bar {
-      height: 8px; border-radius: 999px; overflow: hidden;
-      display: flex; background: rgba(30, 41, 59, 0.9);
-      margin-bottom: 7px;
-    }
-    .breadth-meta {
-      display: flex; justify-content: space-between;
-      font-family: var(--mono); font-size: 11.5px;
-      margin-bottom: 12px;
-    }
-    .bucket-box {
-      display: grid; grid-template-columns: repeat(7, 1fr);
-      gap: 6px; align-items: end;
-      height: 98px; padding: 8px 6px 4px;
-      background: rgba(15, 23, 42, 0.65);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      margin-bottom: 12px;
-    }
-    .bucket-col {
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%;
-    }
-    .bucket-num { font-family: var(--mono); font-size: 10.5px; color: var(--text-2); margin-bottom: 3px; }
-    .bucket-bar { width: 62%; max-width: 24px; border-radius: 4px 4px 2px 2px; min-height: 4px; }
-    .bucket-lbl { font-family: var(--mono); font-size: 10px; color: var(--text-3); margin-top: 4px; }
-
-    .micro-grid {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
-    }
-    .micro-cell {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 9px 11px;
-    }
-    .micro-k { font-size: 11px; color: var(--text-3); margin-bottom: 3px; }
-    .micro-v { font-family: var(--mono); font-size: 13.5px; font-weight: 700; color: #f8fafc; }
-    .micro-sub { font-family: var(--mono); font-size: 11px; color: var(--text-2); margin-top: 2px; }
-
-    /* 连板梯队分布横向条（仅观察，不调权重） */
-    .ladder-box {
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px dashed rgba(148, 163, 184, 0.2);
-    }
-    .ladder-title {
-      font-size: 11.5px;
-      color: var(--text-2);
       margin-bottom: 8px;
+      gap: 8px;
+    }
+    .style-spread-title {
+      color: var(--text-2);
+      font-weight: 600;
+    }
+    .style-spread-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+    }
+    .style-spread-badge.large {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+    }
+    .style-spread-badge.small {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fb7185;
+    }
+    .style-spread-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.35) 0%, rgba(100, 116, 139, 0.25) 50%, rgba(244, 63, 94, 0.38) 100%);
+      overflow: visible;
+    }
+    .style-spread-mid {
+      position: absolute;
+      left: 50%;
+      top: -2px;
+      bottom: -2px;
+      width: 1px;
+      background: rgba(226, 232, 240, 0.35);
+    }
+    .style-spread-marker {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+      transition: left 0.35s ease;
+    }
+    .style-spread-foot {
       display: flex;
       justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-3);
+      margin-top: 6px;
+    }
+    .ladder-panel {
+      margin: 12px 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.52);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .ladder-head {
+      display: flex;
       align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .ladder-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
     .ladder-row {
       display: grid;
-      grid-template-columns: 42px 1fr 48px;
+      grid-template-columns: 46px 1fr 44px;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 6px;
-      font-family: var(--mono);
+      gap: 8px;
       font-size: 11.5px;
     }
-    .ladder-row:last-child { margin-bottom: 0; }
-    .ladder-lbl { color: var(--text-2); }
-    .ladder-track {
-      height: 6px;
+    .ladder-bar-wrap {
+      height: 7px;
       border-radius: 999px;
-      background: rgba(30, 41, 59, 0.9);
+      background: rgba(148, 163, 184, 0.12);
       overflow: hidden;
     }
-    .ladder-fill {
+    .ladder-bar-fill {
       height: 100%;
       border-radius: 999px;
-      background: linear-gradient(90deg, rgba(244, 63, 94, 0.72), #f43f5e);
-    }
-    .ladder-cnt {
-      text-align: right;
-      color: var(--text);
-      font-weight: 600;
-    }
-    .ladder-empty {
-      font-size: 11.5px;
-      color: var(--text-3);
-      padding: 4px 0;
-    }
-
-    /* 第二层：KPI + 共振 + 7维权重 */
-    .kpi-row {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
-    }
-    @media (max-width: 640px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
-    .stat-mini {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 8px 10px;
-    }
-    .stat-mini-k { font-size: 11px; color: var(--text-3); }
-    .stat-mini-v { font-family: var(--mono); font-size: 14px; font-weight: 700; margin-top: 2px; }
-
-    .strip-row { display: flex; flex-wrap: wrap; gap: 7px; }
-    .judge-pill {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid var(--border);
-      color: var(--text-2);
-      border-radius: 7px;
-      padding: 5px 10px;
-      font-size: 12px;
-      display: inline-flex; align-items: center; gap: 6px;
-      cursor: pointer;
-    }
-    .judge-pill.active, .judge-pill:hover {
-      border-color: var(--accent); color: var(--accent); background: rgba(56, 189, 248, 0.12);
-    }
-    .weight-val { font-family: var(--mono); color: var(--accent); font-weight: 600; }
-
-    .factor-row {
-      display: grid; grid-template-columns: 68px 1fr 42px; align-items: center; gap: 10px; margin-bottom: 7px;
-    }
-    .factor-name { font-size: 12px; color: var(--text-2); }
-    .factor-track { height: 6px; border-radius: 999px; background: rgba(30, 41, 59, 0.9); overflow: hidden; }
-    .factor-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0284c7, #38bdf8); }
-    .factor-num { font-family: var(--mono); font-size: 11.5px; text-align: right; color: var(--accent); }
-
-    /* 第三层：精选池表格 */
-    .table-card { margin-bottom: 14px; }
-    .tab-group { display: flex; gap: 6px; flex-wrap: wrap; }
-    .tab-btn {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid var(--border);
-      color: var(--text-2);
-      border-radius: 7px;
-      padding: 4px 10px;
-      font-size: 11.5px;
-      cursor: pointer;
-    }
-    .tab-btn.active, .tab-btn:hover {
-      border-color: var(--accent); color: var(--accent); background: rgba(56, 189, 248, 0.12);
-    }
-
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th {
-      text-align: left; color: var(--text-3); font-weight: 600;
-      padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap;
-    }
-    td {
-      padding: 9px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.08); vertical-align: middle;
-    }
-    tbody tr { cursor: pointer; transition: background 0.15s ease; }
-    tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
-    .stock-link { font-weight: 700; color: #f8fafc; margin-right: 6px; }
-    .stock-code { font-family: var(--mono); font-size: 11.5px; color: var(--text-3); }
-    .badge {
-      display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 6px;
-      background: rgba(30, 41, 59, 0.9); border: 1px solid var(--border); color: var(--text-2);
-    }
-    .badge-hold { border-color: rgba(56, 189, 248, 0.35); color: var(--accent); background: rgba(56, 189, 248, 0.1); }
-    .badge-stop { border-color: rgba(244, 63, 94, 0.4); color: var(--up); background: rgba(244, 63, 94, 0.12); }
-
-    /* 第四层：收盘复盘中心 */
-    .review-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-    }
-    @media (max-width: 820px) { .review-grid { grid-template-columns: 1fr; } }
-    .review-pane {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 11px 13px;
-      font-size: 12px;
-      color: var(--text-2);
-    }
-    .review-pane-title { font-size: 11.5px; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
-    select.archive-sel {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 7px;
-      padding: 4px 10px;
-      font-family: var(--mono);
-      font-size: 11.5px;
+      background: linear-gradient(90deg, #f97316, #f43f5e);
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <!-- 顶栏 -->
+  <div class="app-shell">
+    <!-- 顶部栏 -->
     <header class="topbar">
-      <div class="brand">
+      <div class="brand-wrap">
         <div class="brand-logo">GL</div>
         <div>
-          <div class="brand-title">观澜 · 量化终端 <span style="color:var(--accent);font-size:11px;font-family:var(--mono)">GUANLAN QUANT</span></div>
+          <div class="brand-title">观澜 · 量化终端 <span class="brand-en">GUANLAN QUANT</span></div>
           <div class="brand-sub">观澜听涛 · 6+1 多策略因子矩阵与实测盘口引擎 · <span id="engineStatusText">实时引擎</span></div>
         </div>
       </div>
-      <div class="indices-bar">
-        <div class="idx-chip"><span class="idx-name">上证指数</span><span class="idx-val" id="idx-sh000001">--</span></div>
-        <div class="idx-chip"><span class="idx-name">深证成指</span><span class="idx-val" id="idx-sz399001">--</span></div>
-        <div class="idx-chip"><span class="idx-name">中证1000</span><span class="idx-val" id="idx-sh000852">--</span></div>
+      <div class="index-strip">
+        <div class="idx-chip"><span>上证指数</span><strong id="idx-sh000001" class="idx-val">--</strong></div>
+        <div class="idx-chip"><span>深证成指</span><strong id="idx-sz399001" class="idx-val">--</strong></div>
+        <div class="idx-chip"><span>中证1000</span><strong id="idx-sh000852" class="idx-val">--</strong></div>
       </div>
     </header>
 
-    <!-- 第一层：市场温度 + 微观盘面与连板梯队 -->
+    <!-- 第一层：左微观盘面与情绪分布 / 右市场温度与连板梯队 -->
     <section class="grid-2">
-      <div class="card">
+      <!-- 左侧：A股微观盘面与情绪分布 -->
+      <article class="card">
         <div class="card-head">
-          <div class="card-title">市场温度与风控纪律</div>
-          <span class="chip" id="regimeDateChip">实时</span>
-        </div>
-        <div class="regime-banner">
-          <div class="regime-main" id="regimeMain">--</div>
-          <div class="regime-rule">高阈值严选 · 不足阈值空仓</div>
-        </div>
-        <div class="day-pills" id="recentDaysPills"></div>
-        <div class="card-footer-row">
-          <span id="breadthFooterDate">实时轮询 10s</span>
-          <button type="button" class="live-btn active" id="resetLiveBtn">切回实时</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <div class="card-title">A股微观盘面与情绪分布</div>
+          <h2 class="card-title">A股微观盘面与情绪分布</h2>
           <span class="chip" id="microDateChip">实时</span>
         </div>
+
         <div class="breadth-bar" id="breadthBar"></div>
         <div class="breadth-meta" id="breadthMeta">
           <span>涨 --</span><span>平 --</span><span>跌 --</span>
         </div>
         <div class="bucket-box" id="bucketBox"></div>
-        <div class="micro-grid" id="microGrid"></div>
-        <div class="ladder-box" id="ladderBox">
-          <div class="ladder-title">
-            <span>连板梯队分布（仅观察，不调权重）</span>
-            <span id="ladderMaxBadge">最高 -- 板</span>
+
+        <!-- 大小盘风格剪刀差图（夹在涨跌停上方） -->
+        <div class="style-spread-card" id="styleSpreadCard">
+          <div class="style-spread-head">
+            <span class="style-spread-title">大小盘风格剪刀差（中证1000 vs 上证）</span>
+            <span class="style-spread-badge" id="styleSpreadBadge">计算中 --</span>
           </div>
-          <div id="ladderList"><div class="ladder-empty">暂无连板梯队数据</div></div>
+          <div class="style-spread-track">
+            <div class="style-spread-mid"></div>
+            <div class="style-spread-marker" id="styleSpreadMarker" style="left:50%"></div>
+          </div>
+          <div class="style-spread-foot">
+            <span id="styleLargeLeg">← 大盘权重(上证) --</span>
+            <span id="styleSpreadDiff">剪刀差 --</span>
+            <span id="styleSmallLeg">题材小盘(中证1000) -- →</span>
+          </div>
         </div>
-      </div>
+
+        <!-- 2x2 核心盘口格 -->
+        <div class="micro-grid" id="microGrid">
+          <div class="micro-cell">
+            <div class="micro-k">非 ST 涨停 / 跌停</div>
+            <div class="micro-v">-- / --</div>
+            <div class="micro-sub">一字 --涨 / --跌</div>
+          </div>
+          <div class="micro-cell">
+            <div class="micro-k">封板率 / 两市成交额</div>
+            <div class="micro-v">-- · --</div>
+            <div class="micro-sub">炸板 -- 只 · 最高 -- 板</div>
+          </div>
+          <div class="micro-cell">
+            <div class="micro-k">昨涨停今日均表现</div>
+            <div class="micro-v">--</div>
+            <div class="micro-sub">样本 -- 只 · 红盘 --</div>
+          </div>
+          <div class="micro-cell">
+            <div class="micro-k">昨涨停早盘 / 晋级率</div>
+            <div class="micro-v">--</div>
+            <div class="micro-sub">连板晋级 -- 只 (--)</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 右侧：市场温度、连板梯队与风控纪律 -->
+      <article class="card">
+        <div class="card-head">
+          <h2 class="card-title">市场温度与风控纪律</h2>
+          <span class="chip" id="regimeDateChip">实时</span>
+        </div>
+
+        <div class="regime-banner">
+          <strong id="regimeMain">实时盘口</strong>
+          <span class="regime-rule">高阈值严选 · 不足阈值空仓</span>
+        </div>
+
+        <!-- 连板梯队分布（移至 6 个时间胶囊上方） -->
+        <div class="ladder-panel">
+          <div class="ladder-head">
+            <span style="color:var(--text-2);font-weight:600">连板梯队分布（仅观察，不调权重）</span>
+            <span class="chip" id="ladderMaxBadge">最高 -- 板</span>
+          </div>
+          <div id="ladderBody" class="ladder-list">
+            <div style="color:var(--text-3);font-size:12px">暂无连板梯队数据</div>
+          </div>
+        </div>
+
+        <!-- 6 个时间胶囊 -->
+        <div class="pills-grid" id="recentDaysPills"></div>
+
+        <div class="card-foot">
+          <span id="breadthFooterDate">实时模式</span>
+          <button type="button" class="btn-ghost active" id="resetLiveBtn">切回实时</button>
+        </div>
+      </article>
     </section>
 
-    <!-- 第二层：策略表现 + 7维权重 -->
+    <!-- 第二层：策略表现与7维因子权重 -->
     <section class="grid-2">
-      <div class="card">
+      <article class="card">
         <div class="card-head">
-          <div class="card-title">策略表现与共振矩阵</div>
+          <h2 class="card-title">策略表现与共振矩阵</h2>
           <span class="chip" id="snapDateChip">快照 --</span>
         </div>
         <div class="kpi-row" id="kpiRow"></div>
-        <div style="font-size:11.5px;color:var(--text-3);margin-bottom:7px">策略共振筛选（点击过滤下方精选池）</div>
+        <div class="sub-label">策略共振筛选（点击过滤下方精选池）</div>
         <div class="strip-row" id="judgeStrip"></div>
-      </div>
+      </article>
 
-      <div class="card">
+      <article class="card">
         <div class="card-head">
-          <div class="card-title">7维因子动态权重分布</div>
+          <h2 class="card-title">7维因子动态权重分布</h2>
           <span class="chip">实测自适应</span>
         </div>
         <div id="weightsWrap"></div>
-      </div>
+      </article>
     </section>
 
     <!-- 第三层：精选候选与复盘跟踪池 -->
-    <section class="card table-card">
+    <section class="card">
       <div class="card-head">
-        <div class="card-title">精选候选与复盘跟踪池 <span style="font-size:11.5px;color:var(--text-3);font-weight:400">（点击任意行查看分时/K线与7维打分）</span></div>
+        <h2 class="card-title">精选候选与复盘跟踪池 <span class="sub-inline">（点击任意行查看分时/K线与7维打分）</span></h2>
         <div class="tab-group" id="poolFilters"></div>
       </div>
       <div class="table-wrap">
-        <table>
+        <table class="data-table">
           <thead>
             <tr>
               <th>标的</th>
@@ -451,23 +271,38 @@
     <!-- 第四层：收盘复盘中心 -->
     <section class="card">
       <div class="card-head">
-        <div class="card-title">收盘复盘中心</div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <div class="tab-group" id="reviewSubTabs">
-            <button type="button" class="tab-btn active" data-rtab="overview">复盘总览</button>
-            <button type="button" class="tab-btn" data-rtab="curve">归档说明</button>
-          </div>
-          <select class="archive-sel" id="archiveSelect" title="选择历史归档日期"></select>
+        <h2 class="card-title">收盘复盘中心</h2>
+        <div class="tab-group" id="reviewSubTabs">
+          <button type="button" class="tab-btn active" data-rtab="overview">复盘总览</button>
+          <button type="button" class="tab-btn" data-rtab="curve">归档说明</button>
+          <select id="archiveSelect" class="select-mini" aria-label="选择历史归档日期"></select>
         </div>
       </div>
-      <div class="review-grid" id="reviewOverviewPane"></div>
-      <div class="review-pane" id="reviewCurvePane" style="display:none">
-        所有复盘记录与连板梯队均由 GitHub Actions 盘前/盘后自动抓取并沉淀至 <code>stock/history/</code> 与 <code>stock/verifications/</code>，支持顶栏历史胶囊与右上角下拉框回放。
+      <div id="reviewOverviewPane" class="review-grid"></div>
+      <div id="reviewCurvePane" style="display:none;color:var(--text-2);font-size:12.5px;line-height:1.7">
+        系统按北京交易时段由外置调度准点触发：盘前/午间执行 7 维量化因子与 6 策略共振扫描；晚间收盘后先同步更新近 30 个交易日全市场涨跌分布、连板高度与连板梯队历史，再执行收盘复盘归档。
       </div>
     </section>
   </div>
 
-  <script src="./quote-modal.js"></script>
+  <!-- 个股分时/K线弹窗 -->
+  <div class="modal-mask" id="stockModalMask">
+    <div class="modal-card">
+      <div class="card-head">
+        <h3 class="card-title" id="modalStockTitle">个股行情</h3>
+        <div class="tab-group" id="modalPeriodTabs">
+          <button type="button" class="tab-btn active" data-period="min">分时</button>
+          <button type="button" class="tab-btn" data-period="daily">日K</button>
+          <button type="button" class="tab-btn" data-period="weekly">周K</button>
+          <button type="button" class="tab-btn" data-period="monthly">月K</button>
+          <button type="button" class="btn-ghost" id="closeModalBtn">关闭</button>
+        </div>
+      </div>
+      <div id="modalChartWrap" class="chart-box"></div>
+      <div id="modalFactorsWrap" style="margin-top:10px"></div>
+    </div>
+  </div>
+
   <script src="./snapshot.js"></script>
   <script src="./realtime.js"></script>
 </body>
