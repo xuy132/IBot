@@ -146,6 +146,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 12px;
 }
@@ -605,6 +606,136 @@ body {
   font-family: ui-monospace, monospace;
   color: var(--text);
 }
+
+/* 阶段 2：图像选股模式 · 形态雷达网格 */
+.radar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 1120px) {
+  .radar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .radar-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.radar-card {
+  padding: 10px 11px;
+  border-radius: 11px;
+  background: rgba(15, 23, 42, 0.58);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.radar-card:hover {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.08);
+  transform: translateY(-1px);
+}
+
+.radar-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.radar-tags-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.radar-tag {
+  display: inline-block;
+  padding: 1.5px 7px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(244, 63, 94, 0.15);
+  color: #fb7185;
+  border: 1px solid rgba(244, 63, 94, 0.28);
+}
+
+.radar-score {
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.radar-kline-box {
+  border-radius: 8px;
+  background: rgba(7, 11, 20, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.08);
+  padding: 4px;
+}
+
+.radar-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.radar-kline-empty {
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.radar-chip-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.radar-chip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.radar-chip-state {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.radar-chip-state.light { color: #34d399; }
+.radar-chip-state.mid { color: #38bdf8; }
+.radar-chip-state.heavy { color: #fbbf24; }
+
+.radar-chip-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  overflow: hidden;
+}
+
+.radar-chip-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.radar-chip-fill.light { background: #10b981; }
+.radar-chip-fill.mid { background: #38bdf8; }
+.radar-chip-fill.heavy { background: #f59e0b; }
 
 /* 第三层表格 */
 .table-wrap {
