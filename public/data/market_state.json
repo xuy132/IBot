@@ -1,0 +1,54 @@
+{
+  "updated_at": "2026-12-13 15:05:00",
+  "market": {
+    "temperature": 62.5,
+    "advice": "多头主导 · 积极做多主线趋势核心",
+    "up_count": 2850,
+    "down_count": 2100,
+    "limit_up": 68,
+    "limit_down": 12,
+    "total_amount_yi": 9850.3,
+    "up_ratio": 0.576
+  },
+  "signals": [
+    {
+      "symbol": "sh600519",
+      "code": "600519",
+      "name": "贵州茅台",
+      "price": 1528.00,
+      "change_pct": 2.35,
+      "turnover": 3.2,
+      "strategy": "放量趋势突破",
+      "stop_loss": 1436.32,
+      "take_profit": 1711.36,
+      "reason": "5/10/20日均线多头排列，换手率3.2%，量比1.6倍温和放量，股价站稳短期均线",
+      "score": 85
+    },
+    {
+      "symbol": "sz300750",
+      "code": "300750",
+      "name": "宁德时代",
+      "price": 265.40,
+      "change_pct": 3.82,
+      "turnover": 4.5,
+      "strategy": "放量趋势突破",
+      "stop_loss": 249.48,
+      "take_profit": 297.25,
+      "reason": "5/10/20日均线多头排列，换手率4.5%，量比1.8倍温和放量，股价站稳短期均线",
+      "score": 82
+    },
+    {
+      "symbol": "sh601127",
+      "code": "601127",
+      "name": "赛力斯",
+      "price": 134.80,
+      "change_pct": 4.15,
+      "turnover": 5.8,
+      "strategy": "均线多头蓄势",
+      "stop_loss": 126.71,
+      "take_profit": 150.98,
+      "reason": "5/10/20日均线多头排列，换手率5.8%，量比1.3倍温和放量，股价站稳短期均线",
+      "score": 78
+    }
+  ]
+}
