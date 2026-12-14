@@ -1,0 +1,47 @@
+name: 更新A股市场温度与决策流
+
+on:
+  schedule:
+    # 北京时间 11:35 (午休收盘) -> UTC 03:35，周一至周五
+    - cron: '35 3 * * 1-5'
+    # 北京时间 15:05 (全天收盘) -> UTC 07:05，周一至周五
+    - cron: '5 7 * * 1-5'
+  workflow_dispatch: # 支持在 GitHub 页面手动立即触发运行
+
+permissions:
+  contents: write
+
+jobs:
+  update-market-state:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Python 3.11 环境
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: 安装依赖包
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r scripts/requirements.txt
+
+      - name: 运行量化分析与选股脚本
+        run: python scripts/generate_signals.py
+
+      - name: 检查并提交更新到仓库
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/market_state.json
+          if git diff --staged --quiet; then
+            echo "market_state.json 无变化，跳过提交。"
+          else
+            TZ='Asia/Shanghai' git commit -m "chore(data): 自动更新市场温度与策略信号 ($(date '+%Y-%m-%d %H:%M'))"
+            git push
+          fi
