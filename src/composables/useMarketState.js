@@ -11,7 +11,7 @@ const DEFAULT_DISTRIBUTION = [
 ];
 
 const DEFAULT_LADDER = [
-  { height: '5板', count: 0, stocks: [] },
+  { height: '5板+', count: 0, stocks: [] },
   { height: '4板', count: 0, stocks: [] },
   { height: '3板', count: 0, stocks: [] },
   { height: '2板', count: 0, stocks: [] },
@@ -35,6 +35,9 @@ function normalizeSnapshot(rawSnap, fallbackDate = '') {
       temperature: Number(m.temperature ?? 50),
       tag: m.tag || '震荡',
       advice: m.advice || '暂无策略建议',
+      suggested_pos_pct: Number(m.suggested_pos_pct ?? 50),
+      valid_sample_count: Number(m.valid_sample_count ?? upCount + flatCount + downCount),
+      pool_stats: m.pool_stats || null,
       up_count: upCount,
       flat_count: flatCount,
       down_count: downCount,
@@ -42,9 +45,11 @@ function normalizeSnapshot(rawSnap, fallbackDate = '') {
       total_amount_yi: Number(m.total_amount_yi ?? 0),
     },
     micro: {
-      distribution: Array.isArray(micro.distribution) && micro.distribution.length
-        ? micro.distribution
-        : DEFAULT_DISTRIBUTION,
+      valid_sample_count: Number(micro.valid_sample_count ?? m.valid_sample_count ?? 0),
+      distribution:
+        Array.isArray(micro.distribution) && micro.distribution.length
+          ? micro.distribution
+          : DEFAULT_DISTRIBUTION,
       limit_up_non_st: Number(micro.limit_up_non_st ?? 0),
       limit_down_non_st: Number(micro.limit_down_non_st ?? 0),
       limit_up_one_word: Number(micro.limit_up_one_word ?? 0),
@@ -52,9 +57,10 @@ function normalizeSnapshot(rawSnap, fallbackDate = '') {
       seal_rate: Number(micro.seal_rate ?? 0),
       broken_count: Number(micro.broken_count ?? 0),
       max_streak: Number(micro.max_streak ?? 0),
-      streak_ladder: Array.isArray(micro.streak_ladder) && micro.streak_ladder.length
-        ? micro.streak_ladder
-        : DEFAULT_LADDER,
+      streak_ladder:
+        Array.isArray(micro.streak_ladder) && micro.streak_ladder.length
+          ? micro.streak_ladder
+          : DEFAULT_LADDER,
       prev_limit_up_today_pct: Number(micro.prev_limit_up_today_pct ?? 0),
       promotion_rate: Number(micro.promotion_rate ?? 0),
       recent_tags: Array.isArray(micro.recent_tags) ? micro.recent_tags : [],
@@ -66,6 +72,7 @@ function normalizeSnapshot(rawSnap, fallbackDate = '') {
 export function useMarketState() {
   const rawData = ref(null);
   const selectedDate = ref('');
+  const fallbackNotice = ref('');
   const loading = ref(false);
   const error = ref('');
 
@@ -75,21 +82,34 @@ export function useMarketState() {
     if (data.snapshots && typeof data.snapshots === 'object') {
       return data.snapshots;
     }
-    // 兼容旧单日结构兜底
     const fallbackKey = (data.updated_at || 'latest').slice(0, 10);
     return { [fallbackKey]: data };
   });
 
-  const latestDate = computed(() => {
-    const keys = Object.keys(snapshotsMap.value).sort().reverse();
-    if (rawData.value?.latest && snapshotsMap.value[rawData.value.latest]) {
-      return rawData.value.latest;
+  const tradingCalendarSet = computed(() => {
+    const cal = rawData.value?.trading_calendar;
+    if (Array.isArray(cal) && cal.length > 0) {
+      return new Set(cal);
     }
-    return keys[0] || '';
+    return new Set(Object.keys(snapshotsMap.value));
   });
 
+  // 时间胶囊严格只展示真实交易日且已有快照的日期（降序）
   const availableDates = computed(() => {
-    return Object.keys(snapshotsMap.value).sort().reverse();
+    const keys = Object.keys(snapshotsMap.value);
+    const validTradeDates = keys.filter((d) => tradingCalendarSet.value.has(d));
+    const list = validTradeDates.length > 0 ? validTradeDates : keys;
+    return list.sort().reverse();
+  });
+
+  const latestDate = computed(() => {
+    if (
+      rawData.value?.latest &&
+      availableDates.value.includes(rawData.value.latest)
+    ) {
+      return rawData.value.latest;
+    }
+    return availableDates.value[0] || '';
   });
 
   const currentSnapshot = computed(() => {
@@ -109,12 +129,27 @@ export function useMarketState() {
     if (!updatedAt.value) return false;
     const ts = new Date(updatedAt.value.replace(' ', 'T') + '+08:00').getTime();
     if (Number.isNaN(ts)) return false;
-    return Date.now() - ts > 3 * 24 * 3600 * 1000;
+    return Date.now() - ts > 4 * 24 * 3600 * 1000;
   });
 
+  /**
+   * 切换时间胶囊日期：
+   * 若传入日期为休市日或暂无快照，自动回退到最近一个有数据的真实交易日并提示
+   */
   function selectDate(dateStr) {
-    if (snapshotsMap.value[dateStr]) {
+    fallbackNotice.value = '';
+    if (!dateStr) return;
+
+    if (availableDates.value.includes(dateStr) && snapshotsMap.value[dateStr]) {
       selectedDate.value = dateStr;
+      return;
+    }
+
+    const earlier = availableDates.value.filter((d) => d <= dateStr);
+    const target = earlier[0] || latestDate.value;
+    if (target && snapshotsMap.value[target]) {
+      selectedDate.value = target;
+      fallbackNotice.value = `所选日期 (${dateStr}) 为非交易日或无盘面快照，已自动回退至最近交易日 ${target}`;
     }
   }
 
@@ -130,7 +165,7 @@ export function useMarketState() {
       }
       const json = await resp.json();
       rawData.value = json;
-      if (!selectedDate.value || !snapshotsMap.value[selectedDate.value]) {
+      if (!selectedDate.value || !availableDates.value.includes(selectedDate.value)) {
         selectedDate.value = latestDate.value;
       }
     } catch (err) {
@@ -146,6 +181,7 @@ export function useMarketState() {
     latestDate,
     selectedDate,
     availableDates,
+    fallbackNotice,
     currentSnapshot,
     market,
     micro,
