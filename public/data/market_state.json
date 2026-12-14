@@ -3,81 +3,278 @@
   "snapshots": {
     "2026-12-14": {
       "date": "2026-12-14",
-      "updated_at": "2026-12-14 15:05:12",
-      "session": "post",
+      "updated_at": "2026-12-14 13:47:02",
+      "session": "mid",
       "market": {
-        "temperature": 66.1,
-        "tag": "主升",
-        "advice": "多头主导 · 建议仓位 60%~75%，聚焦主线连板与均线趋势核心",
-        "up_count": 3141,
-        "flat_count": 182,
-        "down_count": 2188,
-        "up_ratio": 0.589,
-        "total_amount_yi": 10280.6
+        "temperature": 54.6,
+        "tag": "分歧",
+        "advice": "震荡分化 · 建议仓位 35%~50%，控仓低吸前排换手核心",
+        "up_count": 2464,
+        "flat_count": 207,
+        "down_count": 2910,
+        "up_ratio": 0.441,
+        "total_amount_yi": 11945.4
       },
       "micro": {
         "distribution": [
-          { "bucket": "≤-7%", "count": 28, "type": "down_heavy" },
-          { "bucket": "-7~-3%", "count": 265, "type": "down_mid" },
-          { "bucket": "-3~0%", "count": 1895, "type": "down_light" },
-          { "bucket": "平盘", "count": 182, "type": "flat" },
-          { "bucket": "0~3%", "count": 2240, "type": "up_light" },
-          { "bucket": "3~7%", "count": 684, "type": "up_mid" },
-          { "bucket": "≥7%", "count": 217, "type": "up_heavy" }
+          {
+            "bucket": "≤-7%",
+            "count": 49,
+            "type": "down_heavy"
+          },
+          {
+            "bucket": "-7~-3%",
+            "count": 342,
+            "type": "down_mid"
+          },
+          {
+            "bucket": "-3~0%",
+            "count": 2519,
+            "type": "down_light"
+          },
+          {
+            "bucket": "平盘",
+            "count": 207,
+            "type": "flat"
+          },
+          {
+            "bucket": "0~3%",
+            "count": 2077,
+            "type": "up_light"
+          },
+          {
+            "bucket": "3~7%",
+            "count": 304,
+            "type": "up_mid"
+          },
+          {
+            "bucket": "≥7%",
+            "count": 83,
+            "type": "up_heavy"
+          }
         ],
-        "limit_up_non_st": 58,
-        "limit_down_non_st": 12,
-        "limit_up_one_word": 9,
-        "limit_down_one_word": 4,
-        "seal_rate": 76.3,
-        "broken_count": 18,
-        "max_streak": 5,
+        "limit_up_non_st": 44,
+        "limit_down_non_st": 9,
+        "limit_up_one_word": 7,
+        "limit_down_one_word": 2,
+        "seal_rate": 43.1,
+        "broken_count": 58,
+        "max_streak": 6,
         "streak_ladder": [
-          { "height": "5板", "count": 1, "stocks": ["示例高标A"] },
-          { "height": "4板", "count": 3, "stocks": ["示例龙头B", "示例标的C"] },
-          { "height": "3板", "count": 8, "stocks": [] },
-          { "height": "2板", "count": 21, "stocks": [] }
+          {
+            "height": "5板+",
+            "count": 1,
+            "stocks": [
+              "西安饮食"
+            ]
+          },
+          {
+            "height": "4板",
+            "count": 1,
+            "stocks": [
+              "华新精科"
+            ]
+          },
+          {
+            "height": "3板",
+            "count": 2,
+            "stocks": [
+              "望变电气",
+              "浙大网新"
+            ]
+          },
+          {
+            "height": "2板",
+            "count": 10,
+            "stocks": [
+              "华电辽能",
+              "云鼎科技",
+              "杭州热电",
+              "九安医疗"
+            ]
+          }
         ],
-        "prev_limit_up_today_pct": 2.84,
-        "promotion_rate": 31.6,
+        "prev_limit_up_today_pct": 3.05,
+        "promotion_rate": 31.8,
         "recent_tags": [
-          { "date": "12-09", "tag": "冰点", "temp": 24.5 },
-          { "date": "12-10", "tag": "启动", "temp": 43.2 },
-          { "date": "12-11", "tag": "分歧", "temp": 48.6 },
-          { "date": "12-12", "tag": "主升", "temp": 61.4 },
-          { "date": "12-14", "tag": "主升", "temp": 66.1 }
+          {
+            "date": "12-12",
+            "tag": "主升",
+            "temp": 61.4
+          },
+          {
+            "date": "12-14",
+            "tag": "分歧",
+            "temp": 54.6
+          }
+        ],
+        "limit_up_codes": [
+          "600126",
+          "600173",
+          "600223",
+          "600376",
+          "600396",
+          "600408",
+          "600475",
+          "600719",
+          "600726",
+          "600797",
+          "600821",
+          "601633",
+          "603169",
+          "603191",
+          "603307",
+          "603370",
+          "603595",
+          "603667",
+          "603915",
+          "605011",
+          "605068",
+          "605099",
+          "000409",
+          "000533",
+          "000572",
+          "000721",
+          "000818",
+          "000993",
+          "001201",
+          "001230",
+          "001259",
+          "001896",
+          "002010",
+          "002248",
+          "002364",
+          "002432",
+          "002467",
+          "002838",
+          "003032",
+          "003039",
+          "300258",
+          "300977",
+          "301120",
+          "301287"
         ]
       },
       "signals": [
+        {
+          "id": "2026-12-14-002685",
+          "symbol": "sz002685",
+          "code": "002685",
+          "name": "华东重机",
+          "price": 9.97,
+          "change_pct": 2.26,
+          "turnover": 3.5,
+          "strategy": "均线多头蓄势",
+          "stop_loss": 9.37,
+          "take_profit": 11.17,
+          "reason": "5/10/20日均线多头排列，换手率3.5%，量比1.2倍温和放量，股价站稳短期均线",
+          "score": 90,
+          "generated_at": "2026-12-14 13:47:02"
+        },
+        {
+          "id": "2026-12-14-300570",
+          "symbol": "sz300570",
+          "code": "300570",
+          "name": "太辰光",
+          "price": 137.81,
+          "change_pct": 2.79,
+          "turnover": 3.5,
+          "strategy": "均线多头蓄势",
+          "stop_loss": 129.54,
+          "take_profit": 154.35,
+          "reason": "5/10/20日均线多头排列，换手率3.5%，量比0.6倍温和放量，股价站稳短期均线",
+          "score": 80,
+          "generated_at": "2026-12-14 13:47:02"
+        },
+        {
+          "id": "2026-12-14-002268",
+          "symbol": "sz002268",
+          "code": "002268",
+          "name": "电科网安",
+          "price": 25.24,
+          "change_pct": 2.69,
+          "turnover": 3.5,
+          "strategy": "均线多头蓄势",
+          "stop_loss": 23.73,
+          "take_profit": 28.27,
+          "reason": "5/10/20日均线多头排列，换手率3.5%，量比0.7倍温和放量，股价站稳短期均线",
+          "score": 80,
+          "generated_at": "2026-12-14 13:47:02"
+        },
         {
           "id": "2026-12-14-300766",
           "symbol": "sz300766",
           "code": "300766",
           "name": "每日互动",
-          "price": 25.28,
-          "change_pct": 4.29,
-          "turnover": 6.85,
+          "price": 25.32,
+          "change_pct": 4.46,
+          "turnover": 3.5,
           "strategy": "放量趋势突破",
-          "stop_loss": 23.76,
-          "take_profit": 28.31,
-          "reason": "5/10/20日均线多头排列，量比2.4倍温和放量，站稳短期均线",
-          "score": 90,
-          "generated_at": "2026-12-14 15:05:12"
+          "stop_loss": 23.8,
+          "take_profit": 28.36,
+          "reason": "5/10/20日均线多头排列，换手率3.5%，量比3.2倍温和放量，股价站稳短期均线",
+          "score": 80,
+          "generated_at": "2026-12-14 13:47:02"
         },
         {
-          "id": "2026-12-14-002086",
-          "symbol": "sz002086",
-          "code": "002086",
-          "name": "东方海洋",
-          "price": 6.41,
-          "change_pct": 7.19,
-          "turnover": 9.42,
-          "strategy": "连板梯队卡位",
-          "stop_loss": 6.02,
-          "take_profit": 7.18,
-          "reason": "高标梯队活跃，换手充分且封单稳健，具备强势延续特征",
-          "score": 85,
-          "generated_at": "2026-12-14 15:05:12"
+          "id": "2026-12-14-600150",
+          "symbol": "sh600150",
+          "code": "600150",
+          "name": "中国船舶",
+          "price": 36.69,
+          "change_pct": 2.6,
+          "turnover": 3.5,
+          "strategy": "均线多头蓄势",
+          "stop_loss": 34.49,
+          "take_profit": 41.09,
+          "reason": "5/10/20日均线多头排列，换手率3.5%，量比1.0倍温和放量，股价站稳短期均线",
+          "score": 80,
+          "generated_at": "2026-12-14 13:47:02"
+        },
+        {
+          "id": "2026-12-14-601579",
+          "symbol": "sh601579",
+          "code": "601579",
+          "name": "会稽山",
+          "price": 29.85,
+          "change_pct": 7.76,
+          "turnover": 3.5,
+          "strategy": "均线多头蓄势",
+          "stop_loss": 28.06,
+          "take_profit": 33.43,
+          "reason": "5/10/20日均线多头排列，换手率3.5%，量比1.1倍温和放量，股价站稳短期均线",
+          "score": 80,
+          "generated_at": "2026-12-14 13:47:02"
+        },
+        {
+          "id": "2026-12-14-600418",
+          "symbol": "sh600418",
+          "code": "600418",
+          "name": "江淮汽车",
+          "price": 19.01,
+          "change_pct": 3.99,
+          "turnover": 3.5,
+          "strategy": "均线多头蓄势",
+          "stop_loss": 17.87,
+          "take_profit": 21.29,
+          "reason": "5/10/20日均线多头排列，换手率3.5%，量比1.1倍温和放量，股价站稳短期均线",
+          "score": 80,
+          "generated_at": "2026-12-14 13:47:02"
+        },
+        {
+          "id": "2026-12-14-000858",
+          "symbol": "sz000858",
+          "code": "000858",
+          "name": "五 粮 液",
+          "price": 79.03,
+          "change_pct": 1.83,
+          "turnover": 3.5,
+          "strategy": "均线多头蓄势",
+          "stop_loss": 74.29,
+          "take_profit": 88.51,
+          "reason": "5/10/20日均线多头排列，换手率3.5%，量比0.6倍温和放量，股价站稳短期均线",
+          "score": 80,
+          "generated_at": "2026-12-14 13:47:02"
         }
       ]
     },
@@ -97,13 +294,41 @@
       },
       "micro": {
         "distribution": [
-          { "bucket": "≤-7%", "count": 35, "type": "down_heavy" },
-          { "bucket": "-7~-3%", "count": 310, "type": "down_mid" },
-          { "bucket": "-3~0%", "count": 2081, "type": "down_light" },
-          { "bucket": "平盘", "count": 195, "type": "flat" },
-          { "bucket": "0~3%", "count": 2050, "type": "up_light" },
-          { "bucket": "3~7%", "count": 612, "type": "up_mid" },
-          { "bucket": "≥7%", "count": 228, "type": "up_heavy" }
+          {
+            "bucket": "≤-7%",
+            "count": 35,
+            "type": "down_heavy"
+          },
+          {
+            "bucket": "-7~-3%",
+            "count": 310,
+            "type": "down_mid"
+          },
+          {
+            "bucket": "-3~0%",
+            "count": 2081,
+            "type": "down_light"
+          },
+          {
+            "bucket": "平盘",
+            "count": 195,
+            "type": "flat"
+          },
+          {
+            "bucket": "0~3%",
+            "count": 2050,
+            "type": "up_light"
+          },
+          {
+            "bucket": "3~7%",
+            "count": 612,
+            "type": "up_mid"
+          },
+          {
+            "bucket": "≥7%",
+            "count": 228,
+            "type": "up_heavy"
+          }
         ],
         "limit_up_non_st": 52,
         "limit_down_non_st": 16,
@@ -113,19 +338,55 @@
         "broken_count": 20,
         "max_streak": 4,
         "streak_ladder": [
-          { "height": "5板", "count": 0, "stocks": [] },
-          { "height": "4板", "count": 2, "stocks": [] },
-          { "height": "3板", "count": 7, "stocks": [] },
-          { "height": "2板", "count": 19, "stocks": [] }
+          {
+            "height": "5板",
+            "count": 0,
+            "stocks": []
+          },
+          {
+            "height": "4板",
+            "count": 2,
+            "stocks": []
+          },
+          {
+            "height": "3板",
+            "count": 7,
+            "stocks": []
+          },
+          {
+            "height": "2板",
+            "count": 19,
+            "stocks": []
+          }
         ],
         "prev_limit_up_today_pct": 2.15,
         "promotion_rate": 28.9,
         "recent_tags": [
-          { "date": "12-08", "tag": "分歧", "temp": 46.0 },
-          { "date": "12-09", "tag": "冰点", "temp": 24.5 },
-          { "date": "12-10", "tag": "启动", "temp": 43.2 },
-          { "date": "12-11", "tag": "分歧", "temp": 48.6 },
-          { "date": "12-12", "tag": "主升", "temp": 61.4 }
+          {
+            "date": "12-08",
+            "tag": "分歧",
+            "temp": 46.0
+          },
+          {
+            "date": "12-09",
+            "tag": "冰点",
+            "temp": 24.5
+          },
+          {
+            "date": "12-10",
+            "tag": "启动",
+            "temp": 43.2
+          },
+          {
+            "date": "12-11",
+            "tag": "分歧",
+            "temp": 48.6
+          },
+          {
+            "date": "12-12",
+            "tag": "主升",
+            "temp": 61.4
+          }
         ]
       },
       "signals": [
