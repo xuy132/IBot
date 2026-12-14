@@ -1,9 +1,9 @@
 <template>
   <section class="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 text-xs">
-    <!-- 顶部：时间胶囊切换器 + 状态提示 -->
+    <!-- 顶部：真实交易日时间胶囊 + 有效样本数 -->
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 pb-2.5">
       <div class="flex flex-wrap items-center gap-1.5">
-        <span class="mr-0.5 text-[11px] font-semibold tracking-wide text-slate-400">⏳ 时间胶囊</span>
+        <span class="mr-0.5 text-[11px] font-semibold tracking-wide text-slate-400">⏳ 交易日时间胶囊</span>
         <button
           v-for="d in availableDates"
           :key="d"
@@ -18,17 +18,30 @@
         >
           {{ d }}{{ d === latestDate ? ' · 最新' : '' }}
         </button>
+
+        <input
+          type="date"
+          :value="selectedDate"
+          @change="$emit('select-date', $event.target.value)"
+          title="选择任意日期查验交易日历"
+          class="ml-1 rounded border border-slate-800 bg-slate-950 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 focus:border-sky-500 focus:outline-none"
+        />
       </div>
 
-      <div class="flex items-center gap-2 text-[11px] text-slate-500">
-        <span>更新: {{ updatedAt || '--' }}</span>
-        <span
-          v-if="isStale"
-          class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300"
-        >
-          超3日未更新
+      <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+        <span class="rounded border border-slate-800 bg-slate-950 px-1.5 py-0.5 font-mono text-[10px] text-sky-300">
+          沪深京有效样本: {{ market.valid_sample_count || 0 }} 只
         </span>
+        <span class="text-[10px] text-slate-500">更新: {{ updatedAt || '--' }}</span>
       </div>
+    </div>
+
+    <!-- 休市日期自动回退提示条 -->
+    <div
+      v-if="fallbackNotice"
+      class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-300"
+    >
+      {{ fallbackNotice }}
     </div>
 
     <!-- 近几日情绪标签轨迹 -->
@@ -51,7 +64,6 @@
 
     <!-- 主体上半区：温度仪表盘 + 广度/量能/仓位建议 -->
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
-      <!-- 左：ECharts 温度仪表盘 -->
       <div class="flex flex-col items-center justify-center rounded-lg border border-slate-800/80 bg-slate-950/60 p-2 sm:col-span-5">
         <div class="flex w-full items-center justify-between px-1">
           <span class="text-[11px] font-semibold text-slate-300">市场温度</span>
@@ -62,9 +74,7 @@
         <div ref="gaugeRef" class="h-36 w-full"></div>
       </div>
 
-      <!-- 右：涨跌家数占比 + 成交额 + 仓位建议 -->
       <div class="flex flex-col justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5 sm:col-span-7">
-        <!-- 涨 / 平 / 跌家数与占比进度条 -->
         <div>
           <div class="flex items-center justify-between text-[11px]">
             <span class="font-semibold text-red-400">涨 {{ market.up_count }}</span>
@@ -83,9 +93,11 @@
           </div>
         </div>
 
-        <!-- 仓位与策略建议 -->
         <div class="rounded-md border border-sky-500/20 bg-sky-950/20 px-2.5 py-2">
-          <div class="text-[10px] font-semibold uppercase tracking-wider text-sky-400">仓位与策略总纲</div>
+          <div class="flex items-center justify-between text-[10px] font-semibold tracking-wider text-sky-400">
+            <span>温度预判与动态仓位</span>
+            <span class="font-mono text-amber-300">建议上限 {{ market.suggested_pos_pct || 50 }}%</span>
+          </div>
           <div class="mt-0.5 text-xs font-semibold leading-snug text-slate-100">
             {{ market.advice }}
           </div>
@@ -93,7 +105,7 @@
       </div>
     </div>
 
-    <!-- 微观盘面指标矩阵（涨跌停 / 一字板 / 封板率 / 炸板 / 连板 / 昨停晋级） -->
+    <!-- 微观盘面指标矩阵 -->
     <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
       <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 px-2 py-1.5">
         <div class="text-[10px] text-slate-400">非ST涨/跌停</div>
@@ -147,16 +159,16 @@
     <div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5">
       <div class="flex items-center justify-between">
         <span class="text-[11px] font-semibold text-slate-300">全市场涨跌幅分布直方图</span>
-        <span class="text-[10px] text-slate-500">≤-7% 至 ≥7% 共7档</span>
+        <span class="text-[10px] text-slate-500">基于 {{ micro.valid_sample_count || market.valid_sample_count || 0 }} 只有效样本</span>
       </div>
       <div ref="distChartRef" class="mt-1 h-32 w-full"></div>
     </div>
 
-    <!-- 连板梯队分布（横向进度条） -->
+    <!-- 连板梯队分布（同花顺口径） -->
     <div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5">
       <div class="mb-2 flex items-center justify-between">
-        <span class="text-[11px] font-semibold text-slate-300">连板梯队分布</span>
-        <span class="text-[10px] text-slate-500">高标梯队家数与代表标的</span>
+        <span class="text-[11px] font-semibold text-slate-300">连板梯队分布 (对齐同花顺口径)</span>
+        <span class="text-[10px] text-slate-500">2板至5板+高标家数与龙头</span>
       </div>
       <div class="space-y-1.5">
         <div
@@ -165,13 +177,13 @@
           class="grid grid-cols-12 items-center gap-2 text-[11px]"
         >
           <span class="col-span-2 font-mono font-bold text-slate-300">{{ tier.height }}</span>
-          <div class="col-span-6 h-3 overflow-hidden rounded bg-slate-800/90">
+          <div class="col-span-5 h-3 overflow-hidden rounded bg-slate-800/90">
             <div
               class="h-full rounded bg-gradient-to-r from-red-600 to-amber-500 transition-all"
               :style="{ width: `${getLadderWidthPct(tier.count)}%` }"
             ></div>
           </div>
-          <div class="col-span-4 flex items-center justify-end gap-1 truncate text-right">
+          <div class="col-span-5 flex items-center justify-end gap-1 truncate text-right">
             <span class="font-mono font-bold text-red-400">{{ tier.count }}家</span>
             <span v-if="tier.stocks?.length" class="truncate text-[10px] text-slate-400">
               ({{ tier.stocks.slice(0, 2).join('、') }})
@@ -194,6 +206,7 @@ const props = defineProps({
   availableDates: { type: Array, default: () => [] },
   selectedDate: { type: String, default: '' },
   latestDate: { type: String, default: '' },
+  fallbackNotice: { type: String, default: '' },
   updatedAt: { type: String, default: '' },
   isStale: { type: Boolean, default: false },
 });
