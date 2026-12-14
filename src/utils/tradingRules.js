@@ -1,53 +1,59 @@
-export const COMMISSION_RATE = 0.0005; // 万分之五佣金
-export const STAMP_DUTY_RATE = 0.0005; // 卖出印花税万分之五
-export const MIN_COMMISSION = 5.0; // 单笔最低佣金 5 元
+export const FEE_RATE = 0.0005; // 买卖双向万分之五
+export const MIN_FEE_BASE = 10000; // 不足 1 万元按 1 万元计算
+export const MIN_SINGLE_FEE = 5.0; // 单边最低 5 元
 
-export function calcBuyFee(amount) {
+/**
+ * 计算单边交易费用：
+ * 万分之五，不足 1 万元按 1 万元计算（单边最低 5 元）
+ */
+export function calcSingleSideFee(amount) {
   const amt = Number(amount);
   if (!Number.isFinite(amt) || amt <= 0) return 0;
-  return Number(Math.max(amt * COMMISSION_RATE, MIN_COMMISSION).toFixed(2));
+  const effectiveAmt = Math.max(amt, MIN_FEE_BASE);
+  return Number((effectiveAmt * FEE_RATE).toFixed(2));
+}
+
+export function calcBuyFee(amount) {
+  return calcSingleSideFee(amount);
 }
 
 export function calcSellFee(amount) {
-  const amt = Number(amount);
-  if (!Number.isFinite(amt) || amt <= 0) return 0;
-  const commission = Math.max(amt * COMMISSION_RATE, MIN_COMMISSION);
-  const stampDuty = amt * STAMP_DUTY_RATE;
-  return Number((commission + stampDuty).toFixed(2));
+  return calcSingleSideFee(amount);
 }
 
-export function validateBuyOrder({ cash, price, shares }) {
-  const px = Number(price);
-  const qty = Number(shares);
-  if (!Number.isFinite(px) || px <= 0) {
-    return { valid: false, reason: '委托价格必须大于 0' };
+/**
+ * 获取观澜量化当前运行阶段（北京时间）：
+ * - 2026-12-31 及之前：试运行阶段（完全无人干预）
+ * - 2027-01-01 及之后：正式运行阶段（完全无人干预）
+ */
+export function getOperationPhase(beijingDateStr) {
+  const d = String(beijingDateStr || '').slice(0, 10);
+  if (d && d >= '2027-01-01') {
+    return {
+      code: 'LIVE',
+      label: '正式运行阶段',
+      dateRange: '2027-01-01 起',
+      badgeClass: 'bg-red-500/20 text-red-300 border border-red-500/40',
+      desc: '完全无人干预模式 · 策略与温度风控全自动执行',
+    };
   }
-  if (!Number.isInteger(qty) || qty <= 0 || qty % 100 !== 0) {
-    return { valid: false, reason: '买入数量必须为 100 股整数倍' };
-  }
-  const amount = px * qty;
-  const fee = calcBuyFee(amount);
-  const total = amount + fee;
-  if (Number(cash) < total) {
-    return { valid: false, reason: `可用资金不足（需 ¥${total.toFixed(2)}）` };
-  }
-  return { valid: true, amount, fee, total };
+  return {
+    code: 'TRIAL',
+    label: '试运行阶段',
+    dateRange: '至 2026-12-31',
+    badgeClass: 'bg-sky-500/20 text-sky-300 border border-sky-500/40',
+    desc: '完全无人干预模式 · 验证策略胜率、盈亏比与费用损耗',
+  };
 }
 
-export function validateSellOrder({ availableShares, price, shares }) {
-  const px = Number(price);
-  const qty = Number(shares);
-  if (!Number.isFinite(px) || px <= 0) {
-    return { valid: false, reason: '委托价格必须大于 0' };
-  }
-  if (!Number.isInteger(qty) || qty <= 0 || qty % 100 !== 0) {
-    return { valid: false, reason: '卖出数量必须为 100 股整数倍' };
-  }
-  if (qty > Number(availableShares || 0)) {
-    return { valid: false, reason: `超出 T+1 可卖股数（当前可卖 ${availableShares || 0} 股）` };
-  }
-  const amount = px * qty;
-  const fee = calcSellFee(amount);
-  const net = amount - fee;
-  return { valid: true, amount, fee, net };
+/**
+ * 根据市场温度计算允许的最大总仓位比例 (0 ~ 1)
+ */
+export function getTemperaturePositionCap(temperature) {
+  const temp = Number(temperature ?? 50);
+  if (temp >= 76) return { maxRatio: 0.35, label: '过热降仓 (上限35%)' };
+  if (temp >= 56) return { maxRatio: 0.75, label: '主升进攻 (上限75%)' };
+  if (temp >= 44) return { maxRatio: 0.50, label: '分歧控仓 (上限50%)' };
+  if (temp >= 30) return { maxRatio: 0.45, label: '启动试错 (上限45%)' };
+  return { maxRatio: 0.25, label: '冰点低吸 (上限25%)' };
 }
