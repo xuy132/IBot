@@ -1,71 +1,91 @@
 {
   "latest": "2026-12-14",
+  "trading_calendar": [
+    "2026-12-14"
+  ],
+  "methodology": {
+    "source": "AKShare（免费数据源，含腾讯/新浪行情兜底）",
+    "disclaimer": "数据来源：AKShare | 与同花顺等商业终端存在统计口径差异，仅供观察与学习，不构成投资建议",
+    "universe": "沪深京全部 A 股（60/68/00/30/43/83/87/92），排除 ST/*ST、退市整理期、成交量为 0 的停牌股",
+    "limit_rule": "按板块理论涨跌停价（主板±10%、双创±20%、北交所±30%，四舍五入至分）判定，排除 N/C 新股",
+    "streak_rule": "沿有效交易日 K 线序列回溯连续收盘涨停天数，尽量接近同花顺，但因数据源不同可能存在差异"
+  },
   "snapshots": {
     "2026-12-14": {
       "date": "2026-12-14",
-      "updated_at": "2026-12-14 13:47:02",
-      "session": "mid",
+      "updated_at": "2026-12-14 15:11:46",
+      "session": "post",
       "market": {
-        "temperature": 54.6,
-        "tag": "分歧",
-        "advice": "震荡分化 · 建议仓位 35%~50%，控仓低吸前排换手核心",
-        "up_count": 2464,
-        "flat_count": 207,
-        "down_count": 2910,
-        "up_ratio": 0.441,
-        "total_amount_yi": 11945.4
+        "temperature": 72.4,
+        "tag": "主升",
+        "advice": "主升多头 · 建议上限仓位 75%，顺势分散参与趋势与连板核心",
+        "suggested_pos_pct": 75,
+        "valid_sample_count": 5384,
+        "pool_stats": {
+          "raw_count": 5581,
+          "in_scope_count": 5581,
+          "excluded_st_delist": 194,
+          "excluded_suspended": 3,
+          "valid_sample_count": 5384
+        },
+        "up_count": 3655,
+        "flat_count": 149,
+        "down_count": 1580,
+        "up_ratio": 0.679,
+        "total_amount_yi": 14907.9
       },
       "micro": {
+        "valid_sample_count": 5384,
         "distribution": [
           {
             "bucket": "≤-7%",
-            "count": 49,
+            "count": 23,
             "type": "down_heavy"
           },
           {
             "bucket": "-7~-3%",
-            "count": 342,
+            "count": 158,
             "type": "down_mid"
           },
           {
             "bucket": "-3~0%",
-            "count": 2519,
+            "count": 1399,
             "type": "down_light"
           },
           {
             "bucket": "平盘",
-            "count": 207,
+            "count": 149,
             "type": "flat"
           },
           {
             "bucket": "0~3%",
-            "count": 2077,
+            "count": 3114,
             "type": "up_light"
           },
           {
             "bucket": "3~7%",
-            "count": 304,
+            "count": 438,
             "type": "up_mid"
           },
           {
             "bucket": "≥7%",
-            "count": 83,
+            "count": 103,
             "type": "up_heavy"
           }
         ],
-        "limit_up_non_st": 44,
-        "limit_down_non_st": 9,
-        "limit_up_one_word": 7,
+        "limit_up_non_st": 51,
+        "limit_down_non_st": 7,
+        "limit_up_one_word": 6,
         "limit_down_one_word": 2,
-        "seal_rate": 43.1,
-        "broken_count": 58,
+        "seal_rate": 52.0,
+        "broken_count": 47,
         "max_streak": 6,
         "streak_ladder": [
           {
             "height": "5板+",
             "count": 1,
             "stocks": [
-              "西安饮食"
+              "西安饮食(6板)"
             ]
           },
           {
@@ -77,8 +97,9 @@
           },
           {
             "height": "3板",
-            "count": 2,
+            "count": 3,
             "stocks": [
+              "一鸣食品",
               "望变电气",
               "浙大网新"
             ]
@@ -89,23 +110,18 @@
             "stocks": [
               "华电辽能",
               "云鼎科技",
-              "杭州热电",
-              "九安医疗"
+              "九安医疗",
+              "杭州热电"
             ]
           }
         ],
-        "prev_limit_up_today_pct": 3.05,
-        "promotion_rate": 31.8,
+        "prev_limit_up_today_pct": 2.7,
+        "promotion_rate": 29.4,
         "recent_tags": [
           {
-            "date": "12-12",
-            "tag": "主升",
-            "temp": 61.4
-          },
-          {
             "date": "12-14",
-            "tag": "分歧",
-            "temp": 54.6
+            "tag": "主升",
+            "temp": 72.4
           }
         ],
         "limit_up_codes": [
@@ -114,23 +130,27 @@
           "600223",
           "600376",
           "600396",
-          "600408",
           "600475",
+          "600576",
           "600719",
           "600726",
           "600797",
           "600821",
           "601633",
+          "603119",
+          "603158",
           "603169",
           "603191",
           "603307",
           "603370",
+          "603448",
           "603595",
           "603667",
           "603915",
           "605011",
           "605068",
           "605099",
+          "605179",
           "000409",
           "000533",
           "000572",
@@ -138,16 +158,19 @@
           "000818",
           "000993",
           "001201",
+          "001212",
           "001230",
+          "001232",
           "001259",
           "001896",
           "002010",
+          "002086",
           "002248",
           "002364",
           "002432",
           "002467",
           "002838",
-          "003032",
+          "002992",
           "003039",
           "300258",
           "300977",
@@ -161,249 +184,120 @@
           "symbol": "sz002685",
           "code": "002685",
           "name": "华东重机",
-          "price": 9.97,
-          "change_pct": 2.26,
-          "turnover": 3.5,
-          "strategy": "均线多头蓄势",
-          "stop_loss": 9.37,
-          "take_profit": 11.17,
-          "reason": "5/10/20日均线多头排列，换手率3.5%，量比1.2倍温和放量，股价站稳短期均线",
-          "score": 90,
-          "generated_at": "2026-12-14 13:47:02"
-        },
-        {
-          "id": "2026-12-14-300570",
-          "symbol": "sz300570",
-          "code": "300570",
-          "name": "太辰光",
-          "price": 137.81,
-          "change_pct": 2.79,
-          "turnover": 3.5,
-          "strategy": "均线多头蓄势",
-          "stop_loss": 129.54,
-          "take_profit": 154.35,
-          "reason": "5/10/20日均线多头排列，换手率3.5%，量比0.6倍温和放量，股价站稳短期均线",
-          "score": 80,
-          "generated_at": "2026-12-14 13:47:02"
-        },
-        {
-          "id": "2026-12-14-002268",
-          "symbol": "sz002268",
-          "code": "002268",
-          "name": "电科网安",
-          "price": 25.24,
-          "change_pct": 2.69,
-          "turnover": 3.5,
-          "strategy": "均线多头蓄势",
-          "stop_loss": 23.73,
-          "take_profit": 28.27,
-          "reason": "5/10/20日均线多头排列，换手率3.5%，量比0.7倍温和放量，股价站稳短期均线",
-          "score": 80,
-          "generated_at": "2026-12-14 13:47:02"
-        },
-        {
-          "id": "2026-12-14-300766",
-          "symbol": "sz300766",
-          "code": "300766",
-          "name": "每日互动",
-          "price": 25.32,
-          "change_pct": 4.46,
-          "turnover": 3.5,
+          "price": 10.29,
+          "change_pct": 5.54,
+          "turnover": 0.0,
           "strategy": "放量趋势突破",
-          "stop_loss": 23.8,
-          "take_profit": 28.36,
-          "reason": "5/10/20日均线多头排列，换手率3.5%，量比3.2倍温和放量，股价站稳短期均线",
-          "score": 80,
-          "generated_at": "2026-12-14 13:47:02"
+          "stop_loss": 9.67,
+          "take_profit": 11.52,
+          "reason": "5/10/20日均线多头排列，股价站稳均线且量比1.5倍温和放大，换手率0.0%具备短线延续性",
+          "score": 85,
+          "generated_at": "2026-12-14 15:11:46"
         },
         {
           "id": "2026-12-14-600150",
           "symbol": "sh600150",
           "code": "600150",
           "name": "中国船舶",
-          "price": 36.69,
-          "change_pct": 2.6,
-          "turnover": 3.5,
+          "price": 36.87,
+          "change_pct": 3.1,
+          "turnover": 0.0,
           "strategy": "均线多头蓄势",
-          "stop_loss": 34.49,
-          "take_profit": 41.09,
-          "reason": "5/10/20日均线多头排列，换手率3.5%，量比1.0倍温和放量，股价站稳短期均线",
-          "score": 80,
-          "generated_at": "2026-12-14 13:47:02"
+          "stop_loss": 34.66,
+          "take_profit": 41.29,
+          "reason": "5/10/20日均线多头排列，股价站稳均线且量比1.3倍温和放大，换手率0.0%具备短线延续性",
+          "score": 85,
+          "generated_at": "2026-12-14 15:11:46"
         },
         {
-          "id": "2026-12-14-601579",
-          "symbol": "sh601579",
-          "code": "601579",
-          "name": "会稽山",
-          "price": 29.85,
-          "change_pct": 7.76,
-          "turnover": 3.5,
+          "id": "2026-12-14-000158",
+          "symbol": "sz000158",
+          "code": "000158",
+          "name": "常山北明",
+          "price": 25.18,
+          "change_pct": 5.71,
+          "turnover": 0.0,
           "strategy": "均线多头蓄势",
-          "stop_loss": 28.06,
-          "take_profit": 33.43,
-          "reason": "5/10/20日均线多头排列，换手率3.5%，量比1.1倍温和放量，股价站稳短期均线",
-          "score": 80,
-          "generated_at": "2026-12-14 13:47:02"
+          "stop_loss": 23.67,
+          "take_profit": 28.2,
+          "reason": "5/10/20日均线多头排列，股价站稳均线且量比1.1倍温和放大，换手率0.0%具备短线延续性",
+          "score": 75,
+          "generated_at": "2026-12-14 15:11:46"
         },
         {
-          "id": "2026-12-14-600418",
-          "symbol": "sh600418",
-          "code": "600418",
-          "name": "江淮汽车",
-          "price": 19.01,
-          "change_pct": 3.99,
-          "turnover": 3.5,
+          "id": "2026-12-14-301316",
+          "symbol": "sz301316",
+          "code": "301316",
+          "name": "慧博云通",
+          "price": 60.0,
+          "change_pct": 4.49,
+          "turnover": 0.0,
           "strategy": "均线多头蓄势",
-          "stop_loss": 17.87,
-          "take_profit": 21.29,
-          "reason": "5/10/20日均线多头排列，换手率3.5%，量比1.1倍温和放量，股价站稳短期均线",
-          "score": 80,
-          "generated_at": "2026-12-14 13:47:02"
+          "stop_loss": 56.4,
+          "take_profit": 67.2,
+          "reason": "5/10/20日均线多头排列，股价站稳均线且量比1.0倍温和放大，换手率0.0%具备短线延续性",
+          "score": 75,
+          "generated_at": "2026-12-14 15:11:46"
         },
         {
-          "id": "2026-12-14-000858",
-          "symbol": "sz000858",
-          "code": "000858",
-          "name": "五 粮 液",
-          "price": 79.03,
-          "change_pct": 1.83,
-          "turnover": 3.5,
+          "id": "2026-12-14-002268",
+          "symbol": "sz002268",
+          "code": "002268",
+          "name": "电科网安",
+          "price": 25.73,
+          "change_pct": 4.68,
+          "turnover": 0.0,
           "strategy": "均线多头蓄势",
-          "stop_loss": 74.29,
-          "take_profit": 88.51,
-          "reason": "5/10/20日均线多头排列，换手率3.5%，量比0.6倍温和放量，股价站稳短期均线",
-          "score": 80,
-          "generated_at": "2026-12-14 13:47:02"
-        }
-      ]
-    },
-    "2026-12-12": {
-      "date": "2026-12-12",
-      "updated_at": "2026-12-12 15:05:08",
-      "session": "post",
-      "market": {
-        "temperature": 61.4,
-        "tag": "主升",
-        "advice": "多头占优 · 建议仓位 50%~65%，逢低吸纳主线分歧低点",
-        "up_count": 2890,
-        "flat_count": 195,
-        "down_count": 2426,
-        "up_ratio": 0.544,
-        "total_amount_yi": 9640.2
-      },
-      "micro": {
-        "distribution": [
-          {
-            "bucket": "≤-7%",
-            "count": 35,
-            "type": "down_heavy"
-          },
-          {
-            "bucket": "-7~-3%",
-            "count": 310,
-            "type": "down_mid"
-          },
-          {
-            "bucket": "-3~0%",
-            "count": 2081,
-            "type": "down_light"
-          },
-          {
-            "bucket": "平盘",
-            "count": 195,
-            "type": "flat"
-          },
-          {
-            "bucket": "0~3%",
-            "count": 2050,
-            "type": "up_light"
-          },
-          {
-            "bucket": "3~7%",
-            "count": 612,
-            "type": "up_mid"
-          },
-          {
-            "bucket": "≥7%",
-            "count": 228,
-            "type": "up_heavy"
-          }
-        ],
-        "limit_up_non_st": 52,
-        "limit_down_non_st": 16,
-        "limit_up_one_word": 7,
-        "limit_down_one_word": 5,
-        "seal_rate": 72.8,
-        "broken_count": 20,
-        "max_streak": 4,
-        "streak_ladder": [
-          {
-            "height": "5板",
-            "count": 0,
-            "stocks": []
-          },
-          {
-            "height": "4板",
-            "count": 2,
-            "stocks": []
-          },
-          {
-            "height": "3板",
-            "count": 7,
-            "stocks": []
-          },
-          {
-            "height": "2板",
-            "count": 19,
-            "stocks": []
-          }
-        ],
-        "prev_limit_up_today_pct": 2.15,
-        "promotion_rate": 28.9,
-        "recent_tags": [
-          {
-            "date": "12-08",
-            "tag": "分歧",
-            "temp": 46.0
-          },
-          {
-            "date": "12-09",
-            "tag": "冰点",
-            "temp": 24.5
-          },
-          {
-            "date": "12-10",
-            "tag": "启动",
-            "temp": 43.2
-          },
-          {
-            "date": "12-11",
-            "tag": "分歧",
-            "temp": 48.6
-          },
-          {
-            "date": "12-12",
-            "tag": "主升",
-            "temp": 61.4
-          }
-        ]
-      },
-      "signals": [
+          "stop_loss": 24.19,
+          "take_profit": 28.82,
+          "reason": "5/10/20日均线多头排列，股价站稳均线且量比0.9倍温和放大，换手率0.0%具备短线延续性",
+          "score": 75,
+          "generated_at": "2026-12-14 15:11:46"
+        },
         {
-          "id": "2026-12-12-002685",
-          "symbol": "sz002685",
-          "code": "002685",
-          "name": "华东重机",
-          "price": 9.75,
-          "change_pct": 3.4,
-          "turnover": 5.12,
+          "id": "2026-12-14-300570",
+          "symbol": "sz300570",
+          "code": "300570",
+          "name": "太辰光",
+          "price": 142.2,
+          "change_pct": 6.06,
+          "turnover": 0.0,
           "strategy": "均线多头蓄势",
-          "stop_loss": 9.17,
-          "take_profit": 10.92,
-          "reason": "多头排列成型，缩量回踩均线支撑有效",
-          "score": 80,
-          "generated_at": "2026-12-12 15:05:08"
+          "stop_loss": 133.67,
+          "take_profit": 159.26,
+          "reason": "5/10/20日均线多头排列，股价站稳均线且量比0.7倍温和放大，换手率0.0%具备短线延续性",
+          "score": 75,
+          "generated_at": "2026-12-14 15:11:46"
+        },
+        {
+          "id": "2026-12-14-300766",
+          "symbol": "sz300766",
+          "code": "300766",
+          "name": "每日互动",
+          "price": 25.42,
+          "change_pct": 4.87,
+          "turnover": 0.0,
+          "strategy": "放量趋势突破",
+          "stop_loss": 23.89,
+          "take_profit": 28.47,
+          "reason": "5/10/20日均线多头排列，股价站稳均线且量比3.8倍温和放大，换手率0.0%具备短线延续性",
+          "score": 75,
+          "generated_at": "2026-12-14 15:11:46"
+        },
+        {
+          "id": "2026-12-14-000555",
+          "symbol": "sz000555",
+          "code": "000555",
+          "name": "神州信息",
+          "price": 15.0,
+          "change_pct": 3.31,
+          "turnover": 0.0,
+          "strategy": "均线多头蓄势",
+          "stop_loss": 14.1,
+          "take_profit": 16.8,
+          "reason": "5/10/20日均线多头排列，股价站稳均线且量比1.2倍温和放大，换手率0.0%具备短线延续性",
+          "score": 75,
+          "generated_at": "2026-12-14 15:11:46"
         }
       ]
     }
