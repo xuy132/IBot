@@ -1,75 +1,53 @@
-export function formatPrice(val, digits = 2) {
-  const num = Number(val);
-  if (!Number.isFinite(num)) return '--';
-  return num.toFixed(digits);
+export const COMMISSION_RATE = 0.0005; // 万分之五佣金
+export const STAMP_DUTY_RATE = 0.0005; // 卖出印花税万分之五
+export const MIN_COMMISSION = 5.0; // 单笔最低佣金 5 元
+
+export function calcBuyFee(amount) {
+  const amt = Number(amount);
+  if (!Number.isFinite(amt) || amt <= 0) return 0;
+  return Number(Math.max(amt * COMMISSION_RATE, MIN_COMMISSION).toFixed(2));
 }
 
-export function formatPct(val) {
-  const num = Number(val);
-  if (!Number.isFinite(num)) return '--';
-  const prefix = num > 0 ? '+' : '';
-  return `${prefix}${num.toFixed(2)}%`;
+export function calcSellFee(amount) {
+  const amt = Number(amount);
+  if (!Number.isFinite(amt) || amt <= 0) return 0;
+  const commission = Math.max(amt * COMMISSION_RATE, MIN_COMMISSION);
+  const stampDuty = amt * STAMP_DUTY_RATE;
+  return Number((commission + stampDuty).toFixed(2));
 }
 
-export function formatChange(val, digits = 2) {
-  const num = Number(val);
-  if (!Number.isFinite(num)) return '--';
-  const prefix = num > 0 ? '+' : '';
-  return `${prefix}${num.toFixed(digits)}`;
-}
-
-export function formatAmount(valInWan) {
-  const num = Number(valInWan);
-  if (!Number.isFinite(num) || num <= 0) return '--';
-  if (num >= 10000) {
-    return `${(num / 10000).toFixed(2)}亿`;
+export function validateBuyOrder({ cash, price, shares }) {
+  const px = Number(price);
+  const qty = Number(shares);
+  if (!Number.isFinite(px) || px <= 0) {
+    return { valid: false, reason: '委托价格必须大于 0' };
   }
-  return `${num.toFixed(0)}万`;
+  if (!Number.isInteger(qty) || qty <= 0 || qty % 100 !== 0) {
+    return { valid: false, reason: '买入数量必须为 100 股整数倍' };
+  }
+  const amount = px * qty;
+  const fee = calcBuyFee(amount);
+  const total = amount + fee;
+  if (Number(cash) < total) {
+    return { valid: false, reason: `可用资金不足（需 ¥${total.toFixed(2)}）` };
+  }
+  return { valid: true, amount, fee, total };
 }
 
-export function getPriceColorClass(changeVal) {
-  const num = Number(changeVal);
-  if (!Number.isFinite(num) || num === 0) return 'text-slate-300';
-  return num > 0 ? 'text-red-500' : 'text-emerald-400';
-}
-
-export function getBeijingDateStr(dateObj = new Date()) {
-  const bjStr = dateObj.toLocaleString('en-CA', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-  return bjStr.slice(0, 10);
-}
-
-export function getBeijingTimeStr(dateObj = new Date()) {
-  return dateObj.toLocaleTimeString('en-GB', {
-    timeZone: 'Asia/Shanghai',
-    hour12: false,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-}
-
-export function isTradingTime(dateObj = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Shanghai',
-    weekday: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).formatToParts(dateObj);
-
-  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
-  if (map.weekday === 'Sat' || map.weekday === 'Sun') return false;
-
-  const hh = Number(map.hour);
-  const mm = Number(map.minute);
-  const mins = hh * 60 + mm;
-
-  const isMorning = mins >= 9 * 60 + 15 && mins <= 11 * 60 + 32;
-  const isAfternoon = mins >= 13 * 60 && mins <= 15 * 60 + 5;
-  return isMorning || isAfternoon;
+export function validateSellOrder({ availableShares, price, shares }) {
+  const px = Number(price);
+  const qty = Number(shares);
+  if (!Number.isFinite(px) || px <= 0) {
+    return { valid: false, reason: '委托价格必须大于 0' };
+  }
+  if (!Number.isInteger(qty) || qty <= 0 || qty % 100 !== 0) {
+    return { valid: false, reason: '卖出数量必须为 100 股整数倍' };
+  }
+  if (qty > Number(availableShares || 0)) {
+    return { valid: false, reason: `超出 T+1 可卖股数（当前可卖 ${availableShares || 0} 股）` };
+  }
+  const amount = px * qty;
+  const fee = calcSellFee(amount);
+  const net = amount - fee;
+  return { valid: true, amount, fee, net };
 }
