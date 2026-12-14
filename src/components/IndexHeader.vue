@@ -1,71 +1,62 @@
 <template>
-  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
-    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between">
-      <!-- 左侧标题与状态标识 -->
-      <div class="flex items-center justify-between md:justify-start md:gap-4">
-        <div class="flex items-center gap-2.5">
-          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-red-500 to-amber-500 font-bold text-white shadow-sm">
-            Q
-          </div>
-          <div>
-            <h1 class="text-base font-bold tracking-tight text-slate-100">Quant Dashboard</h1>
-            <p class="text-[11px] text-slate-400">A股轻量自托管量化看板</p>
-          </div>
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 sm:px-5">
+      <!-- 左侧正式品牌标题与交易时段状态 -->
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/15 font-bold text-sky-400 ring-1 ring-sky-500/30">
+          澜
         </div>
-
-        <div class="flex items-center gap-2 text-xs">
-          <span
-            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium"
-            :class="trading ? 'bg-red-500/15 text-red-400 border border-red-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700'"
-          >
-            <span class="h-1.5 w-1.5 rounded-full" :class="trading ? 'bg-red-500 animate-pulse' : 'bg-slate-500'"></span>
-            {{ trading ? '盘中实时' : '休市/盘后' }}
-          </span>
-          <span v-if="error" class="rounded bg-amber-500/15 px-2 py-0.5 text-[11px] text-amber-400">
-            行情延迟
-          </span>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm font-bold tracking-wide text-slate-100">观澜量化</h1>
+            <span
+              class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+              :class="trading ? 'bg-red-500/15 text-red-400' : 'bg-slate-800 text-slate-400'"
+            >
+              <span class="h-1.5 w-1.5 rounded-full" :class="trading ? 'animate-pulse bg-red-500' : 'bg-slate-500'"></span>
+              {{ trading ? '交易中 · 3.5s' : '盘后/休市 · 45s' }}
+            </span>
+          </div>
+          <p class="text-[10px] text-slate-500">沪深京微观结构监测 · 无人干预自动投资账簿</p>
         </div>
       </div>
 
-      <!-- 右侧三大指数卡片 -->
-      <div class="grid grid-cols-3 gap-2 sm:gap-3 md:min-w-[540px]">
+      <!-- 右侧三大核心指数紧凑行 -->
+      <div class="flex flex-1 flex-wrap items-center justify-end gap-2 sm:gap-3">
         <button
-          v-for="item in indexList"
-          :key="item.symbol"
+          v-for="idx in indexList"
+          :key="idx.symbol"
           type="button"
-          @click="$emit('select-stock', { symbol: item.symbol, name: item.name })"
-          class="group flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2 text-left transition hover:border-slate-700 hover:bg-slate-800/80"
+          @click="$emit('select-stock', idx)"
+          class="flex items-center gap-2.5 rounded-lg border border-slate-800/90 bg-slate-900/80 px-2.5 py-1 text-left transition hover:border-slate-700 hover:bg-slate-800"
         >
-          <div class="flex items-center justify-between text-xs text-slate-400">
-            <span class="font-medium text-slate-300 group-hover:text-white">{{ item.name }}</span>
-            <span class="hidden text-[10px] uppercase text-slate-500 sm:inline">{{ item.symbol }}</span>
+          <div>
+            <div class="text-[10px] text-slate-400">{{ idx.name }}</div>
+            <div class="font-mono text-xs font-bold" :class="getPriceColorClass(idx.changePct)">
+              {{ formatPrice(idx.price) }}
+            </div>
           </div>
-
-          <div class="mt-1 flex items-baseline justify-between gap-1">
-            <span class="text-sm font-bold sm:text-base" :class="getPriceColorClass(item.change)">
-              {{ formatPrice(item.price) }}
-            </span>
-            <span class="text-xs font-semibold" :class="getPriceColorClass(item.changePct)">
-              {{ formatPct(item.changePct) }}
-            </span>
-          </div>
-
-          <div class="mt-0.5 flex items-center justify-between text-[11px] text-slate-500">
-            <span>{{ formatChange(item.change) }}</span>
-            <span>{{ formatAmount(item.amount) }}</span>
+          <div class="text-right font-mono text-[10px]">
+            <div class="font-semibold" :class="getPriceColorClass(idx.changePct)">
+              {{ formatPct(idx.changePct) }}
+            </div>
+            <div class="text-slate-500">{{ formatAmount(idx.amountWan) }}</div>
           </div>
         </button>
       </div>
+    </div>
+
+    <div v-if="error" class="border-t border-amber-500/30 bg-amber-500/10 px-4 py-1 text-center text-[11px] text-amber-300">
+      实时行情提示：{{ error }}
     </div>
   </header>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, onMounted, onUnmounted } from 'vue';
 import {
   formatPrice,
   formatPct,
-  formatChange,
   formatAmount,
   getPriceColorClass,
   isTradingTime,
@@ -84,24 +75,35 @@ const props = defineProps({
 
 defineEmits(['select-stock']);
 
-const CORE_INDICES = [
-  { symbol: 'sh000001', defaultName: '上证指数' },
-  { symbol: 'sz399001', defaultName: '深证成指' },
-  { symbol: 'sz399006', defaultName: '创业板指' },
+const trading = ref(isTradingTime());
+let clockTimer = null;
+
+onMounted(() => {
+  clockTimer = setInterval(() => {
+    trading.value = isTradingTime();
+  }, 15000);
+});
+
+onUnmounted(() => {
+  if (clockTimer) clearInterval(clockTimer);
+});
+
+const INDEX_META = [
+  { symbol: 'sh000001', fallbackName: '上证指数' },
+  { symbol: 'sz399001', fallbackName: '深证成指' },
+  { symbol: 'sz399006', fallbackName: '创业板指' },
 ];
 
-const trading = computed(() => isTradingTime());
-
 const indexList = computed(() =>
-  CORE_INDICES.map((item) => {
+  INDEX_META.map((item) => {
     const q = props.quotes[item.symbol] || {};
     return {
       symbol: item.symbol,
-      name: q.name || item.defaultName,
+      name: q.name || item.fallbackName,
       price: q.price,
       change: q.change,
       changePct: q.changePct,
-      amount: q.amount,
+      amountWan: q.amountWan,
     };
   })
 );
