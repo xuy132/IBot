@@ -1,12 +1,15 @@
 <template>
   <section class="flex flex-col gap-3.5 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 text-xs">
-    <!-- 顶部：账户资产总览 + 备份/导入/重置 -->
+    <!-- 顶部：投资账簿标题 + 运行阶段徽章 + 规则配置/导出 -->
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 pb-2.5">
       <div>
-        <div class="flex items-center gap-2">
-          <h2 class="text-sm font-bold text-slate-100">策略驱动模拟账户 (T+1)</h2>
-          <span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
-            localStorage 持久化
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-sm font-bold text-slate-100">观澜量化 · 投资账簿</h2>
+          <span class="rounded px-2 py-0.5 text-[10px] font-bold" :class="operationPhase.badgeClass">
+            {{ operationPhase.label }}（{{ operationPhase.dateRange }}）
+          </span>
+          <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
+            完全无人干预模式
           </span>
           <span
             v-if="lastAutoLog"
@@ -16,7 +19,7 @@
           </span>
         </div>
         <p class="mt-0.5 text-[11px] text-slate-400">
-          初始 ¥100,000 · 100股整手 · 次自然日 T+1 解锁 · 佣金万五（最低5元）+ 卖出印花税万五
+          初始 ¥100,000 · 买卖双向万五佣金（不足1万元按1万元计，单边最低5元）· 严格 T+1 · 策略开仓/加仓/止盈/止损/清仓闭环
         </p>
       </div>
 
@@ -26,44 +29,23 @@
           @click="showRules = !showRules"
           class="rounded-md border border-sky-500/40 bg-sky-950/30 px-2.5 py-1 font-medium text-sky-300 hover:bg-sky-900/40"
         >
-          {{ showRules ? '收起规则' : '自动规则' }}
+          {{ showRules ? '收起策略参数' : '策略参数' }}
         </button>
         <button
           type="button"
           @click="handleExport"
           class="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-slate-300 hover:border-slate-500 hover:text-white"
         >
-          导出 JSON
-        </button>
-        <label class="cursor-pointer rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-slate-300 hover:border-slate-500 hover:text-white">
-          导入 JSON
-          <input type="file" accept=".json" class="hidden" @change="handleImportFile" />
-        </label>
-        <button
-          type="button"
-          @click="handleReset"
-          class="rounded-md border border-red-900/60 bg-red-950/40 px-2.5 py-1 text-red-400 hover:bg-red-900/40"
-        >
-          重置
+          导出账簿 JSON
         </button>
       </div>
     </div>
 
-    <!-- 可折叠：自动交易风控规则配置 -->
+    <!-- 可折叠：量化策略与风控参数配置 -->
     <div
       v-if="showRules"
-      class="grid grid-cols-1 gap-2.5 rounded-lg border border-sky-500/20 bg-slate-950/80 p-3 sm:grid-cols-4"
+      class="grid grid-cols-2 gap-2.5 rounded-lg border border-sky-500/20 bg-slate-950/80 p-3 sm:grid-cols-6"
     >
-      <label class="flex items-center justify-between rounded bg-slate-900 px-2.5 py-1.5 text-[11px]">
-        <span class="text-slate-300">信号自动买入</span>
-        <input
-          type="checkbox"
-          :checked="account.rules.autoTradeEnabled"
-          @change="onRuleChange('autoTradeEnabled', $event.target.checked)"
-          class="h-3.5 w-3.5 accent-sky-500"
-        />
-      </label>
-
       <label class="flex items-center justify-between gap-2 rounded bg-slate-900 px-2.5 py-1.5 text-[11px]">
         <span class="text-slate-300">单笔金额(元)</span>
         <input
@@ -72,78 +54,133 @@
           min="1000"
           :value="account.rules.buyAmountPerOrder"
           @change="onRuleChange('buyAmountPerOrder', Number($event.target.value))"
-          class="w-24 rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-right font-mono text-amber-300"
+          class="w-20 rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-right font-mono text-amber-300"
         />
       </label>
 
       <label class="flex items-center justify-between gap-2 rounded bg-slate-900 px-2.5 py-1.5 text-[11px]">
-        <span class="text-slate-300">最大同时持仓</span>
+        <span class="text-slate-300">最大持仓数</span>
         <input
           type="number"
           step="1"
           min="1"
-          max="30"
+          max="20"
           :value="account.rules.maxPositions"
           @change="onRuleChange('maxPositions', Number($event.target.value))"
-          class="w-16 rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-right font-mono text-sky-300"
+          class="w-14 rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-right font-mono text-sky-300"
+        />
+      </label>
+
+      <label class="flex items-center justify-between gap-2 rounded bg-slate-900 px-2.5 py-1.5 text-[11px]">
+        <span class="text-slate-300">止损线(%)</span>
+        <input
+          type="number"
+          step="0.5"
+          min="2"
+          max="20"
+          :value="account.rules.stopLossPct"
+          @change="onRuleChange('stopLossPct', Number($event.target.value))"
+          class="w-14 rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-right font-mono text-emerald-400"
+        />
+      </label>
+
+      <label class="flex items-center justify-between gap-2 rounded bg-slate-900 px-2.5 py-1.5 text-[11px]">
+        <span class="text-slate-300">止盈线(%)</span>
+        <input
+          type="number"
+          step="1"
+          min="4"
+          max="50"
+          :value="account.rules.takeProfitPct"
+          @change="onRuleChange('takeProfitPct', Number($event.target.value))"
+          class="w-14 rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-right font-mono text-red-400"
         />
       </label>
 
       <label class="flex items-center justify-between rounded bg-slate-900 px-2.5 py-1.5 text-[11px]">
-        <span class="text-slate-300">同股不重复买</span>
+        <span class="text-slate-300">浮盈顺势加仓</span>
         <input
           type="checkbox"
-          :checked="account.rules.skipDuplicateSymbol"
-          @change="onRuleChange('skipDuplicateSymbol', $event.target.checked)"
+          :checked="account.rules.enablePyramidAdd"
+          @change="onRuleChange('enablePyramidAdd', $event.target.checked)"
+          class="h-3.5 w-3.5 accent-sky-500"
+        />
+      </label>
+
+      <label class="flex items-center justify-between rounded bg-slate-900 px-2.5 py-1.5 text-[11px]">
+        <span class="text-slate-300">温度动态仓位</span>
+        <input
+          type="checkbox"
+          :checked="account.rules.useTempCap"
+          @change="onRuleChange('useTempCap', $event.target.checked)"
           class="h-3.5 w-3.5 accent-sky-500"
         />
       </label>
     </div>
 
-    <!-- 四项资产看板 + 总资产曲线 -->
+    <!-- 资产净值 + 累计交易费用 + 盈亏比统计 + 净值曲线 -->
     <div class="grid grid-cols-1 gap-3 lg:grid-cols-12">
-      <div class="grid grid-cols-2 gap-2 lg:col-span-7 sm:grid-cols-4">
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:col-span-7">
         <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 p-2.5">
-          <div class="text-[10px] text-slate-400">总资产</div>
+          <div class="text-[10px] text-slate-400">总资产净值</div>
           <div class="mt-0.5 font-mono text-base font-bold text-white">¥{{ formatPrice(totalAssets) }}</div>
         </div>
 
         <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 p-2.5">
-          <div class="text-[10px] text-slate-400">累计盈亏</div>
+          <div class="text-[10px] text-slate-400">净盈亏（已扣双边费）</div>
           <div class="mt-0.5 font-mono text-sm font-bold" :class="getPriceColorClass(totalPnl)">
-            {{ formatChange(totalPnl) }}
-            <span class="block text-[11px]">{{ formatPct(totalPnlPct) }}</span>
+            {{ formatChange(totalPnl) }} ({{ formatPct(totalPnlPct) }})
           </div>
         </div>
 
         <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 p-2.5">
-          <div class="text-[10px] text-slate-400">持仓市值</div>
-          <div class="mt-0.5 font-mono text-base font-bold text-sky-400">¥{{ formatPrice(totalMarketValue) }}</div>
+          <div class="text-[10px] text-slate-400">累计总交易费用</div>
+          <div class="mt-0.5 font-mono text-sm font-bold text-amber-300">
+            ¥{{ formatPrice(account.totalFees || 0) }}
+          </div>
+          <div class="font-mono text-[10px] text-slate-500">
+            买¥{{ formatPrice(account.totalBuyFees || 0) }} / 卖¥{{ formatPrice(account.totalSellFees || 0) }}
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 p-2.5">
+          <div class="text-[10px] text-slate-400">持仓市值 / 仓位</div>
+          <div class="mt-0.5 font-mono text-sm font-bold text-sky-400">
+            ¥{{ formatPrice(totalMarketValue) }}
+            <span class="text-[11px] text-slate-400">({{ positionRatioPct }}%)</span>
+          </div>
         </div>
 
         <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 p-2.5">
           <div class="text-[10px] text-slate-400">可用现金</div>
-          <div class="mt-0.5 font-mono text-base font-bold text-amber-400">¥{{ formatPrice(account.cash) }}</div>
+          <div class="mt-0.5 font-mono text-sm font-bold text-slate-200">¥{{ formatPrice(account.cash) }}</div>
+        </div>
+
+        <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 p-2.5">
+          <div class="text-[10px] text-slate-400">平仓胜负统计</div>
+          <div class="mt-0.5 font-mono text-sm font-bold">
+            <span class="text-red-400">{{ account.winTrades || 0 }}盈</span>
+            <span class="mx-1 text-slate-600">/</span>
+            <span class="text-emerald-400">{{ account.lossTrades || 0 }}亏</span>
+          </div>
         </div>
       </div>
 
       <!-- 总资产净值曲线 -->
-      <div class="rounded-lg border border-slate-800/80 bg-slate-950/60 px-2.5 py-1.5 lg:col-span-5">
+      <div class="rounded-lg border border-slate-800/80 bg-slate-950/60 px-2.5 py-2 lg:col-span-5">
         <div class="flex items-center justify-between text-[10px] text-slate-400">
-          <span>总资产曲线 (初始 ¥100,000)</span>
-          <span class="font-mono text-slate-500">{{ account.equityHistory?.length || 0 }} 个记录点</span>
+          <span>投资账簿净值曲线 (初始 ¥100,000)</span>
+          <span class="font-mono text-slate-500">{{ account.equityHistory?.length || 0 }} 个快照点</span>
         </div>
-        <div ref="equityChartRef" class="h-20 w-full"></div>
+        <div ref="equityChartRef" class="mt-1 h-28 w-full"></div>
       </div>
     </div>
 
-    <!-- 手动平仓操作提示栏 -->
     <div
-      v-if="actionMsg"
-      class="rounded-lg px-3 py-1.5 text-[11px]"
-      :class="actionOk ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'"
+      v-if="paramNotice"
+      class="rounded-lg bg-sky-500/15 px-3 py-1.5 text-[11px] text-sky-300"
     >
-      {{ actionMsg }}
+      {{ paramNotice }}
     </div>
 
     <!-- 标签切换 -->
@@ -162,24 +199,25 @@
         class="border-b-2 pb-2 font-semibold transition"
         :class="activeTab === 'orders' ? 'border-sky-500 text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'"
       >
-        成交流水 ({{ account.orders.length }})
+        全自动交易流水 ({{ account.orders.length }})
       </button>
     </div>
 
     <!-- 当前持仓列表 -->
     <div v-if="activeTab === 'positions'" class="overflow-x-auto">
       <div v-if="enrichedPositions.length === 0" class="py-6 text-center text-[11px] text-slate-500">
-        当前空仓；开启自动建仓后，新策略信号到达将按规则自动买入（也可点击上方策略卡片手动下单）
+        当前空仓 · 系统处于完全无人干预模式，等待量化策略信号触发自动开仓
       </div>
-      <table v-else class="w-full min-w-[740px] text-left text-[11px]">
+      <table v-else class="w-full min-w-[780px] text-left text-[11px]">
         <thead>
           <tr class="border-b border-slate-800 text-slate-400">
             <th class="py-1.5 font-medium">标的</th>
             <th class="py-1.5 text-right font-medium">持仓 / T+1可卖</th>
-            <th class="py-1.5 text-right font-medium">成本 / 现价</th>
+            <th class="py-1.5 text-right font-medium">含费成本 / 现价</th>
+            <th class="py-1.5 text-right font-medium">止损 / 止盈位</th>
             <th class="py-1.5 text-right font-medium">浮动盈亏</th>
-            <th class="py-1.5 font-medium">信号来源</th>
-            <th class="py-1.5 text-right font-medium">操作</th>
+            <th class="py-1.5 font-medium">策略来源</th>
+            <th class="py-1.5 text-right font-medium">看盘</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-800/60">
@@ -187,12 +225,15 @@
             <td class="py-2">
               <button
                 type="button"
-                @click="$emit('select-stock', { symbol: pos.symbol, name: pos.name, livePrice: pos.curPrice })"
+                @click="$emit('select-stock', { symbol: pos.symbol, name: pos.name, livePrice: pos.curPrice, stop_loss: pos.stopLoss, take_profit: pos.takeProfit, strategy: pos.strategy })"
                 class="text-left font-bold text-slate-100 hover:text-sky-400"
               >
                 {{ pos.name }}
               </button>
-              <div class="font-mono text-[10px] text-slate-500">{{ pos.symbol }}</div>
+              <div class="font-mono text-[10px] text-slate-500">
+                {{ pos.symbol }}
+                <span v-if="pos.addCount > 0" class="ml-1 rounded bg-amber-500/20 px-1 text-amber-300">已加仓</span>
+              </div>
             </td>
             <td class="py-2 text-right font-mono">
               <div class="text-slate-200">{{ pos.shares }} 股</div>
@@ -204,59 +245,49 @@
               <div class="text-slate-400">¥{{ formatPrice(pos.avgCost, 3) }}</div>
               <div class="font-semibold text-slate-100">¥{{ formatPrice(pos.curPrice) }}</div>
             </td>
+            <td class="py-2 text-right font-mono text-[10px]">
+              <div class="text-emerald-400">损 ¥{{ formatPrice(pos.stopLoss) }}</div>
+              <div class="text-red-400">盈 ¥{{ formatPrice(pos.takeProfit) }}</div>
+            </td>
             <td class="py-2 text-right font-mono font-semibold" :class="getPriceColorClass(pos.pnl)">
               <div>{{ formatChange(pos.pnl) }}</div>
               <div class="text-[10px]">{{ formatPct(pos.pnlPct) }}</div>
             </td>
             <td class="py-2 text-[10px] text-slate-400">
               <span class="rounded bg-slate-800/90 px-1.5 py-0.5 text-amber-300/90">
-                {{ pos.signalSource || '策略信号' }}
+                {{ pos.signalSource || pos.strategy || '量化策略' }}
               </span>
             </td>
             <td class="py-2 text-right">
-              <div class="inline-flex items-center gap-1.5">
-                <button
-                  type="button"
-                  @click="$emit('select-stock', { symbol: pos.symbol, name: pos.name, livePrice: pos.curPrice })"
-                  class="rounded bg-slate-800 px-2 py-1 text-[10px] text-slate-200 hover:bg-slate-700"
-                >
-                  看图
-                </button>
-                <button
-                  type="button"
-                  :disabled="pos.availableShares < 100"
-                  @click="handleQuickSell(pos)"
-                  class="rounded px-2 py-1 text-[10px] font-semibold transition"
-                  :class="
-                    pos.availableShares >= 100
-                      ? 'bg-emerald-600/90 text-white hover:bg-emerald-500'
-                      : 'cursor-not-allowed bg-slate-800/60 text-slate-600'
-                  "
-                >
-                  {{ pos.availableShares >= 100 ? '平仓可卖' : 'T+1锁定' }}
-                </button>
-              </div>
+              <button
+                type="button"
+                @click="$emit('select-stock', { symbol: pos.symbol, name: pos.name, livePrice: pos.curPrice, stop_loss: pos.stopLoss, take_profit: pos.takeProfit, strategy: pos.strategy })"
+                class="rounded bg-slate-800 px-2 py-1 text-[10px] text-slate-200 hover:bg-slate-700"
+              >
+                分时/K线
+              </button>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <!-- 历史成交流水 -->
+    <!-- 全自动交易流水 -->
     <div v-else class="overflow-x-auto">
       <div v-if="account.orders.length === 0" class="py-6 text-center text-[11px] text-slate-500">
-        暂无模拟成交记录
+        暂无自动成交记录
       </div>
-      <table v-else class="w-full min-w-[700px] text-left text-[11px]">
+      <table v-else class="w-full min-w-[780px] text-left text-[11px]">
         <thead>
           <tr class="border-b border-slate-800 text-slate-400">
             <th class="py-1.5 font-medium">时间</th>
-            <th class="py-1.5 font-medium">方向 / 模式</th>
+            <th class="py-1.5 font-medium">指令类型</th>
             <th class="py-1.5 font-medium">标的</th>
             <th class="py-1.5 text-right font-medium">成交价</th>
             <th class="py-1.5 text-right font-medium">数量</th>
-            <th class="py-1.5 text-right font-medium">税费</th>
-            <th class="py-1.5 font-medium">来源</th>
+            <th class="py-1.5 text-right font-medium">手续费(万五)</th>
+            <th class="py-1.5 text-right font-medium">已实现净盈亏</th>
+            <th class="py-1.5 font-medium">策略来源 / 触发条件</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-800/60">
@@ -265,17 +296,19 @@
             <td class="py-1.5">
               <span
                 class="rounded px-1.5 py-0.5 text-[10px] font-semibold"
-                :class="ord.side === 'BUY' ? 'bg-red-500/15 text-red-400' : 'bg-emerald-500/15 text-emerald-400'"
+                :class="getActionBadgeClass(ord.action, ord.side)"
               >
-                {{ ord.side === 'BUY' ? '买入' : '卖出' }}
+                {{ getActionLabel(ord.action, ord.side) }}
               </span>
-              <span class="ml-1 text-[10px] text-slate-500">{{ ord.mode === 'AUTO' ? '自动' : '手动' }}</span>
             </td>
             <td class="py-1.5 font-medium text-slate-200">{{ ord.name }} ({{ ord.code }})</td>
             <td class="py-1.5 text-right font-mono text-slate-200">¥{{ formatPrice(ord.price) }}</td>
             <td class="py-1.5 text-right font-mono text-slate-200">{{ ord.shares }}</td>
-            <td class="py-1.5 text-right font-mono text-slate-400">¥{{ formatPrice(ord.fee) }}</td>
-            <td class="py-1.5 text-[10px] text-slate-400">{{ ord.signalSource || '--' }}</td>
+            <td class="py-1.5 text-right font-mono text-amber-300/90">¥{{ formatPrice(ord.fee) }}</td>
+            <td class="py-1.5 text-right font-mono font-semibold" :class="ord.realizedPnl !== null ? getPriceColorClass(ord.realizedPnl) : 'text-slate-500'">
+              {{ ord.realizedPnl !== null ? formatChange(ord.realizedPnl) : '--' }}
+            </td>
+            <td class="py-1.5 text-[10px] text-slate-400">{{ ord.signalSource || ord.strategy || '--' }}</td>
           </tr>
         </tbody>
       </table>
@@ -290,22 +323,19 @@ import { formatPrice, formatPct, formatChange, getPriceColorClass } from '../uti
 
 const props = defineProps({
   account: { type: Object, required: true },
+  operationPhase: { type: Object, required: true },
   positionList: { type: Array, default: () => [] },
   quotes: { type: Object, default: () => ({}) },
   lastAutoLog: { type: String, default: '' },
   updateRules: { type: Function, required: true },
-  sellStock: { type: Function, required: true },
   exportJson: { type: Function, required: true },
-  importJson: { type: Function, required: true },
-  resetAccount: { type: Function, required: true },
 });
 
 defineEmits(['select-stock']);
 
 const activeTab = ref('positions');
 const showRules = ref(false);
-const actionMsg = ref('');
-const actionOk = ref(true);
+const paramNotice = ref('');
 
 const equityChartRef = ref(null);
 let equityChart = null;
@@ -336,6 +366,10 @@ const totalAssets = computed(() =>
   Number((Number(props.account.cash || 0) + totalMarketValue.value).toFixed(2))
 );
 
+const positionRatioPct = computed(() =>
+  totalAssets.value > 0 ? ((totalMarketValue.value / totalAssets.value) * 100).toFixed(1) : '0.0'
+);
+
 const totalPnl = computed(() =>
   Number((totalAssets.value - Number(props.account.initialCash || 100000)).toFixed(2))
 );
@@ -344,22 +378,33 @@ const totalPnlPct = computed(() =>
   props.account.initialCash > 0 ? (totalPnl.value / props.account.initialCash) * 100 : 0
 );
 
-function onRuleChange(key, value) {
-  props.updateRules({ [key]: value });
-  actionOk.value = true;
-  actionMsg.value = '自动交易规则已更新并保存';
+function getActionLabel(action, side) {
+  const map = {
+    OPEN: '自动开仓',
+    ADD: '顺势加仓',
+    TAKE_PROFIT: '止盈清仓',
+    STOP_LOSS: '止损清仓',
+    CLEAR: '风控清仓',
+  };
+  return map[action] || (side === 'BUY' ? '买入' : '卖出');
 }
 
-function handleQuickSell(pos) {
-  const sellQty = Math.floor(Number(pos.availableShares || 0) / 100) * 100;
-  if (sellQty < 100) return;
-  const res = props.sellStock({
-    symbol: pos.symbol,
-    price: pos.curPrice,
-    shares: sellQty,
-  });
-  actionOk.value = res.ok;
-  actionMsg.value = res.message;
+function getActionBadgeClass(action, side) {
+  if (action === 'OPEN' || action === 'ADD' || side === 'BUY') {
+    return 'bg-red-500/15 text-red-400';
+  }
+  if (action === 'TAKE_PROFIT') {
+    return 'bg-amber-500/15 text-amber-300';
+  }
+  return 'bg-emerald-500/15 text-emerald-400';
+}
+
+function onRuleChange(key, value) {
+  props.updateRules({ [key]: value });
+  paramNotice.value = '策略自动化参数已更新并持久化保存';
+  setTimeout(() => {
+    paramNotice.value = '';
+  }, 2500);
 }
 
 function renderEquityChart() {
@@ -380,7 +425,7 @@ function renderEquityChart() {
       borderColor: '#334155',
       textStyle: { color: '#f8fafc', fontSize: 10 },
     },
-    grid: { left: 46, right: 8, top: 8, bottom: 18 },
+    grid: { left: 48, right: 8, top: 8, bottom: 18 },
     xAxis: {
       type: 'category',
       data: xData,
@@ -395,7 +440,7 @@ function renderEquityChart() {
       axisLabel: {
         color: '#64748b',
         fontSize: 9,
-        formatter: (v) => `${(v / 10000).toFixed(1)}w`,
+        formatter: (v) => `${(v / 10000).toFixed(2)}w`,
       },
     },
     series: [
@@ -418,30 +463,9 @@ function handleExport() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `guanlan_paper_account_${Date.now()}.json`;
+  a.download = `guanlan_quant_ledger_${Date.now()}.json`;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-function handleImportFile(e) {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const res = props.importJson(String(reader.result || ''));
-    actionOk.value = res.ok;
-    actionMsg.value = res.message;
-  };
-  reader.readAsText(file);
-  e.target.value = '';
-}
-
-function handleReset() {
-  if (confirm('确定要清空所有持仓和成交记录，重置为初始 ¥100,000 模拟资金吗？')) {
-    props.resetAccount();
-    actionOk.value = true;
-    actionMsg.value = '账户已重置为初始 ¥100,000';
-  }
 }
 
 function handleResize() {
