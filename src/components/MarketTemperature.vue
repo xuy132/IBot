@@ -1,65 +1,182 @@
 <template>
-  <section class="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5">
-    <div class="flex items-center justify-between">
-      <div>
-        <h2 class="text-base font-bold text-slate-100">市场情绪温度计</h2>
-        <p class="mt-0.5 text-xs text-slate-400">
-          更新于：{{ updatedAt || '--' }}
-          <span v-if="isStale" class="ml-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[11px] text-amber-300">
-            数据已超3日未更新
+  <section class="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 text-xs">
+    <!-- 顶部：时间胶囊切换器 + 状态提示 -->
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 pb-2.5">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="mr-0.5 text-[11px] font-semibold tracking-wide text-slate-400">⏳ 时间胶囊</span>
+        <button
+          v-for="d in availableDates"
+          :key="d"
+          type="button"
+          @click="$emit('select-date', d)"
+          class="rounded-md px-2 py-0.5 font-mono text-[11px] transition"
+          :class="
+            d === selectedDate
+              ? 'bg-sky-600 font-bold text-white shadow-sm'
+              : 'border border-slate-800 bg-slate-950/80 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+          "
+        >
+          {{ d }}{{ d === latestDate ? ' · 最新' : '' }}
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] text-slate-500">
+        <span>更新: {{ updatedAt || '--' }}</span>
+        <span
+          v-if="isStale"
+          class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300"
+        >
+          超3日未更新
+        </span>
+      </div>
+    </div>
+
+    <!-- 近几日情绪标签轨迹 -->
+    <div v-if="micro.recent_tags?.length" class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/75 px-2.5 py-1.5">
+      <span class="shrink-0 text-[11px] text-slate-400">情绪周期轨迹</span>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <template v-for="(item, idx) in micro.recent_tags" :key="item.date + idx">
+          <span
+            class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium"
+            :class="getTagStyleClass(item.tag)"
+          >
+            <span class="font-mono text-[10px] opacity-80">{{ item.date }}</span>
+            <span>{{ item.tag }}</span>
+            <span class="font-mono text-[10px]">{{ item.temp }}°</span>
           </span>
-        </p>
-      </div>
-      <span
-        class="rounded-lg px-2.5 py-1 text-xs font-semibold"
-        :class="tempBadgeClass"
-      >
-        {{ tempLevelText }}
-      </span>
-    </div>
-
-    <!-- ECharts 仪表盘容器 -->
-    <div ref="chartRef" class="my-1 h-52 w-full"></div>
-
-    <!-- 操盘建议横幅 -->
-    <div class="rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-center">
-      <div class="text-[11px] text-slate-400">当前策略总纲</div>
-      <div class="mt-0.5 text-sm font-semibold text-slate-100">
-        {{ market.advice || '暂无策略建议' }}
+          <span v-if="idx < micro.recent_tags.length - 1" class="text-[10px] text-slate-600">→</span>
+        </template>
       </div>
     </div>
 
-    <!-- 关键广度指标 -->
-    <div class="mt-3.5 grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
-      <div class="rounded-xl bg-slate-950/60 p-2.5">
-        <div class="text-slate-400">上涨 / 下跌</div>
-        <div class="mt-1 font-semibold">
-          <span class="text-red-500">{{ market.up_count ?? 0 }}</span>
-          <span class="mx-1 text-slate-600">/</span>
-          <span class="text-emerald-500">{{ market.down_count ?? 0 }}</span>
+    <!-- 主体上半区：温度仪表盘 + 广度/量能/仓位建议 -->
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
+      <!-- 左：ECharts 温度仪表盘 -->
+      <div class="flex flex-col items-center justify-center rounded-lg border border-slate-800/80 bg-slate-950/60 p-2 sm:col-span-5">
+        <div class="flex w-full items-center justify-between px-1">
+          <span class="text-[11px] font-semibold text-slate-300">市场温度</span>
+          <span class="rounded px-1.5 py-0.5 text-[11px] font-bold" :class="getTagStyleClass(market.tag)">
+            {{ market.tag }}
+          </span>
+        </div>
+        <div ref="gaugeRef" class="h-36 w-full"></div>
+      </div>
+
+      <!-- 右：涨跌家数占比 + 成交额 + 仓位建议 -->
+      <div class="flex flex-col justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5 sm:col-span-7">
+        <!-- 涨 / 平 / 跌家数与占比进度条 -->
+        <div>
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-semibold text-red-400">涨 {{ market.up_count }}</span>
+            <span class="text-slate-400">平 {{ market.flat_count }}</span>
+            <span class="font-semibold text-emerald-400">跌 {{ market.down_count }}</span>
+          </div>
+          <div class="mt-1 flex h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div class="bg-red-500 transition-all" :style="{ width: `${breadthPct.up}%` }"></div>
+            <div class="bg-slate-500 transition-all" :style="{ width: `${breadthPct.flat}%` }"></div>
+            <div class="bg-emerald-500 transition-all" :style="{ width: `${breadthPct.down}%` }"></div>
+          </div>
+          <div class="mt-1 flex justify-between font-mono text-[10px] text-slate-500">
+            <span>占比 {{ breadthPct.up.toFixed(1) }}%</span>
+            <span>两市成交: <strong class="text-slate-200">{{ market.total_amount_yi }}亿</strong></span>
+            <span>占比 {{ breadthPct.down.toFixed(1) }}%</span>
+          </div>
+        </div>
+
+        <!-- 仓位与策略建议 -->
+        <div class="rounded-md border border-sky-500/20 bg-sky-950/20 px-2.5 py-2">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-sky-400">仓位与策略总纲</div>
+          <div class="mt-0.5 text-xs font-semibold leading-snug text-slate-100">
+            {{ market.advice }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 微观盘面指标矩阵（涨跌停 / 一字板 / 封板率 / 炸板 / 连板 / 昨停晋级） -->
+    <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+      <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 px-2 py-1.5">
+        <div class="text-[10px] text-slate-400">非ST涨/跌停</div>
+        <div class="mt-0.5 font-mono text-xs font-bold">
+          <span class="text-red-400">{{ micro.limit_up_non_st }}</span>
+          <span class="mx-0.5 text-slate-600">/</span>
+          <span class="text-emerald-400">{{ micro.limit_down_non_st }}</span>
         </div>
       </div>
 
-      <div class="rounded-xl bg-slate-950/60 p-2.5">
-        <div class="text-slate-400">涨停 / 跌停</div>
-        <div class="mt-1 font-semibold">
-          <span class="text-red-500">{{ market.limit_up ?? 0 }}</span>
-          <span class="mx-1 text-slate-600">/</span>
-          <span class="text-emerald-500">{{ market.limit_down ?? 0 }}</span>
+      <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 px-2 py-1.5">
+        <div class="text-[10px] text-slate-400">一字涨/跌停</div>
+        <div class="mt-0.5 font-mono text-xs font-bold">
+          <span class="text-red-400">{{ micro.limit_up_one_word }}</span>
+          <span class="mx-0.5 text-slate-600">/</span>
+          <span class="text-emerald-400">{{ micro.limit_down_one_word }}</span>
         </div>
       </div>
 
-      <div class="rounded-xl bg-slate-950/60 p-2.5">
-        <div class="text-slate-400">两市成交额</div>
-        <div class="mt-1 font-semibold text-slate-100">
-          {{ market.total_amount_yi ? `${market.total_amount_yi}亿` : '--' }}
+      <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 px-2 py-1.5">
+        <div class="text-[10px] text-slate-400">封板率 / 炸板</div>
+        <div class="mt-0.5 font-mono text-xs font-bold text-slate-100">
+          <span>{{ micro.seal_rate }}%</span>
+          <span class="ml-1 text-[11px] text-amber-400">炸{{ micro.broken_count }}</span>
         </div>
       </div>
 
-      <div class="rounded-xl bg-slate-950/60 p-2.5">
-        <div class="text-slate-400">赚钱效应比</div>
-        <div class="mt-1 font-semibold text-sky-400">
-          {{ market.up_ratio ? `${(market.up_ratio * 100).toFixed(1)}%` : '--' }}
+      <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 px-2 py-1.5">
+        <div class="text-[10px] text-slate-400">最高连板高度</div>
+        <div class="mt-0.5 font-mono text-xs font-bold text-red-400">
+          {{ micro.max_streak }} 连板
+        </div>
+      </div>
+
+      <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 px-2 py-1.5">
+        <div class="text-[10px] text-slate-400">昨停今表现</div>
+        <div class="mt-0.5 font-mono text-xs font-bold" :class="getPriceColorClass(micro.prev_limit_up_today_pct)">
+          {{ formatPct(micro.prev_limit_up_today_pct) }}
+        </div>
+      </div>
+
+      <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 px-2 py-1.5">
+        <div class="text-[10px] text-slate-400">连板晋级率</div>
+        <div class="mt-0.5 font-mono text-xs font-bold text-sky-400">
+          {{ micro.promotion_rate }}%
+        </div>
+      </div>
+    </div>
+
+    <!-- 涨跌幅分布直方图（7档） -->
+    <div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-semibold text-slate-300">全市场涨跌幅分布直方图</span>
+        <span class="text-[10px] text-slate-500">≤-7% 至 ≥7% 共7档</span>
+      </div>
+      <div ref="distChartRef" class="mt-1 h-32 w-full"></div>
+    </div>
+
+    <!-- 连板梯队分布（横向进度条） -->
+    <div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5">
+      <div class="mb-2 flex items-center justify-between">
+        <span class="text-[11px] font-semibold text-slate-300">连板梯队分布</span>
+        <span class="text-[10px] text-slate-500">高标梯队家数与代表标的</span>
+      </div>
+      <div class="space-y-1.5">
+        <div
+          v-for="tier in micro.streak_ladder"
+          :key="tier.height"
+          class="grid grid-cols-12 items-center gap-2 text-[11px]"
+        >
+          <span class="col-span-2 font-mono font-bold text-slate-300">{{ tier.height }}</span>
+          <div class="col-span-6 h-3 overflow-hidden rounded bg-slate-800/90">
+            <div
+              class="h-full rounded bg-gradient-to-r from-red-600 to-amber-500 transition-all"
+              :style="{ width: `${getLadderWidthPct(tier.count)}%` }"
+            ></div>
+          </div>
+          <div class="col-span-4 flex items-center justify-end gap-1 truncate text-right">
+            <span class="font-mono font-bold text-red-400">{{ tier.count }}家</span>
+            <span v-if="tier.stocks?.length" class="truncate text-[10px] text-slate-400">
+              ({{ tier.stocks.slice(0, 2).join('、') }})
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -69,135 +186,198 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import * as echarts from 'echarts';
+import { formatPct, getPriceColorClass } from '../utils/format';
 
 const props = defineProps({
-  market: {
-    type: Object,
-    required: true,
-  },
-  updatedAt: {
-    type: String,
-    default: '',
-  },
-  isStale: {
-    type: Boolean,
-    default: false,
-  },
+  market: { type: Object, required: true },
+  micro: { type: Object, required: true },
+  availableDates: { type: Array, default: () => [] },
+  selectedDate: { type: String, default: '' },
+  latestDate: { type: String, default: '' },
+  updatedAt: { type: String, default: '' },
+  isStale: { type: Boolean, default: false },
 });
 
-const chartRef = ref(null);
-let chartInstance = null;
+defineEmits(['select-date']);
 
-const tempVal = computed(() => Number(props.market?.temperature ?? 50));
+const gaugeRef = ref(null);
+const distChartRef = ref(null);
+let gaugeChart = null;
+let distChart = null;
 
-const tempLevelText = computed(() => {
-  const t = tempVal.value;
-  if (t >= 75) return '过热亢奋';
-  if (t >= 55) return '多头活跃';
-  if (t >= 40) return '震荡分化';
-  if (t >= 25) return '偏弱防守';
-  return '极度冰点';
+const breadthPct = computed(() => {
+  const up = Number(props.market?.up_count ?? 0);
+  const flat = Number(props.market?.flat_count ?? 0);
+  const down = Number(props.market?.down_count ?? 0);
+  const total = Math.max(up + flat + down, 1);
+  return {
+    up: (up / total) * 100,
+    flat: (flat / total) * 100,
+    down: (down / total) * 100,
+  };
 });
 
-const tempBadgeClass = computed(() => {
-  const t = tempVal.value;
-  if (t >= 55) return 'bg-red-500/15 text-red-400 border border-red-500/30';
-  if (t >= 40) return 'bg-amber-500/15 text-amber-400 border border-amber-500/30';
-  return 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+const maxLadderCount = computed(() => {
+  const counts = (props.micro?.streak_ladder || []).map((t) => Number(t.count || 0));
+  return Math.max(...counts, 1);
 });
+
+function getLadderWidthPct(count) {
+  const n = Number(count || 0);
+  if (n <= 0) return 0;
+  return Math.min(100, Math.max(8, Math.round((n / maxLadderCount.value) * 100)));
+}
+
+function getTagStyleClass(tag) {
+  switch (tag) {
+    case '过热':
+      return 'bg-red-500/20 text-red-300 border border-red-500/40';
+    case '主升':
+      return 'bg-rose-500/15 text-rose-400 border border-rose-500/30';
+    case '启动':
+      return 'bg-amber-500/15 text-amber-300 border border-amber-500/30';
+    case '分歧':
+      return 'bg-sky-500/15 text-sky-300 border border-sky-500/30';
+    case '冰点':
+      return 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+    default:
+      return 'bg-slate-800 text-slate-300 border border-slate-700';
+  }
+}
+
+function getBucketColor(type, bucketLabel) {
+  if (type === 'flat' || bucketLabel === '平盘') return '#64748b';
+  if (String(type).startsWith('up')) {
+    return type === 'up_heavy' ? '#ef4444' : type === 'up_mid' ? '#f87171' : '#fca5a5';
+  }
+  return type === 'down_heavy' ? '#10b981' : type === 'down_mid' ? '#34d399' : '#6ee7b7';
+}
 
 function renderGauge() {
-  if (!chartRef.value) return;
-  if (!chartInstance) {
-    chartInstance = echarts.init(chartRef.value);
+  if (!gaugeRef.value) return;
+  if (!gaugeChart) {
+    gaugeChart = echarts.init(gaugeRef.value);
   }
+  const val = Number(props.market?.temperature ?? 50);
 
-  const val = tempVal.value;
-  const option = {
+  gaugeChart.setOption({
     series: [
       {
         type: 'gauge',
-        startAngle: 200,
-        endAngle: -20,
+        startAngle: 205,
+        endAngle: -25,
         min: 0,
         max: 100,
-        splitNumber: 5,
-        radius: '95%',
-        center: ['50%', '58%'],
+        radius: '100%',
+        center: ['50%', '62%'],
         axisLine: {
           lineStyle: {
-            width: 14,
+            width: 10,
             color: [
-              [0.3, '#22c55e'],
+              [0.3, '#10b981'],
               [0.55, '#f59e0b'],
               [1, '#ef4444'],
             ],
           },
         },
         pointer: {
-          icon: 'path://M12.8,0.7l12,40.1H0.7L12.8,0.7z',
           length: '55%',
-          width: 6,
-          offsetCenter: [0, '-10%'],
-          itemStyle: {
-            color: '#f8fafc',
-          },
+          width: 4,
+          itemStyle: { color: '#f8fafc' },
         },
-        axisTick: {
-          length: 6,
-          lineStyle: { color: 'auto', width: 1.5 },
-        },
-        splitLine: {
-          length: 12,
-          lineStyle: { color: 'auto', width: 2 },
-        },
-        axisLabel: {
-          color: '#94a3b8',
-          fontSize: 11,
-          distance: 18,
-        },
-        title: {
-          offsetCenter: [0, '24%'],
-          fontSize: 12,
-          color: '#94a3b8',
-        },
+        axisTick: { show: false },
+        splitLine: { length: 7, lineStyle: { color: '#475569', width: 1.5 } },
+        axisLabel: { color: '#64748b', fontSize: 9, distance: 12 },
         detail: {
-          fontSize: 28,
+          fontSize: 20,
           fontWeight: 'bold',
-          offsetCenter: [0, '-2%'],
-          valueAnimation: true,
+          offsetCenter: [0, '8%'],
           formatter: '{value}°',
           color: '#f8fafc',
         },
-        data: [
-          {
-            value: val,
-            name: '综合温度',
-          },
-        ],
+        data: [{ value: val }],
       },
     ],
-  };
+  });
+}
 
-  chartInstance.setOption(option);
+function renderDistributionChart() {
+  if (!distChartRef.value) return;
+  if (!distChart) {
+    distChart = echarts.init(distChartRef.value);
+  }
+
+  const list = props.micro?.distribution || [];
+  const xData = list.map((d) => d.bucket);
+  const yData = list.map((d) => ({
+    value: Number(d.count || 0),
+    itemStyle: {
+      color: getBucketColor(d.type, d.bucket),
+      borderRadius: [3, 3, 0, 0],
+    },
+  }));
+
+  distChart.setOption({
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: '#0f172a',
+      borderColor: '#334155',
+      textStyle: { color: '#f8fafc', fontSize: 11 },
+      formatter: (params) => {
+        const p = params?.[0];
+        if (!p) return '';
+        return `${p.name}：<b>${p.value}</b> 家`;
+      },
+    },
+    grid: { left: 36, right: 8, top: 12, bottom: 22 },
+    xAxis: {
+      type: 'category',
+      data: xData,
+      axisLine: { lineStyle: { color: '#334155' } },
+      axisLabel: { color: '#94a3b8', fontSize: 10, interval: 0 },
+    },
+    yAxis: {
+      type: 'value',
+      splitNumber: 2,
+      splitLine: { lineStyle: { color: '#1e293b', type: 'dashed' } },
+      axisLabel: { color: '#64748b', fontSize: 10 },
+    },
+    series: [
+      {
+        type: 'bar',
+        barWidth: '56%',
+        data: yData,
+      },
+    ],
+  });
 }
 
 function handleResize() {
-  chartInstance?.resize();
+  gaugeChart?.resize();
+  distChart?.resize();
 }
 
-watch(tempVal, () => {
-  renderGauge();
-});
+watch(
+  () => [props.market, props.micro],
+  () => {
+    renderGauge();
+    renderDistributionChart();
+  },
+  { deep: true }
+);
 
 onMounted(() => {
   renderGauge();
+  renderDistributionChart();
   window.addEventListener('resize', handleResize);
 });
 
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize);
-  chartInstance?.dispose();
-  chartInstance = null;
+  gaugeChart?.dispose();
+  distChart?.dispose();
+  gaugeChart = null;
+  distChart = null;
 });
 </script>
