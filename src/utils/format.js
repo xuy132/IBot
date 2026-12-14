@@ -52,3 +52,24 @@ export function getBeijingTimeStr(dateObj = new Date()) {
     second: '2-digit',
   });
 }
+
+export function isTradingTime(dateObj = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Shanghai',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(dateObj);
+
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  if (map.weekday === 'Sat' || map.weekday === 'Sun') return false;
+
+  const hh = Number(map.hour);
+  const mm = Number(map.minute);
+  const mins = hh * 60 + mm;
+
+  const isMorning = mins >= 9 * 60 + 15 && mins <= 11 * 60 + 32;
+  const isAfternoon = mins >= 13 * 60 && mins <= 15 * 60 + 5;
+  return isMorning || isAfternoon;
+}
