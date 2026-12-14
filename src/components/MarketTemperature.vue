@@ -23,14 +23,17 @@
           type="date"
           :value="selectedDate"
           @change="$emit('select-date', $event.target.value)"
-          title="选择任意日期查验交易日历"
+          title="选择日期（非交易日自动回退至最近交易日）"
           class="ml-1 rounded border border-slate-800 bg-slate-950 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 focus:border-sky-500 focus:outline-none"
         />
       </div>
 
       <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-        <span class="rounded border border-slate-800 bg-slate-950 px-1.5 py-0.5 font-mono text-[10px] text-sky-300">
-          沪深京有效样本: {{ market.valid_sample_count || 0 }} 只
+        <span
+          class="rounded border border-slate-800 bg-slate-950 px-1.5 py-0.5 font-mono text-[10px] text-sky-300"
+          title="沪深京全部A股剔除 ST/*ST、退市整理及成交量为0停牌股后的有效样本"
+        >
+          有效样本: {{ market.valid_sample_count || 0 }} 只
         </span>
         <span class="text-[10px] text-slate-500">更新: {{ updatedAt || '--' }}</span>
       </div>
@@ -42,6 +45,14 @@
       class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-300"
     >
       {{ fallbackNotice }}
+    </div>
+
+    <!-- 显著口径声明 -->
+    <div class="rounded-lg border border-amber-500/20 bg-amber-950/20 px-2.5 py-1.5 text-[10px] leading-relaxed text-amber-200/90">
+      <strong>口径声明：</strong>{{ methodology?.disclaimer || '数据基于AKShare，与同花顺等商业终端存在口径差异，仅供观察参考' }}
+      <span class="ml-1 text-slate-400">
+        · 样本池：沪深京剔除 ST/*ST、退市整理及 0 成交停牌股
+      </span>
     </div>
 
     <!-- 近几日情绪标签轨迹 -->
@@ -88,14 +99,14 @@
           </div>
           <div class="mt-1 flex justify-between font-mono text-[10px] text-slate-500">
             <span>占比 {{ breadthPct.up.toFixed(1) }}%</span>
-            <span>两市成交: <strong class="text-slate-200">{{ market.total_amount_yi }}亿</strong></span>
+            <span>有效成交: <strong class="text-slate-200">{{ market.total_amount_yi }}亿</strong></span>
             <span>占比 {{ breadthPct.down.toFixed(1) }}%</span>
           </div>
         </div>
 
         <div class="rounded-md border border-sky-500/20 bg-sky-950/20 px-2.5 py-2">
           <div class="flex items-center justify-between text-[10px] font-semibold tracking-wider text-sky-400">
-            <span>温度预判与动态仓位</span>
+            <span>温度预判与仓位参考</span>
             <span class="font-mono text-amber-300">建议上限 {{ market.suggested_pos_pct || 50 }}%</span>
           </div>
           <div class="mt-0.5 text-xs font-semibold leading-snug text-slate-100">
@@ -108,7 +119,7 @@
     <!-- 微观盘面指标矩阵 -->
     <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
       <div class="rounded-lg border border-slate-800/80 bg-slate-950/70 px-2 py-1.5">
-        <div class="text-[10px] text-slate-400">非ST涨/跌停</div>
+        <div class="text-[10px] text-slate-400">涨/跌停(非ST)</div>
         <div class="mt-0.5 font-mono text-xs font-bold">
           <span class="text-red-400">{{ micro.limit_up_non_st }}</span>
           <span class="mx-0.5 text-slate-600">/</span>
@@ -158,17 +169,17 @@
     <!-- 涨跌幅分布直方图（7档） -->
     <div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5">
       <div class="flex items-center justify-between">
-        <span class="text-[11px] font-semibold text-slate-300">全市场涨跌幅分布直方图</span>
-        <span class="text-[10px] text-slate-500">基于 {{ micro.valid_sample_count || market.valid_sample_count || 0 }} 只有效样本</span>
+        <span class="text-[11px] font-semibold text-slate-300">涨跌幅分布直方图 (7档)</span>
+        <span class="text-[10px] text-slate-500">有效样本 {{ micro.valid_sample_count || market.valid_sample_count || 0 }} 只</span>
       </div>
       <div ref="distChartRef" class="mt-1 h-32 w-full"></div>
     </div>
 
-    <!-- 连板梯队分布（同花顺口径） -->
+    <!-- 连板梯队分布 -->
     <div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5">
       <div class="mb-2 flex items-center justify-between">
-        <span class="text-[11px] font-semibold text-slate-300">连板梯队分布 (对齐同花顺口径)</span>
-        <span class="text-[10px] text-slate-500">2板至5板+高标家数与龙头</span>
+        <span class="text-[11px] font-semibold text-slate-300">连板梯队分布</span>
+        <span class="text-[10px] text-slate-500">尽量接近同花顺口径，免费源可能存在差异</span>
       </div>
       <div class="space-y-1.5">
         <div
@@ -203,6 +214,7 @@ import { formatPct, getPriceColorClass } from '../utils/format';
 const props = defineProps({
   market: { type: Object, required: true },
   micro: { type: Object, required: true },
+  methodology: { type: Object, default: () => ({}) },
   availableDates: { type: Array, default: () => [] },
   selectedDate: { type: String, default: '' },
   latestDate: { type: String, default: '' },
