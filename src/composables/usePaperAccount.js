@@ -1,261 +1,385 @@
-import { ref, computed } from 'vue';
-import { getBeijingDateStr, getBeijingDateTimeStr } from '../utils/format';
-import { normalizeSymbol } from '../utils/quoteParser';
-import { validateBuyOrder, validateSellOrder } from '../utils/tradingRules';
+import { ref, computed, watch } from 'vue';
+import { getBeijingDateStr, getBeijingTimeStr } from '../utils/format';
+import { normalizeSymbol, stripExchangePrefix } from '../utils/quoteParser';
+import { calcBuyFee, calcSellFee } from '../utils/tradingRules';
 
-const STORAGE_KEY = 'quant_paper_account_v1';
+const STORAGE_KEY = 'quant_paper_account_v2';
 const INITIAL_CASH = 100000;
 
+const DEFAULT_RULES = {
+  autoTradeEnabled: true,
+  buyAmountPerOrder: 10000,
+  maxPositions: 6,
+  skipDuplicateSymbol: true,
+};
+
 function createDefaultAccount() {
+  const today = getBeijingDateStr();
   return {
-    version: 1,
     initialCash: INITIAL_CASH,
     cash: INITIAL_CASH,
-    positions: {},
-    orders: [],
-    updated_at: getBeijingDateTimeStr(),
+    lastSettlementDate: today,
+    rules: { ...DEFAULT_RULES },
+    positions: {}, // { [symbol]: { symbol, code, name, shares, availableShares, todayBoughtShares, avgCost, signalId, strategy, signalSource, updatedAt } }
+    orders: [], // { id, time, date, side, symbol, code, name, price, shares, amount, fee, mode, signalId, strategy, signalSource }
+    processedSignalIds: [], // 已处理过的信号 ID，防止重复自动买入
+    equityHistory: [
+      { date: today, totalAssets: INITIAL_CASH, cash: INITIAL_CASH },
+    ],
   };
 }
 
-/**
- * 模拟实盘账户状态管理（localStorage 持久化）
- * - 支持自然日 T+1 自动解锁（只要当前北京时间日期 > buyDate，即全量解锁可卖）
- * - 支持买入、卖出、重置账户、JSON 导出与导入
- */
-export function usePaperAccount() {
-  const account = ref(loadAccount());
+function settlePositionsByDate(account) {
+  const today = getBeijingDateStr();
+  if (account.lastSettlementDate !== today) {
+    for (const sym of Object.keys(account.positions)) {
+      const pos = account.positions[sym];
+      pos.availableShares = pos.shares;
+      pos.todayBoughtShares = 0;
+    }
+    account.lastSettlementDate = today;
+  }
+  return account;
+}
 
-  function loadAccount() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return createDefaultAccount();
-      const parsed = JSON.parse(raw);
-      return refreshTPlusOne({
-        ...createDefaultAccount(),
-        ...parsed,
-        positions: parsed.positions || {},
-        orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+function loadAccountFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createDefaultAccount();
+    const parsed = JSON.parse(raw);
+    const base = createDefaultAccount();
+    const merged = {
+      ...base,
+      ...parsed,
+      rules: {
+        ...DEFAULT_RULES,
+        ...(parsed.rules || {}),
+      },
+      positions: parsed.positions && typeof parsed.positions === 'object' ? parsed.positions : {},
+      orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+      processedSignalIds: Array.isArray(parsed.processedSignalIds) ? parsed.processedSignalIds : [],
+      equityHistory: Array.isArray(parsed.equityHistory) && parsed.equityHistory.length
+        ? parsed.equityHistory
+        : base.equityHistory,
+    };
+    return settlePositionsByDate(merged);
+  } catch {
+    return createDefaultAccount();
+  }
+}
+
+export function usePaperAccount() {
+  const account = ref(loadAccountFromStorage());
+
+  watch(
+    account,
+    (val) => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(val));
+      } catch {
+        // 忽略存储配额异常
+      }
+    },
+    { deep: true }
+  );
+
+  const positionList = computed(() =>
+    Object.values(account.value.positions || {}).filter((p) => Number(p.shares) > 0)
+  );
+
+  const holdingSymbols = computed(() => positionList.value.map((p) => p.symbol));
+
+  function updateRules(partialRules) {
+    const next = {
+      ...account.value.rules,
+      ...partialRules,
+    };
+    next.buyAmountPerOrder = Math.max(1000, Number(next.buyAmountPerOrder) || 10000);
+    next.maxPositions = Math.min(30, Math.max(1, Number(next.maxPositions) || 6));
+    next.autoTradeEnabled = Boolean(next.autoTradeEnabled);
+    next.skipDuplicateSymbol = Boolean(next.skipDuplicateSymbol);
+    account.value.rules = next;
+  }
+
+  function recordEquitySnapshot(quotesMap = {}) {
+    settlePositionsByDate(account.value);
+    const today = getBeijingDateStr();
+    let marketVal = 0;
+    for (const pos of positionList.value) {
+      const livePrice = Number(quotesMap?.[pos.symbol]?.price) || Number(pos.avgCost) || 0;
+      marketVal += livePrice * Number(pos.shares || 0);
+    }
+    const totalAssets = Number((Number(account.value.cash) + marketVal).toFixed(2));
+    const list = account.value.equityHistory;
+    const last = list[list.length - 1];
+    if (last && last.date === today) {
+      last.totalAssets = totalAssets;
+      last.cash = Number(account.value.cash);
+    } else {
+      list.push({
+        date: today,
+        totalAssets,
+        cash: Number(account.value.cash),
       });
-    } catch {
-      return createDefaultAccount();
+      if (list.length > 90) {
+        list.shift();
+      }
     }
   }
 
-  /**
-   * 刷新 T+1 冻结状态：若当前北京时间日期与买入日期不同，解锁全部持仓
-   */
-  function refreshTPlusOne(stateObj) {
-    const today = getBeijingDateStr();
-    let changed = false;
-    const nextPositions = { ...stateObj.positions };
+  function executeBuy({
+    symbol,
+    name = '',
+    price,
+    shares,
+    mode = 'MANUAL',
+    signalId = '',
+    strategy = '',
+    signalSource = '',
+  }) {
+    settlePositionsByDate(account.value);
+    const sym = normalizeSymbol(symbol);
+    const code = stripExchangePrefix(sym);
+    const px = Number(price);
+    const qty = Number(shares);
 
-    for (const sym of Object.keys(nextPositions)) {
-      const pos = nextPositions[sym];
-      if (pos.buyDate && pos.buyDate !== today && pos.availableShares < pos.shares) {
-        nextPositions[sym] = {
-          ...pos,
-          availableShares: pos.shares,
-        };
-        changed = true;
+    if (!/^(sh|sz|bj)\d{6}$/.test(sym)) {
+      return { ok: false, message: '股票代码格式无效' };
+    }
+    if (!Number.isFinite(px) || px <= 0) {
+      return { ok: false, message: '成交价格必须大于 0' };
+    }
+    if (!Number.isInteger(qty) || qty <= 0 || qty % 100 !== 0) {
+      return { ok: false, message: '委托数量须为 100 股整数倍' };
+    }
+
+    const amount = Number((px * qty).toFixed(2));
+    const fee = calcBuyFee(amount);
+    const totalCost = Number((amount + fee).toFixed(2));
+
+    if (account.value.cash < totalCost) {
+      return {
+        ok: false,
+        message: `可用资金不足（需 ¥${totalCost.toFixed(2)}，可用 ¥${account.value.cash.toFixed(2)}）`,
+      };
+    }
+
+    const existing = account.value.positions[sym];
+    const currentCount = positionList.value.length;
+    if (mode === 'AUTO') {
+      if (account.value.rules.skipDuplicateSymbol && existing && existing.shares > 0) {
+        return { ok: false, message: `已持有 ${name || code}，跳过重复建仓` };
+      }
+      if (!existing && currentCount >= account.value.rules.maxPositions) {
+        return { ok: false, message: `已达最大同时持仓上限 (${account.value.rules.maxPositions} 只)` };
       }
     }
 
-    if (changed) {
-      const updated = { ...stateObj, positions: nextPositions };
-      saveToStorage(updated);
-      return updated;
-    }
-    return stateObj;
-  }
+    account.value.cash = Number((account.value.cash - totalCost).toFixed(2));
 
-  function saveToStorage(stateObj) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj));
-  }
-
-  function syncAndSave(nextState) {
-    nextState.updated_at = getBeijingDateTimeStr();
-    account.value = nextState;
-    saveToStorage(nextState);
-  }
-
-  // 持仓数组列表
-  const positionList = computed(() => {
-    refreshTPlusOne(account.value);
-    return Object.values(account.value.positions || {});
-  });
-
-  // 所有持仓代码（供行情轮询使用）
-  const holdingSymbols = computed(() => positionList.value.map((p) => p.symbol));
-
-  /**
-   * 模拟买入
-   */
-  function buyStock({ symbol, name, price, shares }) {
-    const sym = normalizeSymbol(symbol);
-    const p = Number(price);
-    const s = Number(shares);
-
-    const check = validateBuyOrder({
-      price: p,
-      shares: s,
-      cash: account.value.cash,
-    });
-    if (!check.valid) {
-      return { ok: false, message: check.message };
-    }
-
-    const today = getBeijingDateStr();
-    const nowTime = getBeijingDateTimeStr();
-    const prevPos = account.value.positions[sym];
-
-    let nextPos;
-    if (prevPos) {
-      // 同一只股票加仓：合并持仓成本，新增股数今日不可卖（保留原有的 availableShares）
-      const prevAvailable = prevPos.buyDate !== today ? prevPos.shares : prevPos.availableShares;
-      const totalShares = prevPos.shares + s;
-      const totalCost = prevPos.avgCost * prevPos.shares + check.totalCost;
-      nextPos = {
-        symbol: sym,
-        name: name || prevPos.name || sym,
-        shares: totalShares,
-        availableShares: prevAvailable,
-        avgCost: Number((totalCost / totalShares).toFixed(3)),
-        buyDate: today,
-      };
+    if (existing) {
+      const prevShares = Number(existing.shares || 0);
+      const prevCostTotal = Number(existing.avgCost || 0) * prevShares;
+      const nextShares = prevShares + qty;
+      existing.shares = nextShares;
+      existing.avgCost = nextShares > 0 ? Number(((prevCostTotal + amount + fee) / nextShares).toFixed(4)) : px;
+      existing.todayBoughtShares = Number(existing.todayBoughtShares || 0) + qty;
+      existing.name = name || existing.name || code;
+      if (signalId) existing.signalId = signalId;
+      if (strategy) existing.strategy = strategy;
+      if (signalSource) existing.signalSource = signalSource;
+      existing.updatedAt = `${getBeijingDateStr()} ${getBeijingTimeStr()}`;
     } else {
-      nextPos = {
+      account.value.positions[sym] = {
         symbol: sym,
-        name: name || sym,
-        shares: s,
-        availableShares: 0, // 当日买入 T+1 冻结
-        avgCost: Number((check.totalCost / s).toFixed(3)),
-        buyDate: today,
+        code,
+        name: name || code,
+        shares: qty,
+        availableShares: 0, // A股买入当日不可卖，次自然日解锁
+        todayBoughtShares: qty,
+        avgCost: Number(((amount + fee) / qty).toFixed(4)),
+        signalId,
+        strategy,
+        signalSource: signalSource || (mode === 'AUTO' ? '策略自动信号' : '手动委托'),
+        updatedAt: `${getBeijingDateStr()} ${getBeijingTimeStr()}`,
       };
     }
 
-    const orderRecord = {
-      id: `ord_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-      time: nowTime,
+    const order = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      time: `${getBeijingDateStr()} ${getBeijingTimeStr()}`,
+      date: getBeijingDateStr(),
       side: 'BUY',
       symbol: sym,
-      name: nextPos.name,
-      price: p,
-      shares: s,
-      fee: check.fee,
-      amount: check.amount,
+      code,
+      name: name || existing?.name || code,
+      price: px,
+      shares: qty,
+      amount,
+      fee,
+      mode,
+      signalId,
+      strategy,
+      signalSource: signalSource || (mode === 'AUTO' ? '策略自动信号' : '手动委托'),
     };
+    account.value.orders.unshift(order);
+    recordEquitySnapshot();
 
-    const nextState = {
-      ...account.value,
-      cash: Number((account.value.cash - check.totalCost).toFixed(2)),
-      positions: {
-        ...account.value.positions,
-        [sym]: nextPos,
-      },
-      orders: [orderRecord, ...account.value.orders].slice(0, 200),
-    };
-
-    syncAndSave(nextState);
     return {
       ok: true,
-      message: `买入成功：${nextPos.name} ${s}股 @ ¥${p.toFixed(2)}（含佣金 ¥${check.fee.toFixed(2)}）`,
+      message: `${mode === 'AUTO' ? '[自动建仓] ' : ''}买入 ${order.name} ${qty} 股 @ ¥${px.toFixed(2)}（费 ¥${fee.toFixed(2)}）`,
+      order,
     };
   }
 
-  /**
-   * 模拟卖出
-   */
-  function sellStock({ symbol, price, shares }) {
+  function executeSell({ symbol, price, shares }) {
+    settlePositionsByDate(account.value);
     const sym = normalizeSymbol(symbol);
-    const p = Number(price);
-    const s = Number(shares);
-
-    // 卖出前强制执行一次 T+1 日期检查
-    account.value = refreshTPlusOne(account.value);
+    const px = Number(price);
+    const qty = Number(shares);
     const pos = account.value.positions[sym];
 
-    const check = validateSellOrder({
-      price: p,
-      shares: s,
-      position: pos,
-    });
-    if (!check.valid) {
-      return { ok: false, message: check.message };
+    if (!pos || pos.shares <= 0) {
+      return { ok: false, message: '当前无该标的持仓' };
     }
-
-    const nowTime = getBeijingDateTimeStr();
-    const remainShares = pos.shares - s;
-    const remainAvailable = pos.availableShares - s;
-    const nextPositions = { ...account.value.positions };
-
-    if (remainShares <= 0) {
-      delete nextPositions[sym];
-    } else {
-      nextPositions[sym] = {
-        ...pos,
-        shares: remainShares,
-        availableShares: Math.max(0, remainAvailable),
+    if (!Number.isFinite(px) || px <= 0) {
+      return { ok: false, message: '卖出价格必须大于 0' };
+    }
+    if (!Number.isInteger(qty) || qty <= 0 || qty % 100 !== 0) {
+      return { ok: false, message: '卖出数量须为 100 股整数倍' };
+    }
+    if (qty > Number(pos.availableShares || 0)) {
+      return {
+        ok: false,
+        message: `超出 T+1 可卖数量（当前可卖 ${pos.availableShares || 0} 股，总持仓 ${pos.shares} 股）`,
       };
     }
 
-    const orderRecord = {
-      id: `ord_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-      time: nowTime,
+    const amount = Number((px * qty).toFixed(2));
+    const fee = calcSellFee(amount);
+    const netProceeds = Number((amount - fee).toFixed(2));
+
+    account.value.cash = Number((account.value.cash + netProceeds).toFixed(2));
+    pos.shares = Number(pos.shares) - qty;
+    pos.availableShares = Number(pos.availableShares) - qty;
+    pos.updatedAt = `${getBeijingDateStr()} ${getBeijingTimeStr()}`;
+
+    if (pos.shares <= 0) {
+      delete account.value.positions[sym];
+    }
+
+    const order = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      time: `${getBeijingDateStr()} ${getBeijingTimeStr()}`,
+      date: getBeijingDateStr(),
       side: 'SELL',
       symbol: sym,
+      code: pos.code,
       name: pos.name,
-      price: p,
-      shares: s,
-      fee: check.fee,
-      amount: check.amount,
+      price: px,
+      shares: qty,
+      amount,
+      fee,
+      mode: 'MANUAL',
+      signalId: pos.signalId || '',
+      strategy: pos.strategy || '',
+      signalSource: '手动平仓',
     };
+    account.value.orders.unshift(order);
+    recordEquitySnapshot();
 
-    const nextState = {
-      ...account.value,
-      cash: Number((account.value.cash + check.netProceeds).toFixed(2)),
-      positions: nextPositions,
-      orders: [orderRecord, ...account.value.orders].slice(0, 200),
-    };
-
-    syncAndSave(nextState);
     return {
       ok: true,
-      message: `卖出成功：${pos.name} ${s}股 @ ¥${p.toFixed(2)}（扣税费 ¥${check.fee.toFixed(2)}）`,
+      message: `卖出 ${pos.name} ${qty} 股 @ ¥${px.toFixed(2)}（税费 ¥${fee.toFixed(2)}）`,
+      order,
     };
   }
 
   /**
-   * 重置模拟账户至初始 10 万元
+   * 策略信号驱动自动模拟买入：
+   * 仅处理尚未出现在 processedSignalIds 中的新信号，按可配置规则执行
    */
-  function resetAccount() {
-    const fresh = createDefaultAccount();
-    syncAndSave(fresh);
+  function processAutoSignals(signals = [], quotesMap = {}) {
+    settlePositionsByDate(account.value);
+    if (!Array.isArray(signals) || signals.length === 0) return [];
+
+    const executedLogs = [];
+    const rules = account.value.rules;
+
+    for (const sig of signals) {
+      const sym = normalizeSymbol(sig.symbol || sig.code);
+      if (!sym) continue;
+
+      const sigId = sig.id || `${sig.generated_at || getBeijingDateStr()}-${sym}`;
+      if (account.value.processedSignalIds.includes(sigId)) {
+        continue;
+      }
+
+      // 标记信号已处理，避免重复扫描触发
+      account.value.processedSignalIds.push(sigId);
+      if (account.value.processedSignalIds.length > 500) {
+        account.value.processedSignalIds.shift();
+      }
+
+      if (!rules.autoTradeEnabled) continue;
+
+      const livePrice = Number(quotesMap?.[sym]?.price) || Number(sig.price) || 0;
+      if (livePrice <= 0) continue;
+
+      const lots = Math.floor(rules.buyAmountPerOrder / (livePrice * 100));
+      const shares = lots * 100;
+      if (shares < 100) continue;
+
+      const res = executeBuy({
+        symbol: sym,
+        name: quotesMap?.[sym]?.name || sig.name,
+        price: livePrice,
+        shares,
+        mode: 'AUTO',
+        signalId: sigId,
+        strategy: sig.strategy || '量化策略',
+        signalSource: `${sig.strategy || '策略信号'} (${sig.generated_at || sigId})`,
+      });
+
+      if (res.ok) {
+        executedLogs.push(res.message);
+      }
+    }
+
+    return executedLogs;
   }
 
-  /**
-   * 导出账户 JSON 字符串（防止清理浏览器缓存丢失）
-   */
+  function resetAccount() {
+    const fresh = createDefaultAccount();
+    fresh.rules = { ...account.value.rules };
+    account.value = fresh;
+  }
+
   function exportAccountJson() {
     return JSON.stringify(account.value, null, 2);
   }
 
-  /**
-   * 导入账户 JSON 字符串
-   */
   function importAccountJson(jsonText) {
     try {
       const parsed = JSON.parse(jsonText);
-      if (typeof parsed.cash !== 'number' || typeof parsed.positions !== 'object') {
-        throw new Error('JSON 格式不符合账户结构');
+      if (!parsed || typeof parsed !== 'object' || typeof parsed.cash !== 'number') {
+        return { ok: false, message: '备份文件格式无效' };
       }
-      const restored = refreshTPlusOne({
-        ...createDefaultAccount(),
+      const base = createDefaultAccount();
+      account.value = settlePositionsByDate({
+        ...base,
         ...parsed,
+        rules: { ...DEFAULT_RULES, ...(parsed.rules || {}) },
+        positions: parsed.positions && typeof parsed.positions === 'object' ? parsed.positions : {},
+        orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+        processedSignalIds: Array.isArray(parsed.processedSignalIds) ? parsed.processedSignalIds : [],
+        equityHistory: Array.isArray(parsed.equityHistory) && parsed.equityHistory.length
+          ? parsed.equityHistory
+          : base.equityHistory,
       });
-      syncAndSave(restored);
-      return { ok: true, message: '模拟账户数据导入成功' };
-    } catch (err) {
-      return { ok: false, message: `导入失败：${err.message}` };
+      return { ok: true, message: '模拟账户数据已成功恢复' };
+    } catch {
+      return { ok: false, message: 'JSON 解析失败，请检查文件内容' };
     }
   }
 
@@ -263,8 +387,11 @@ export function usePaperAccount() {
     account,
     positionList,
     holdingSymbols,
-    buyStock,
-    sellStock,
+    updateRules,
+    recordEquitySnapshot,
+    buyStock: executeBuy,
+    sellStock: executeSell,
+    processAutoSignals,
     resetAccount,
     exportAccountJson,
     importAccountJson,
