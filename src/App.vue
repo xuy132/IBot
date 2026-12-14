@@ -1,13 +1,13 @@
 <template>
   <div class="min-h-screen bg-[#070b14] text-slate-100">
-    <!-- 顶部三大指数实时栏 -->
+    <!-- 顶部品牌与三大指数实时栏 -->
     <IndexHeader
       :quotes="quotes"
       :error="quoteError"
       @select-stock="openDrawer"
     />
 
-    <!-- 主内容区域（专业交易终端紧凑布局） -->
+    <!-- 主内容区域 -->
     <main class="mx-auto max-w-[1440px] space-y-3.5 px-3.5 py-3.5 sm:px-5">
       <div
         v-if="marketError"
@@ -16,7 +16,7 @@
         {{ marketError }}
       </div>
 
-      <!-- 主体双栏：左侧 市场温度 + 微观盘面（含时间胶囊） | 右侧 策略决策流 -->
+      <!-- 主体双栏：左侧 市场温度 + 微观盘面（真实交易日时间胶囊） | 右侧 策略决策流 -->
       <div class="grid grid-cols-1 gap-3.5 xl:grid-cols-12">
         <div class="xl:col-span-6">
           <MarketTemperature
@@ -25,6 +25,7 @@
             :available-dates="availableDates"
             :selected-date="selectedDate"
             :latest-date="latestDate"
+            :fallback-notice="fallbackNotice"
             :updated-at="updatedAt"
             :is-stale="isStale"
             @select-date="selectDate"
@@ -36,40 +37,35 @@
             :signals="signals"
             :quotes="quotes"
             :positions="account.positions"
-            :auto-trade-enabled="account.rules.autoTradeEnabled"
+            :auto-trade-enabled="true"
             @select-stock="openDrawer"
           />
         </div>
       </div>
 
-      <!-- 底部：自动模拟账户 + 总资产曲线 + 持仓 + 成交记录 -->
+      <!-- 底部：观澜量化 · 投资账簿 -->
       <PaperTrading
         :account="account"
+        :operation-phase="operationPhase"
         :position-list="positionList"
         :quotes="quotes"
         :last-auto-log="lastAutoLog"
         :update-rules="updateRules"
-        :sell-stock="sellStock"
         :export-json="exportAccountJson"
-        :import-json="importAccountJson"
-        :reset-account="resetAccount"
         @select-stock="openDrawer"
       />
     </main>
 
-    <!-- 个股详情抽屉 -->
+    <!-- 个股详情看盘抽屉 -->
     <StockDrawer
       :visible="drawerVisible"
       :stock="selectedStock"
       :quotes="quotes"
-      :cash="account.cash"
       :positions="account.positions"
       :fetch-minute="fetchMinute"
       :fetch-kline="fetchKline"
       :fetch-realtime="fetchRealtime"
       @close="drawerVisible = false"
-      @buy="handleBuy"
-      @sell="handleSell"
     />
   </div>
 </template>
@@ -100,6 +96,7 @@ const {
   latestDate,
   selectedDate,
   availableDates,
+  fallbackNotice,
   market,
   micro,
   signals,
@@ -112,16 +109,13 @@ const {
 
 const {
   account,
+  operationPhase,
   positionList,
   holdingSymbols,
   updateRules,
   recordEquitySnapshot,
-  buyStock,
-  sellStock,
-  processAutoSignals,
-  resetAccount,
+  runAutonomousEngine,
   exportAccountJson,
-  importAccountJson,
 } = usePaperAccount();
 
 const drawerVisible = ref(false);
@@ -143,19 +137,21 @@ const allWatchSymbols = computed(() => {
   return Array.from(set);
 });
 
-function runAutoTradeCheck() {
-  if (!signals.value.length) return;
-  const logs = processAutoSignals(signals.value, quotes.value);
+function executeAutonomousCycle() {
+  const logs = runAutonomousEngine({
+    signals: signals.value,
+    quotesMap: quotes.value,
+    market: market.value,
+  });
   if (logs.length > 0) {
     lastAutoLog.value = logs[0];
   }
 }
 
 watch(
-  () => [signals.value, quotes.value],
+  () => [signals.value, quotes.value, market.value],
   () => {
-    runAutoTradeCheck();
-    recordEquitySnapshot(quotes.value);
+    executeAutonomousCycle();
   },
   { deep: true }
 );
@@ -168,19 +164,9 @@ function openDrawer(stock) {
   drawerVisible.value = true;
 }
 
-function handleBuy({ symbol, name, price, shares, callback }) {
-  const res = buyStock({ symbol, name, price, shares, mode: 'MANUAL', signalSource: '手动委托' });
-  if (callback) callback(res);
-}
-
-function handleSell({ symbol, price, shares, callback }) {
-  const res = sellStock({ symbol, price, shares });
-  if (callback) callback(res);
-}
-
 onMounted(async () => {
   await loadMarketState();
-  runAutoTradeCheck();
+  executeAutonomousCycle();
   recordEquitySnapshot(quotes.value);
   startPolling(() => allWatchSymbols.value);
 });
