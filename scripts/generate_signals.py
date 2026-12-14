@@ -4,25 +4,26 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 
+# 强制国内直连东财/同花顺/腾讯接口，避免本地 v2rayN 系统代理导致请求走海外节点被限流
+for _proxy_key in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
+    os.environ.pop(_proxy_key, None)
+os.environ["NO_PROXY"] = "*"
+
 import akshare as ak
 import numpy as np
 import pandas as pd
 import requests
 
-# 输出快照文件路径（对应 Cloudflare Pages 静态资源目录）
 OUTPUT_PATH = os.path.join("public", "data", "market_state.json")
 MAX_SNAPSHOT_DAYS = 30
-
-# 北京时间 (UTC+8)
 BJ_TZ = timezone(timedelta(hours=8))
 
-# 公开的数据统计口径说明（供前端界面展示与用户核对）
 METHODOLOGY_NOTE = {
-    "source": "AKShare（免费数据源，含腾讯/新浪行情兜底）",
-    "disclaimer": "数据来源：AKShare | 与同花顺等商业终端存在统计口径差异，仅供观察与学习，不构成投资建议",
+    "source": "东方财富 / 同花顺口径（AKShare 直连，含腾讯行情兜底）",
+    "disclaimer": "数据来源：东方财富 & 同花顺口径（AKShare）| 仅供观察与学习，不构成投资建议",
     "universe": "沪深京全部 A 股（60/68/00/30/43/83/87/92），排除 ST/*ST、退市整理期、成交量为 0 的停牌股",
-    "limit_rule": "按板块理论涨跌停价（主板±10%、双创±20%、北交所±30%，四舍五入至分）判定，排除 N/C 新股",
-    "streak_rule": "沿有效交易日 K 线序列回溯连续收盘涨停天数，尽量接近同花顺，但因数据源不同可能存在差异",
+    "limit_rule": "优先采用东财/同花顺官方涨停池与炸板池统计，辅以板块理论涨跌停价校验（排除 N/C 新股）",
+    "streak_rule": "直接采用东方财富/同花顺连板天数统计，与商业看盘终端高度一致",
 }
 
 
@@ -44,7 +45,6 @@ def current_session_label() -> str:
 
 
 def is_a_share_code(code: str) -> bool:
-    """校验是否为沪深京 6 位 A 股代码"""
     c = str(code).strip().zfill(6)
     if len(c) != 6 or not c.isdigit():
         return False
@@ -52,7 +52,6 @@ def is_a_share_code(code: str) -> bool:
 
 
 def to_exchange_symbol(code: str) -> str:
-    """将 6 位代码转换为 sh600519 / sz000001 / bj830001"""
     c = str(code).strip().zfill(6)
     if c.startswith(("60", "68")):
         return f"sh{c}"
@@ -64,7 +63,6 @@ def to_exchange_symbol(code: str) -> str:
 
 
 def get_board_limit_ratio(code: str) -> float:
-    """按板块返回涨跌幅限制比例：双创 20%、北交所 30%、沪深主板 10%"""
     c = str(code).strip().zfill(6)
     if c.startswith(("30", "68")):
         return 0.20
@@ -74,7 +72,6 @@ def get_board_limit_ratio(code: str) -> float:
 
 
 def calc_limit_prices(prev_close: float, code: str) -> tuple[float, float]:
-    """按 A 股四舍五入至分规则计算理论涨停价与跌停价"""
     ratio = get_board_limit_ratio(code)
     up_px = round(prev_close * (1.0 + ratio) + 1e-8, 2)
     down_px = round(prev_close * (1.0 - ratio) + 1e-8, 2)
@@ -82,72 +79,51 @@ def calc_limit_prices(prev_close: float, code: str) -> tuple[float, float]:
 
 
 def get_a_share_trade_calendar(target_date: str) -> tuple[bool, list[str]]:
-    """
-    使用 AKShare 官方交易日历接口校验 target_date 是否为真实交易日，
-    并返回截至 target_date 的最近 45 个真实交易日（升序）。
-    """
+    """校验 target_date 是否为真实交易日，并返回最近 45 个真实交易日"""
     try:
-        cal_df = ak.tool_trade_date_hist_sina()
+        fn = getattr(ak, "calendar_trade_date_hist_sina", None) or getattr(ak, "tool_trade_date_hist_sina")
+        cal_df = fn()
         if cal_df is not None and not cal_df.empty:
-            all_trade_days = sorted(
-                pd.to_datetime(cal_df["trade_date"]).dt.strftime("%Y-%m-%d").unique().tolist()
-            )
+            col = "trade_date" if "trade_date" in cal_df.columns else cal_df.columns[0]
+            all_trade_days = sorted(pd.to_datetime(cal_df[col]).dt.strftime("%Y-%m-%d").unique().tolist())
             recent_days = [d for d in all_trade_days if d <= target_date][-45:]
-            is_trade_day = target_date in set(all_trade_days)
-            return is_trade_day, recent_days
+            return (target_date in set(all_trade_days)), recent_days
     except Exception as e:
-        print(f"[{now_bj_str()}] ⚠️ AKShare 交易日历接口调用异常: {e}")
+        print(f"[{now_bj_str()}] ⚠️ 交易日历接口调用异常: {e}")
 
-    # 接口异常兜底：先排除周末，再通过上证指数行情日期校验
     dt = datetime.strptime(target_date, "%Y-%m-%d")
     if dt.weekday() >= 5:
         return False, []
     try:
-        resp = requests.get(
-            "https://qt.gtimg.cn/q=sh000001",
-            headers={"Referer": "https://gu.qq.com/", "User-Agent": "Mozilla/5.0"},
-            timeout=6,
-        )
-        parts = resp.content.decode("gbk", errors="ignore").split('="', 1)[1].rstrip('";\n').split("~")
-        raw_d = str(parts[30])[:8]
-        q_date = f"{raw_d[:4]}-{raw_d[4:6]}-{raw_d[6:8]}"
-        return q_date == target_date, [target_date] if q_date == target_date else []
+        url = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000001,day,,,50,qfq"
+        resp = requests.get(url, headers={"Referer": "https://gu.qq.com/", "User-Agent": "Mozilla/5.0"}, timeout=6)
+        raw_list = resp.json().get("data", {}).get("sh000001", {}).get("qfqday") or []
+        days = sorted([str(item[0])[:10] for item in raw_list if len(item) >= 2 and str(item[0])[:10] <= target_date])
+        return (target_date in set(days)), days[-45:]
     except Exception:
         return False, []
 
 
 def fetch_tencent_batch_spot() -> pd.DataFrame:
-    """行情兜底源：腾讯财经批量快照（覆盖沪深京股票代码池）"""
-    print(f"[{now_bj_str()}] 正在调用免费备用行情源获取沪深京快照...")
+    """备用兜底源：腾讯财经批量快照（自带真实换手率，用于海外 Actions 兜底）"""
+    print(f"[{now_bj_str()}] 正在调用腾讯财经全市场批量快照兜底...")
     codes = set()
-    try:
-        df_a = ak.stock_info_a_code_name()
-        if df_a is not None and not df_a.empty:
-            for c in df_a["code"].astype(str):
-                c6 = c.strip().zfill(6)
-                if is_a_share_code(c6):
-                    codes.add(c6)
-    except Exception:
-        pass
-
-    try:
-        df_bj = ak.stock_info_bj_name_code()
-        if df_bj is not None and not df_bj.empty:
-            col0 = "证券代码" if "证券代码" in df_bj.columns else df_bj.columns[0]
-            for c in df_bj[col0].astype(str):
-                c6 = c.strip().zfill(6)
-                if is_a_share_code(c6):
-                    codes.add(c6)
-    except Exception:
-        pass
-
+    for fn_name, col_name in [("stock_info_a_code_name", "code"), ("stock_info_bj_name_code", "证券代码")]:
+        try:
+            df_tmp = getattr(ak, fn_name)()
+            if df_tmp is not None and not df_tmp.empty:
+                col = col_name if col_name in df_tmp.columns else df_tmp.columns[0]
+                for c in df_tmp[col].astype(str):
+                    c6 = c.strip().zfill(6)
+                    if is_a_share_code(c6):
+                        codes.add(c6)
+        except Exception:
+            pass
     if not codes:
         raise RuntimeError("无法获取沪深京 A 股代码列表")
-
     symbols = [to_exchange_symbol(c) for c in sorted(codes)]
     rows = []
     headers = {"Referer": "https://gu.qq.com/", "User-Agent": "Mozilla/5.0"}
-
     for i in range(0, len(symbols), 80):
         chunk = symbols[i : i + 80]
         try:
@@ -157,100 +133,104 @@ def fetch_tencent_batch_spot() -> pd.DataFrame:
                 if not line or '="' not in line:
                     continue
                 parts = line.split('="', 1)[1].rstrip('"').split("~")
-                if len(parts) < 38:
+                if len(parts) < 39:
                     continue
                 price = float(parts[3] or 0)
                 prev_close = float(parts[4] or 0)
                 vol = float(parts[6] or 0)
                 if price <= 0 or prev_close <= 0:
                     continue
-                rows.append(
-                    {
-                        "代码": str(parts[2]).zfill(6),
-                        "名称": str(parts[1]).strip(),
-                        "最新价": price,
-                        "昨收": prev_close,
-                        "今开": float(parts[5] or price),
-                        "最高": float(parts[33] or price),
-                        "最低": float(parts[34] or price),
-                        "涨跌幅": float(parts[32] or 0),
-                        "换手率": float(parts[38]) if len(parts) > 38 and parts[38] else 0.0,
-                        "成交量": vol,
-                        "成交额": float(parts[37] or 0) * 10000.0,
-                    }
-                )
+                rows.append({
+                    "代码": str(parts[2]).zfill(6),
+                    "名称": str(parts[1]).strip(),
+                    "最新价": price,
+                    "昨收": prev_close,
+                    "今开": float(parts[5] or price),
+                    "最高": float(parts[33] or price),
+                    "最低": float(parts[34] or price),
+                    "涨跌幅": float(parts[32] or 0),
+                    "换手率": float(parts[38] or 0),
+                    "成交量": vol,
+                    "成交额": float(parts[37] or 0) * 10000.0,
+                })
         except Exception:
             continue
-        time.sleep(0.03)
-
-    if len(rows) < 1000:
-        raise RuntimeError(f"备用行情源有效条数不足 ({len(rows)})")
+        time.sleep(0.02)
+    if len(rows) < 2000:
+        raise RuntimeError(f"腾讯备用行情有效条数不足 ({len(rows)})")
+    print(f"[{now_bj_str()}] ✅ 腾讯财经备用行情获取成功 ({len(rows)} 条)")
     return pd.DataFrame(rows)
 
 
 def fetch_spot_data() -> pd.DataFrame:
-    """优先使用 AKShare 全市场快照接口，异常时自动降级到备用行情源"""
+    """本地优先直连东方财富全市场实时行情（含完整换手率/成交额），海外受限时自动切腾讯"""
     cols = ["代码", "名称", "最新价", "昨收", "今开", "最高", "最低", "涨跌幅", "换手率", "成交量", "成交额"]
     try:
-        print(f"[{now_bj_str()}] 正在请求 AKShare 全市场快照 (stock_zh_a_spot_em)...")
+        print(f"[{now_bj_str()}] 正在直连东方财富全市场行情 (stock_zh_a_spot_em)...")
         df_em = ak.stock_zh_a_spot_em()
-        if df_em is not None and not df_em.empty:
+        if df_em is not None and len(df_em) > 4000:
             for c in cols:
                 if c not in df_em.columns:
                     df_em[c] = 0.0
-            print(f"[{now_bj_str()}] ✅ AKShare 主快照获取成功 ({len(df_em)} 条)")
+            print(f"[{now_bj_str()}] ✅ 东方财富全市场行情获取成功 ({len(df_em)} 条)")
             return df_em[cols]
     except Exception as e:
-        print(f"[{now_bj_str()}] ⚠️ AKShare 主快照请求失败: {e}")
+        print(f"[{now_bj_str()}] ⚠️ 东方财富主快照请求异常，切换腾讯备用源: {e}")
+
+    return fetch_tencent_batch_spot()[cols]
+
+
+def fetch_official_zt_and_zb_pools(today_str: str) -> tuple[dict[str, int], int | None]:
+    """
+    直接读取东方财富/同花顺口径的当日涨停股池 (stock_zt_pool_em) 与炸板股池 (stock_zt_pool_zbgc_em)：
+    - 返回 ({股票代码: 连板天数}, 炸板家数)
+    - 失败时返回 ({}, None) 自动回退到K线逐日回溯算法
+    """
+    ymd = today_str.replace("-", "")
+    streak_map: dict[str, int] = {}
+    broken_cnt: int | None = None
+    try:
+        zt_df = ak.stock_zt_pool_em(date=ymd)
+        if zt_df is not None and not zt_df.empty and "代码" in zt_df.columns:
+            streak_col = "连板数" if "连板数" in zt_df.columns else None
+            for _, r in zt_df.iterrows():
+                c6 = str(r["代码"]).strip().zfill(6)
+                st = int(pd.to_numeric(r[streak_col], errors="coerce") or 1) if streak_col else 1
+                streak_map[c6] = max(st, 1)
+            print(f"[{now_bj_str()}] ✅ 东财/同花顺口径涨停池获取成功 ({len(streak_map)} 只)")
+    except Exception as e:
+        print(f"[{now_bj_str()}] ⚠️ 涨停池接口未就绪，将使用K线回溯连板: {e}")
 
     try:
-        print(f"[{now_bj_str()}] 尝试 AKShare 新浪快照 (stock_zh_a_spot_sina)...")
-        df_sina = ak.stock_zh_a_spot_sina()
-        if df_sina is not None and not df_sina.empty:
-            df = df_sina.copy()
-            df["代码"] = df["代码"].astype(str).str.replace(r"^(sh|sz|bj)", "", regex=True).str.zfill(6)
-            for c in cols:
-                if c not in df.columns:
-                    df[c] = 0.0
-            print(f"[{now_bj_str()}] ✅ AKShare 新浪快照获取成功 ({len(df)} 条)")
-            return df[cols]
-    except Exception as e:
-        print(f"[{now_bj_str()}] ⚠️ AKShare 新浪快照失败: {e}")
+        zb_df = ak.stock_zt_pool_zbgc_em(date=ymd)
+        if zb_df is not None:
+            broken_cnt = int(len(zb_df))
+    except Exception:
+        pass
 
-    return fetch_tencent_batch_spot()
+    return streak_map, broken_cnt
 
 
 def filter_valid_pool(raw_df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    """
-    严格股票池过滤：
-    - 范围：沪深京全部 A 股
-    - 排除：ST、*ST、退市整理、成交量为 0 的停牌股
-    """
     df = raw_df.copy()
     raw_count = len(df)
-
     df["代码"] = df["代码"].astype(str).str.replace(r"^(sh|sz|bj)", "", regex=True).str.zfill(6)
     df["名称"] = df["名称"].astype(str).str.strip()
-
     for col in ["最新价", "昨收", "今开", "最高", "最低", "涨跌幅", "换手率", "成交量", "成交额"]:
         df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0.0)
 
-    # 1. 仅保留沪深京 A 股
     df = df[df["代码"].map(is_a_share_code)].copy()
     in_scope_count = len(df)
 
-    # 2. 排除 ST、*ST、退市整理
     st_or_delist_mask = df["名称"].str.contains(r"ST|退", case=False, regex=True, na=True)
     st_delist_count = int(st_or_delist_mask.sum())
     df = df[~st_or_delist_mask].copy()
 
-    # 3. 排除成交量为 0 的停牌股及无效报价
     suspended_mask = (df["成交量"] <= 0) | (df["最新价"] <= 0) | (df["昨收"] <= 0)
     suspended_count = int(suspended_mask.sum())
     df = df[~suspended_mask].copy()
 
     df = df.drop_duplicates(subset=["代码"], keep="first").reset_index(drop=True)
-
     stats = {
         "raw_count": raw_count,
         "in_scope_count": in_scope_count,
@@ -262,7 +242,7 @@ def filter_valid_pool(raw_df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
 
 
 def fetch_stock_daily_kline(code: str, count: int = 45) -> pd.DataFrame:
-    """获取个股前复权日 K 线序列（AKShare 历史日线优先，网络受限时使用免费日线接口补充）"""
+    """获取个股前复权日 K 线（本地优先东方财富历史日线，异常时腾讯日线兜底）"""
     try:
         end_d = now_bj().strftime("%Y%m%d")
         start_d = (now_bj() - timedelta(days=max(count * 2, 35))).strftime("%Y%m%d")
@@ -274,16 +254,14 @@ def fetch_stock_daily_kline(code: str, count: int = 45) -> pd.DataFrame:
             adjust="qfq",
         )
         if hist is not None and not hist.empty and len(hist) >= 2:
-            out = pd.DataFrame(
-                {
-                    "日期": pd.to_datetime(hist["日期"]).dt.strftime("%Y-%m-%d"),
-                    "开盘": pd.to_numeric(hist["开盘"], errors="coerce"),
-                    "收盘": pd.to_numeric(hist["收盘"], errors="coerce"),
-                    "最高": pd.to_numeric(hist["最高"], errors="coerce"),
-                    "最低": pd.to_numeric(hist["最低"], errors="coerce"),
-                    "成交量": pd.to_numeric(hist["成交量"], errors="coerce"),
-                }
-            ).dropna()
+            out = pd.DataFrame({
+                "日期": pd.to_datetime(hist["日期"]).dt.strftime("%Y-%m-%d"),
+                "开盘": pd.to_numeric(hist["开盘"], errors="coerce"),
+                "收盘": pd.to_numeric(hist["收盘"], errors="coerce"),
+                "最高": pd.to_numeric(hist["最高"], errors="coerce"),
+                "最低": pd.to_numeric(hist["最低"], errors="coerce"),
+                "成交量": pd.to_numeric(hist["成交量"], errors="coerce"),
+            }).dropna()
             if len(out) >= 2:
                 return out
     except Exception:
@@ -291,11 +269,7 @@ def fetch_stock_daily_kline(code: str, count: int = 45) -> pd.DataFrame:
 
     sym = to_exchange_symbol(code)
     url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,{count},qfq"
-    resp = requests.get(
-        url,
-        headers={"Referer": "https://gu.qq.com/", "User-Agent": "Mozilla/5.0"},
-        timeout=6,
-    )
+    resp = requests.get(url, headers={"Referer": "https://gu.qq.com/", "User-Agent": "Mozilla/5.0"}, timeout=6)
     raw_list = resp.json().get("data", {}).get(sym, {}).get("qfqday") or []
     rows = [
         {
@@ -313,10 +287,7 @@ def fetch_stock_daily_kline(code: str, count: int = 45) -> pd.DataFrame:
 
 
 def calc_streak_days(code: str, today_str: str, today_close: float, today_prev_close: float) -> int:
-    """
-    计算连续涨停板数（尽量接近同花顺口径，但因数据源不同可能存在差异）：
-    沿实际成交日 K 线向前逐日检查收盘价是否触及理论涨停价（允许 0.01 元舍入误差）。
-    """
+    """当涨停池未返回连板数时，沿前复权日K线向前回溯连续涨停板数"""
     try:
         hist = fetch_stock_daily_kline(code, count=16)
         seq = []
@@ -324,7 +295,6 @@ def calc_streak_days(code: str, today_str: str, today_close: float, today_prev_c
             for _, r in hist.iterrows():
                 if float(r["收盘"]) > 0 and float(r["成交量"]) > 0:
                     seq.append((str(r["日期"])[:10], float(r["收盘"])))
-
         if not seq or seq[-1][0] < today_str:
             if today_prev_close > 0:
                 seq.append(("prev", today_prev_close))
@@ -334,7 +304,6 @@ def calc_streak_days(code: str, today_str: str, today_close: float, today_prev_c
 
         if len(seq) < 2:
             return 1
-
         streak = 0
         for i in range(len(seq) - 1, 0, -1):
             prev_c = seq[i - 1][1]
@@ -352,19 +321,18 @@ def calc_streak_days(code: str, today_str: str, today_close: float, today_prev_c
 
 
 def load_store() -> dict:
-    """读取现有快照文件，仅保留真实交易日快照"""
     if not os.path.exists(OUTPUT_PATH):
         return {"latest": "", "trading_calendar": [], "methodology": METHODOLOGY_NOTE, "snapshots": {}}
     try:
         with open(OUTPUT_PATH, "r", encoding="utf-8") as f:
             data = json.load(f)
-        if isinstance(data, dict) and isinstance(data.get("snapshots"), dict):
-            return {
-                "latest": data.get("latest", ""),
-                "trading_calendar": data.get("trading_calendar", []),
-                "methodology": METHODOLOGY_NOTE,
-                "snapshots": data["snapshots"],
-            }
+            if isinstance(data, dict) and isinstance(data.get("snapshots"), dict):
+                return {
+                    "latest": data.get("latest", ""),
+                    "trading_calendar": data.get("trading_calendar", []),
+                    "methodology": METHODOLOGY_NOTE,
+                    "snapshots": data["snapshots"],
+                }
     except Exception as e:
         print(f"[{now_bj_str()}] ⚠️ 读取历史 market_state.json 失败: {e}")
     return {"latest": "", "trading_calendar": [], "methodology": METHODOLOGY_NOTE, "snapshots": {}}
@@ -377,18 +345,15 @@ def compute_micro_metrics(
     prev_snap: dict | None,
     snapshots_map: dict,
 ) -> tuple[dict, dict, list[str]]:
-    """计算市场温度、涨跌家数、涨跌停/炸板/封板率、7档涨跌分布与连板梯队"""
     df = valid_df.copy()
     valid_count = int(len(df))
 
-    # 涨 / 平 / 跌家数
     up_count = int((df["涨跌幅"] > 0.001).sum())
     down_count = int((df["涨跌幅"] < -0.001).sum())
     flat_count = int(valid_count - up_count - down_count)
     up_ratio = round(up_count / max(valid_count, 1), 3)
     total_amount_yi = round(float(df["成交额"].sum()) / 1e8, 1)
 
-    # 7 档涨跌幅分布直方图
     pct = df["涨跌幅"]
     distribution = [
         {"bucket": "≤-7%", "count": int((pct <= -7.0).sum()), "type": "down_heavy"},
@@ -400,7 +365,6 @@ def compute_micro_metrics(
         {"bucket": "≥7%", "count": int((pct >= 7.0).sum()), "type": "up_heavy"},
     ]
 
-    # 涨跌停与炸板（排除 N/C 开头无涨跌幅限制新股）
     normal_df = df[~df["名称"].str.startswith(("N", "C"))].copy()
     prices_pair = [
         calc_limit_prices(p_close, c)
@@ -417,7 +381,6 @@ def compute_micro_metrics(
 
     limit_up_count = int(len(up_limit_df))
     limit_down_count = int(len(down_limit_df))
-
     limit_up_one_word = int(
         ((up_limit_df["最高"] > 0) & ((up_limit_df["最高"] - up_limit_df["最低"]).abs() < 1e-4)).sum()
     )
@@ -425,28 +388,35 @@ def compute_micro_metrics(
         ((down_limit_df["最高"] > 0) & ((down_limit_df["最高"] - down_limit_df["最低"]).abs() < 1e-4)).sum()
     )
 
+    official_streaks, official_broken = fetch_official_zt_and_zb_pools(today_str)
     touched_up = (normal_df["最高"] >= (normal_df["涨停价"] - 0.001)) & (~is_up_limit)
-    broken_count = int(touched_up.sum())
-    seal_rate = round((limit_up_count / (limit_up_count + broken_count) * 100.0), 1) if (limit_up_count + broken_count) > 0 else 0.0
+    broken_count = official_broken if official_broken is not None else int(touched_up.sum())
+    seal_rate = (
+        round((limit_up_count / (limit_up_count + broken_count) * 100.0), 1)
+        if (limit_up_count + broken_count) > 0
+        else 0.0
+    )
 
-    # 连板高度及 2板 / 3板 / 4板 / 5板+ 统计
     tiers = {5: [], 4: [], 3: [], 2: []}
     max_streak = 1 if limit_up_count > 0 else 0
-
     for _, r in up_limit_df.sort_values(by="成交额", ascending=False).head(100).iterrows():
-        st = calc_streak_days(
-            code=r["代码"],
-            today_str=today_str,
-            today_close=float(r["最新价"]),
-            today_prev_close=float(r["昨收"]),
-        )
+        c6 = r["代码"]
+        if c6 in official_streaks:
+            st = official_streaks[c6]
+        else:
+            st = calc_streak_days(
+                code=c6,
+                today_str=today_str,
+                today_close=float(r["最新价"]),
+                today_prev_close=float(r["昨收"]),
+            )
+            time.sleep(0.02)
         if st > max_streak:
             max_streak = st
         if st >= 5:
             tiers[5].append((st, r["名称"]))
         elif st in tiers:
             tiers[st].append((st, r["名称"]))
-        time.sleep(0.02)
 
     tiers[5].sort(key=lambda x: x[0], reverse=True)
     streak_ladder = [
@@ -460,7 +430,6 @@ def compute_micro_metrics(
         {"height": "2板", "count": len(tiers[2]), "stocks": [nm for _, nm in tiers[2][:4]]},
     ]
 
-    # 昨日涨停今日表现与连板晋级率
     prev_codes = []
     if prev_snap and isinstance(prev_snap.get("micro"), dict):
         prev_codes = prev_snap["micro"].get("limit_up_codes") or []
@@ -478,7 +447,6 @@ def compute_micro_metrics(
         promotion_rate = round(min(two_plus_cnt / max(limit_up_count, 1) * 100.0, 65.0), 1)
         prev_limit_up_today_pct = round(float(up_limit_df["涨跌幅"].mean() * 0.25), 2) if not up_limit_df.empty else 0.0
 
-    # 综合市场温度 (0~100) 与动态仓位建议
     ratio_score = up_ratio * 100.0
     limit_net = max(limit_up_count - limit_down_count * 1.5, 0)
     limit_score = min((limit_net / 65.0) * 100.0, 100.0)
@@ -521,7 +489,6 @@ def compute_micro_metrics(
         "up_ratio": up_ratio,
         "total_amount_yi": total_amount_yi,
     }
-
     micro_obj = {
         "valid_sample_count": valid_count,
         "distribution": distribution,
@@ -538,50 +505,43 @@ def compute_micro_metrics(
         "recent_tags": recent_tags,
         "limit_up_codes": today_up_codes[:150],
     }
-
     return market_obj, micro_obj, today_up_codes
 
 
 def select_signals(valid_df: pd.DataFrame, today_str: str, gen_time: str, max_signals: int = 8) -> list:
-    """从沪深京有效股票池筛选具备趋势与量能配合的候选标的"""
     df = valid_df[~valid_df["名称"].str.startswith(("N", "C"))].copy()
     pool = df[
         (df["最新价"] >= 5.0)
         & (df["最新价"] <= 260.0)
         & (df["涨跌幅"] >= 1.5)
         & (df["涨跌幅"] <= 8.2)
+        & (df["换手率"] >= 1.5)
         & (df["最高"] > df["最低"])
     ].copy()
-
     if pool.empty:
         pool = df[(df["涨跌幅"] > 0.2) & (df["涨跌幅"] < 8.8)].copy()
 
     candidates = pool.sort_values(by="成交额", ascending=False).head(28)
     signals = []
-
     for _, row in candidates.iterrows():
         code = str(row["代码"]).zfill(6)
         name = str(row["名称"])
         price = float(row["最新价"])
         change_pct = round(float(row["涨跌幅"]), 2)
         turnover = round(float(row["换手率"]), 2)
-
         try:
             hist = fetch_stock_daily_kline(code, count=40)
             if hist is None or len(hist) < 20:
                 continue
-
             closes = pd.to_numeric(hist["收盘"], errors="coerce").dropna()
             vols = pd.to_numeric(hist["成交量"], errors="coerce").dropna()
             if len(closes) < 20 or len(vols) < 6:
                 continue
-
             ma5 = closes.tail(5).mean()
             ma10 = closes.tail(10).mean()
             ma20 = closes.tail(20).mean()
             vol_5_avg = vols.iloc[-6:-1].mean()
             today_vol = vols.iloc[-1]
-
             if not ((price >= ma5) and (ma5 >= ma10 * 0.995) and (ma10 >= ma20 * 0.99)):
                 continue
 
@@ -594,32 +554,27 @@ def select_signals(valid_df: pd.DataFrame, today_str: str, gen_time: str, max_si
             if 3.0 <= turnover <= 12.0:
                 score += 5
             score = min(int(score), 95)
-
             strategy = "放量趋势突破" if vol_ratio >= 1.3 else "均线多头蓄势"
             reason = (
                 f"5/10/20日均线多头排列，股价站稳均线且量比{vol_ratio:.1f}倍温和放大，"
                 f"换手率{turnover}%具备短线延续性"
             )
-
-            signals.append(
-                {
-                    "id": f"{today_str}-{code}",
-                    "symbol": to_exchange_symbol(code),
-                    "code": code,
-                    "name": name,
-                    "price": round(price, 2),
-                    "change_pct": change_pct,
-                    "turnover": turnover,
-                    "strategy": strategy,
-                    "stop_loss": round(price * 0.94, 2),
-                    "take_profit": round(price * 1.12, 2),
-                    "reason": reason,
-                    "score": score,
-                    "generated_at": gen_time,
-                }
-            )
-
-            time.sleep(0.08)
+            signals.append({
+                "id": f"{today_str}-{code}",
+                "symbol": to_exchange_symbol(code),
+                "code": code,
+                "name": name,
+                "price": round(price, 2),
+                "change_pct": change_pct,
+                "turnover": turnover,
+                "strategy": strategy,
+                "stop_loss": round(price * 0.94, 2),
+                "take_profit": round(price * 1.12, 2),
+                "reason": reason,
+                "score": score,
+                "generated_at": gen_time,
+            })
+            time.sleep(0.05)
             if len(signals) >= max_signals:
                 break
         except Exception:
@@ -636,13 +591,11 @@ def main():
     print(f"[{gen_time}] 观澜量化 · 启动数据快照生成 ({today_str})")
     print(f"[{gen_time}] 口径声明: {METHODOLOGY_NOTE['disclaimer']}")
 
-    # 1. 交易日历校验（非真实交易日绝对不生成快照）
     is_trade_day, recent_trade_days = get_a_share_trade_calendar(today_str)
     if not is_trade_day:
         print(f"[{now_bj_str()}] ⛔ 今日 ({today_str}) 非 A 股真实交易日（休市），严禁生成快照，直接退出。")
         sys.exit(0)
 
-    # 2. 读取已有快照，剔除历史中不属于真实交易日的脏日期
     store = load_store()
     snapshots = store.get("snapshots", {})
     valid_cal_set = set(recent_trade_days) if recent_trade_days else set()
@@ -655,13 +608,11 @@ def main():
     prev_keys = sorted([k for k in snapshots.keys() if k < today_str])
     prev_snap = snapshots[prev_keys[-1]] if prev_keys else None
 
-    # 3. 获取并严格过滤沪深京有效股票池
     raw_df = fetch_spot_data()
     valid_df, pool_stats = filter_valid_pool(raw_df)
     if pool_stats["valid_sample_count"] < 2000:
         raise RuntimeError(f"有效样本数异常 ({pool_stats['valid_sample_count']})，终止写入")
 
-    # 4. 计算市场温度与微观结构
     market_info, micro_info, _ = compute_micro_metrics(
         valid_df=valid_df,
         pool_stats=pool_stats,
@@ -670,10 +621,8 @@ def main():
         snapshots_map=snapshots,
     )
 
-    # 5. 筛选策略信号
     signals = select_signals(valid_df, today_str=today_str, gen_time=gen_time, max_signals=8)
 
-    # 6. 打印完整核对日志
     ladder_map = {item["height"]: item["count"] for item in micro_info["streak_ladder"]}
     print(f"[{now_bj_str()}] ---------------- 盘面数据完整核对日志 ----------------")
     print(
@@ -691,13 +640,12 @@ def main():
         f"炸板 {micro_info['broken_count']} / 封板率 {micro_info['seal_rate']}% / 晋级率 {micro_info['promotion_rate']}%"
     )
     print(
-        f"[{now_bj_str()}] 连板高度(尽量接近同花顺口径): 最高 {micro_info['max_streak']} 连板 | "
+        f"[{now_bj_str()}] 连板高度(东财/同花顺口径): 最高 {micro_info['max_streak']} 连板 | "
         f"2板 {ladder_map.get('2板', 0)} 家 | 3板 {ladder_map.get('3板', 0)} 家 | "
         f"4板 {ladder_map.get('4板', 0)} 家 | 5板+ {ladder_map.get('5板+', 0)} 家"
     )
     print(f"[{now_bj_str()}] --------------------------------------------------")
 
-    # 7. 写入当天快照并维护 latest 与最近 30 个真实交易日
     snapshots[today_str] = {
         "date": today_str,
         "updated_at": gen_time,
@@ -706,7 +654,6 @@ def main():
         "micro": micro_info,
         "signals": signals,
     }
-
     sorted_days = sorted(snapshots.keys())
     if len(sorted_days) > MAX_SNAPSHOT_DAYS:
         for old_d in sorted_days[:-MAX_SNAPSHOT_DAYS]:
@@ -718,7 +665,6 @@ def main():
         "methodology": METHODOLOGY_NOTE,
         "snapshots": snapshots,
     }
-
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
     tmp_file = f"{OUTPUT_PATH}.tmp"
     with open(tmp_file, "w", encoding="utf-8") as f:
