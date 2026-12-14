@@ -22,6 +22,7 @@
           <MarketTemperature
             :market="market"
             :micro="micro"
+            :methodology="methodology"
             :available-dates="availableDates"
             :selected-date="selectedDate"
             :latest-date="latestDate"
@@ -37,6 +38,7 @@
             :signals="signals"
             :quotes="quotes"
             :positions="account.positions"
+            :market="market"
             :auto-trade-enabled="true"
             @select-stock="openDrawer"
           />
@@ -54,6 +56,16 @@
         :export-json="exportAccountJson"
         @select-stock="openDrawer"
       />
+
+      <!-- 页面底部显著数据口径与免责声明 -->
+      <footer class="rounded-xl border border-amber-500/25 bg-slate-900/70 px-4 py-3 text-center text-[11px] leading-relaxed text-slate-300">
+        <div class="font-semibold text-amber-300">
+          {{ methodology?.disclaimer || '数据来源：AKShare | 与同花顺等商业终端存在统计口径差异，仅供观察与学习，不构成投资建议' }}
+        </div>
+        <div class="mt-1 text-[10px] text-slate-400">
+          统计范围：沪深京全部 A 股（排除 ST/*ST、退市整理期及成交量为 0 的停牌股） · 交易日历严格对齐 A 股真实交易日 · 买卖双向万五计费（不足 1 万元按 1 万元计）
+        </div>
+      </footer>
     </main>
 
     <!-- 个股详情看盘抽屉 -->
@@ -93,6 +105,7 @@ const {
 } = useQuote();
 
 const {
+  methodology,
   latestDate,
   selectedDate,
   availableDates,
