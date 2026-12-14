@@ -17,6 +17,18 @@ const DEFAULT_LADDER = [
   { height: '2板', count: 0, stocks: [] },
 ];
 
+const DEFAULT_METHODOLOGY = {
+  source: 'AKShare（免费数据源，含腾讯/新浪行情兜底）',
+  disclaimer:
+    '数据基于AKShare，与同花顺等商业终端存在口径差异，仅供观察参考',
+  universe:
+    '沪深京全部 A 股，排除 ST、*ST、退市整理期、成交量为 0 的停牌股',
+  limit_rule:
+    '按板块理论涨跌停价（主板±10%、双创±20%、北交所±30%，四舍五入至分）判定，排除 N/C 新股',
+  streak_rule:
+    '沿实际成交日 K 线序列回溯连续收盘涨停天数，尽量接近同花顺，但因数据源不同可能存在差异',
+};
+
 function normalizeSnapshot(rawSnap, fallbackDate = '') {
   const snap = rawSnap || {};
   const m = snap.market || {};
@@ -36,7 +48,9 @@ function normalizeSnapshot(rawSnap, fallbackDate = '') {
       tag: m.tag || '震荡',
       advice: m.advice || '暂无策略建议',
       suggested_pos_pct: Number(m.suggested_pos_pct ?? 50),
-      valid_sample_count: Number(m.valid_sample_count ?? upCount + flatCount + downCount),
+      valid_sample_count: Number(
+        m.valid_sample_count ?? upCount + flatCount + downCount
+      ),
       pool_stats: m.pool_stats || null,
       up_count: upCount,
       flat_count: flatCount,
@@ -45,7 +59,9 @@ function normalizeSnapshot(rawSnap, fallbackDate = '') {
       total_amount_yi: Number(m.total_amount_yi ?? 0),
     },
     micro: {
-      valid_sample_count: Number(micro.valid_sample_count ?? m.valid_sample_count ?? 0),
+      valid_sample_count: Number(
+        micro.valid_sample_count ?? m.valid_sample_count ?? 0
+      ),
       distribution:
         Array.isArray(micro.distribution) && micro.distribution.length
           ? micro.distribution
@@ -76,6 +92,11 @@ export function useMarketState() {
   const loading = ref(false);
   const error = ref('');
 
+  const methodology = computed(() => ({
+    ...DEFAULT_METHODOLOGY,
+    ...(rawData.value?.methodology || {}),
+  }));
+
   const snapshotsMap = computed(() => {
     const data = rawData.value;
     if (!data) return {};
@@ -97,8 +118,8 @@ export function useMarketState() {
   // 时间胶囊严格只展示真实交易日且已有快照的日期（降序）
   const availableDates = computed(() => {
     const keys = Object.keys(snapshotsMap.value);
-    const validTradeDates = keys.filter((d) => tradingCalendarSet.value.has(d));
-    const list = validTradeDates.length > 0 ? validTradeDates : keys;
+    const tradeDates = keys.filter((d) => tradingCalendarSet.value.has(d));
+    const list = tradeDates.length > 0 ? tradeDates : keys;
     return list.sort().reverse();
   });
 
@@ -127,14 +148,16 @@ export function useMarketState() {
 
   const isStale = computed(() => {
     if (!updatedAt.value) return false;
-    const ts = new Date(updatedAt.value.replace(' ', 'T') + '+08:00').getTime();
+    const ts = new Date(
+      updatedAt.value.replace(' ', 'T') + '+08:00'
+    ).getTime();
     if (Number.isNaN(ts)) return false;
     return Date.now() - ts > 4 * 24 * 3600 * 1000;
   });
 
   /**
    * 切换时间胶囊日期：
-   * 若传入日期为休市日或暂无快照，自动回退到最近一个有数据的真实交易日并提示
+   * 若传入日期为休市日或暂无快照，自动回退到最近一个有数据的交易日并明确提示
    */
   function selectDate(dateStr) {
     fallbackNotice.value = '';
@@ -149,7 +172,7 @@ export function useMarketState() {
     const target = earlier[0] || latestDate.value;
     if (target && snapshotsMap.value[target]) {
       selectedDate.value = target;
-      fallbackNotice.value = `所选日期 (${dateStr}) 为非交易日或无盘面快照，已自动回退至最近交易日 ${target}`;
+      fallbackNotice.value = `「${dateStr}」为非交易日或暂无快照，已自动回退至最近交易日 ${target}`;
     }
   }
 
@@ -178,6 +201,7 @@ export function useMarketState() {
   return {
     loading,
     error,
+    methodology,
     latestDate,
     selectedDate,
     availableDates,
