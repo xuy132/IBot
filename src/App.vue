@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-[#090d16] text-slate-100">
+  <div class="min-h-screen bg-[#070b14] text-slate-100">
     <!-- 顶部三大指数实时栏 -->
     <IndexHeader
       :quotes="quotes"
@@ -7,40 +7,49 @@
       @select-stock="openDrawer"
     />
 
-    <!-- 主内容区域 -->
-    <main class="mx-auto max-w-7xl space-y-5 px-4 py-5">
-      <!-- 策略数据加载错误提示 -->
+    <!-- 主内容区域（专业交易终端紧凑布局） -->
+    <main class="mx-auto max-w-[1440px] space-y-3.5 px-3.5 py-3.5 sm:px-5">
       <div
         v-if="marketError"
-        class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-300"
+        class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300"
       >
         {{ marketError }}
       </div>
 
-      <!-- 中部双栏：市场温度仪表盘 + 交易决策流 -->
-      <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div class="lg:col-span-5">
+      <!-- 主体双栏：左侧 市场温度 + 微观盘面（含时间胶囊） | 右侧 策略决策流 -->
+      <div class="grid grid-cols-1 gap-3.5 xl:grid-cols-12">
+        <div class="xl:col-span-6">
           <MarketTemperature
             :market="market"
+            :micro="micro"
+            :available-dates="availableDates"
+            :selected-date="selectedDate"
+            :latest-date="latestDate"
             :updated-at="updatedAt"
             :is-stale="isStale"
+            @select-date="selectDate"
           />
         </div>
 
-        <div class="lg:col-span-7">
+        <div class="xl:col-span-6">
           <DecisionStream
             :signals="signals"
             :quotes="quotes"
+            :positions="account.positions"
+            :auto-trade-enabled="account.rules.autoTradeEnabled"
             @select-stock="openDrawer"
           />
         </div>
       </div>
 
-      <!-- 底部模拟实盘交易 -->
+      <!-- 底部：自动模拟账户 + 总资产曲线 + 持仓 + 成交记录 -->
       <PaperTrading
         :account="account"
         :position-list="positionList"
         :quotes="quotes"
+        :last-auto-log="lastAutoLog"
+        :update-rules="updateRules"
+        :sell-stock="sellStock"
         :export-json="exportAccountJson"
         :import-json="importAccountJson"
         :reset-account="resetAccount"
@@ -48,7 +57,7 @@
       />
     </main>
 
-    <!-- 个股详情抽屉（分时/前复权日K + 模拟下单） -->
+    <!-- 个股详情抽屉 -->
     <StockDrawer
       :visible="drawerVisible"
       :stock="selectedStock"
@@ -66,7 +75,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import IndexHeader from './components/IndexHeader.vue';
 import MarketTemperature from './components/MarketTemperature.vue';
 import DecisionStream from './components/DecisionStream.vue';
@@ -88,11 +97,16 @@ const {
 } = useQuote();
 
 const {
-  updatedAt,
+  latestDate,
+  selectedDate,
+  availableDates,
   market,
+  micro,
   signals,
-  error: marketError,
+  updatedAt,
   isStale,
+  error: marketError,
+  selectDate,
   loadMarketState,
 } = useMarketState();
 
@@ -100,8 +114,11 @@ const {
   account,
   positionList,
   holdingSymbols,
+  updateRules,
+  recordEquitySnapshot,
   buyStock,
   sellStock,
+  processAutoSignals,
   resetAccount,
   exportAccountJson,
   importAccountJson,
@@ -109,8 +126,8 @@ const {
 
 const drawerVisible = ref(false);
 const selectedStock = ref(null);
+const lastAutoLog = ref('');
 
-// 汇总所有需要实时轮询的代码：三大指数 + 决策流股票 + 当前持仓 + 当前打开抽屉的股票
 const allWatchSymbols = computed(() => {
   const set = new Set(['sh000001', 'sz399001', 'sz399006']);
   for (const s of signals.value) {
@@ -126,6 +143,23 @@ const allWatchSymbols = computed(() => {
   return Array.from(set);
 });
 
+function runAutoTradeCheck() {
+  if (!signals.value.length) return;
+  const logs = processAutoSignals(signals.value, quotes.value);
+  if (logs.length > 0) {
+    lastAutoLog.value = logs[0];
+  }
+}
+
+watch(
+  () => [signals.value, quotes.value],
+  () => {
+    runAutoTradeCheck();
+    recordEquitySnapshot(quotes.value);
+  },
+  { deep: true }
+);
+
 function openDrawer(stock) {
   selectedStock.value = {
     ...stock,
@@ -135,7 +169,7 @@ function openDrawer(stock) {
 }
 
 function handleBuy({ symbol, name, price, shares, callback }) {
-  const res = buyStock({ symbol, name, price, shares });
+  const res = buyStock({ symbol, name, price, shares, mode: 'MANUAL', signalSource: '手动委托' });
   if (callback) callback(res);
 }
 
@@ -146,6 +180,8 @@ function handleSell({ symbol, price, shares, callback }) {
 
 onMounted(async () => {
   await loadMarketState();
+  runAutoTradeCheck();
+  recordEquitySnapshot(quotes.value);
   startPolling(() => allWatchSymbols.value);
 });
 </script>
