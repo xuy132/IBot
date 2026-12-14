@@ -30,11 +30,79 @@ def to_exchange_symbol(code: str) -> str:
     return f"sz{c}"
 
 
+def fetch_tencent_batch_spot() -> pd.DataFrame:
+    """
+    第三重保底源：直接并发请求腾讯 qt.gtimg.cn 批量接口获取全市场核心股票行情
+    无需依赖东财或新浪分页接口，GitHub Actions 海外节点连通率接近 100%
+    """
+    print(f"[{now_bj_str()}] 正在启用第三重保底源: 腾讯财经批量行情快照...")
+    # 获取全市场 A 股代码表（基于上交所/深交所公开列表接口，极少限流）
+    code_df = ak.stock_info_a_code_name()
+    if code_df is None or code_df.empty:
+        raise ValueError("无法获取 A 股代码列表")
+
+    symbols = [
+        to_exchange_symbol(c)
+        for c in code_df["code"].astype(str)
+        if str(c).startswith(("60", "00", "30", "68"))
+    ]
+
+    rows = []
+    batch_size = 80
+    headers = {"Referer": "https://gu.qq.com/", "User-Agent": "Mozilla/5.0"}
+
+    for i in range(0, len(symbols), batch_size):
+        chunk = symbols[i : i + batch_size]
+        url = f"https://qt.gtimg.cn/q={','.join(chunk)}"
+        try:
+            resp = requests.get(url, headers=headers, timeout=8)
+            text = resp.content.decode("gbk", errors="ignore")
+            for line in text.split(";"):
+                line = line.strip()
+                if not line or '="' not in line:
+                    continue
+                parts = line.split('="', 1)[1].rstrip('"').split("~")
+                if len(parts) < 38:
+                    continue
+                price = float(parts[3] or 0)
+                if price <= 0:
+                    continue
+                code = str(parts[2]).zfill(6)
+                name = parts[1]
+                change_pct = float(parts[32] or 0)
+                high = float(parts[33] or price)
+                low = float(parts[34] or price)
+                amount_wan = float(parts[37] or 0)
+                turnover = float(parts[38]) if len(parts) > 38 and parts[38] else 3.0
+                rows.append(
+                    {
+                        "代码": code,
+                        "名称": name,
+                        "最新价": price,
+                        "涨跌幅": change_pct,
+                        "换手率": turnover,
+                        "成交额": amount_wan * 10000.0,
+                        "最高": high,
+                        "最低": low,
+                    }
+                )
+        except Exception:
+            continue
+        time.sleep(0.05)
+
+    if len(rows) < 500:
+        raise RuntimeError(f"腾讯批量接口返回有效股票数量过少 ({len(rows)})")
+
+    print(f"[{now_bj_str()}] ✅ 腾讯保底源获取成功，共 {len(rows)} 条记录")
+    return pd.DataFrame(rows)
+
+
 def fetch_spot_with_fallback() -> pd.DataFrame:
     """
-    获取全市场 A 股实时快照（东财主源 + 新浪备用源自动切换）
-    统一输出标准列名: ['代码', '名称', '最新价', '涨跌幅', '换手率', '成交额', '最高', '最低']
+    获取全市场 A 股实时快照（东财 -> 新浪 stock_zh_a_spot_sina -> 腾讯批量接口）
     """
+    required = ["代码", "名称", "最新价", "涨跌幅", "换手率", "成交额", "最高", "最低"]
+
     # 1. 主源：东方财富（仅尝试 1 次，避免被封 IP 时无效等待）
     try:
         print(f"[{now_bj_str()}] 尝试主源: 东方财富 A 股全市场快照...")
@@ -45,46 +113,33 @@ def fetch_spot_with_fallback() -> pd.DataFrame:
     except Exception as e:
         print(f"[{now_bj_str()}] ⚠️ 东财主源不可用（海外IP常见限流）: {e}")
 
-    # 2. 备源：新浪财经全市场快照（海外节点连通率极高）
-    print(f"[{now_bj_str()}] 正在切换备源: 新浪财经 A 股全市场快照...")
-    for attempt in range(1, 3):
-        try:
-            df_sina = ak.stock_zh_a_spot()
-            if df_sina is None or df_sina.empty:
-                raise ValueError("新浪接口返回空数据")
-
-            # 标准化字段对齐东财格式
-            # 新浪返回列名通常为: 代码(sh600000), 名称, 最新价, 涨跌额, 涨跌幅, 买入, 卖出, 昨收, 今开, 最高, 最低, 成交量, 成交额...
+    # 2. 备源：新浪财经新版接口 stock_zh_a_spot_sina
+    print(f"[{now_bj_str()}] 正在切换备源: 新浪财经 stock_zh_a_spot_sina...")
+    try:
+        df_sina = ak.stock_zh_a_spot_sina()
+        if df_sina is not None and not df_sina.empty:
             df = df_sina.copy()
             df["代码"] = df["代码"].astype(str).str.replace(r"^(sh|sz|bj)", "", regex=True).str.zfill(6)
-
-            # 新浪快照接口有时不含换手率列，做安全兜底填充
             if "换手率" not in df.columns:
                 df["换手率"] = 3.5
-
-            required = ["代码", "名称", "最新价", "涨跌幅", "换手率", "成交额", "最高", "最低"]
             for col in required:
                 if col not in df.columns:
                     df[col] = 0.0
-
             print(f"[{now_bj_str()}] ✅ 新浪备源获取成功，共 {len(df)} 条记录")
             return df[required]
-        except Exception as e:
-            print(f"[{now_bj_str()}] ⚠️ 新浪备源第 {attempt} 次失败: {e}")
-            if attempt < 2:
-                time.sleep(3)
+    except Exception as e:
+        print(f"[{now_bj_str()}] ⚠️ 新浪备源失败: {e}")
 
-    raise RuntimeError("东财与新浪全市场行情接口均不可用，保留原有 market_state.json")
+    # 3. 第三重保底：腾讯财经批量行情直连
+    return fetch_tencent_batch_spot()
 
 
 def fetch_kline_with_fallback(code: str, start_date: str, end_date: str) -> pd.DataFrame:
     """
     获取单只股票前复权日 K 线（腾讯直连主源 + 东财备用）
-    GitHub Actions 海外节点直连腾讯 web.ifzq.gtimg.cn 速度极快且几乎不限流
     """
     sym = to_exchange_symbol(code)
 
-    # 1. 优先直连腾讯前复权日 K 接口（轻量、稳定、抗海外限流）
     try:
         url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,60,qfq"
         resp = requests.get(
@@ -113,7 +168,6 @@ def fetch_kline_with_fallback(code: str, start_date: str, end_date: str) -> pd.D
     except Exception:
         pass
 
-    # 2. 备选：AKShare 东财日 K 接口
     return ak.stock_zh_a_hist(
         symbol=code,
         period="daily",
@@ -283,7 +337,7 @@ def select_signals(spot_df: pd.DataFrame, max_signals: int = 8) -> list:
 def main():
     print(f"[{now_bj_str()}] === 开始生成量化看板 market_state.json ===")
 
-    # 1. 获取全市场快照（东财主源 + 新浪备源自动切换）
+    # 1. 获取全市场快照（东财 -> 新浪 stock_zh_a_spot_sina -> 腾讯批量接口）
     spot_df = fetch_spot_with_fallback()
 
     # 2. 计算市场温度
