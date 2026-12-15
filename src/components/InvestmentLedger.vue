@@ -57,7 +57,7 @@ const marketValue = computed(() => {
       return acc + qty * px
     }, 0)
   }
-  return Number(props.fallbackLedger?.market_value ?? 45564.07)
+  return Number(props.fallbackLedger?.market_value ?? 45572.0)
 })
 
 const netAsset = computed(() => cash.value + marketValue.value)
@@ -70,7 +70,7 @@ const sellFee = computed(() => Number(journal.value?.total_sell_fee ?? props.fal
 const totalFee = computed(() => buyFee.value + sellFee.value)
 const winCount = computed(() => Number(journal.value?.win_count ?? props.fallbackLedger?.win_count ?? 0))
 const lossCount = computed(() => Number(journal.value?.loss_count ?? props.fallbackLedger?.loss_count ?? 0))
-const updatedAt = computed(() => meta.value.updated_at || props.fallbackLedger?.updated_at || '2026-12-15 12:07:05')
+const updatedAt = computed(() => meta.value.updated_at || props.fallbackLedger?.updated_at || '2026-12-15 13:26:46')
 
 const isOfficialPhase = computed(() => {
   const day = journal.value?.today_actions?.trading_day || meta.value.last_settled_trading_day || '2026-12-15'
@@ -79,8 +79,8 @@ const isOfficialPhase = computed(() => {
 
 const phaseBadgeText = computed(() =>
   isOfficialPhase.value
-    ? '2027-01-01 正式运行期 · 无人干预'
-    : '试运行期（至 2026-12-31 · 2027-01-01 正式起算）'
+    ? '2027-01-01 正式运行期'
+    : '试运行期 · 至 2026-12-31'
 )
 
 const todayActions = computed(() => {
@@ -106,7 +106,7 @@ const tomorrowPlan = computed(() => {
     sell_plan: [],
     buy_plan: [],
     swap_plan: [],
-    summary: '冰点防守期 · 仓位上限 25%，暂无触发风控卖出或新开仓计划，维持持仓 T+1 观察。',
+    summary: '市场温度 25.4°（冰点，仓位上限 25%），暂无触发止损/止盈的 T+1 卖出标的，亦不超仓位开新仓，维持观察。',
   }
 })
 
@@ -122,7 +122,7 @@ const calendarDaysMap = computed(() => {
     '2026-12-14': {
       date: '2026-12-14',
       is_trading_day: true,
-      summary_tag: '新开仓',
+      summary_tag: '建仓买入',
       pct_display: '+0.00%',
       net_asset: 100000.07,
       total_fee: 30.0,
@@ -235,9 +235,9 @@ function formatMoney(val) {
 }
 
 function pnlClass(val) {
-  if (val > 0.004) return 'text-up'
-  if (val < -0.004) return 'text-down'
-  return 'muted'
+  if (val > 0.004) return 'hig-up'
+  if (val < -0.004) return 'hig-down'
+  return 'hig-muted'
 }
 
 function actionBadgeClass(type) {
@@ -278,95 +278,95 @@ function exportLedgerJson() {
 </script>
 
 <template>
-  <section class="hig-card ledger-module" aria-label="观澜量化投资账簿">
-    <div class="section-head">
+  <section class="hig-ledger-card" aria-label="观澜量化投资账簿">
+    <!-- 顶部栏：Apple HIG 清晰分组与克制状态 -->
+    <div class="hig-ledger-head">
       <div>
-        <div class="title-with-pill">
-          <h2 class="section-title">观澜量化 · 投资账簿</h2>
-          <span class="phase-badge" :class="isOfficialPhase ? 'is-official' : 'is-trial'">
+        <div class="hig-ledger-title-row">
+          <h2 class="hig-ledger-title">观澜量化 · 投资账簿</h2>
+          <span class="hig-phase-tag" :class="isOfficialPhase ? 'is-official' : 'is-trial'">
             {{ phaseBadgeText }}
           </span>
-          <span class="subtle-pill tabular">更新: {{ updatedAt }}</span>
+          <span class="hig-meta-pill tabular">更新 {{ updatedAt }}</span>
         </div>
-        <p class="section-desc tabular">
-          初始 ¥{{ formatMoney(initialCapital) }} · 买卖双向万五佣金（不足 1 万元按 1 万元计，单边最低 5 元）·
-          开盘安全走廊 [-3%, +4%] · 一字涨停不卖/买不进 · 一字跌停顺延止损
+        <p class="hig-ledger-sub tabular">
+          初始 ¥{{ formatMoney(initialCapital) }} · 双向万五（不足 1 万按 1 万计，单边最低 ¥5）· 开盘走廊 [-3%, +4%] · 一字涨停不卖/买不进 · 一字跌停顺延止损
         </p>
       </div>
 
-      <div class="action-group">
-        <button type="button" class="ghost-btn" @click="exportLedgerJson">导出账簿 JSON</button>
-      </div>
+      <button type="button" class="hig-action-btn" @click="exportLedgerJson">
+        导出账簿 JSON
+      </button>
     </div>
 
-    <!-- 核心汇总指标 -->
-    <div class="kpi-grid-4 ledger-kpis">
-      <div class="kpi-tile">
-        <div class="kpi-label">总资产净值</div>
-        <div class="kpi-main tabular">¥{{ formatMoney(netAsset) }}</div>
-        <div class="kpi-foot tabular">
-          建仓至今净盈亏：
+    <!-- 4 宫格指标卡（强制 4 列桌面排版，杜绝竖排拉长） -->
+    <div class="hig-four-grid">
+      <div class="hig-stat-cell">
+        <div class="hig-stat-label">总资产净值</div>
+        <div class="hig-stat-val tabular">¥{{ formatMoney(netAsset) }}</div>
+        <div class="hig-stat-foot tabular">
+          建仓至今净盈亏
           <span :class="pnlClass(netPnl)">
             {{ netPnl >= 0 ? '+' : '' }}{{ formatMoney(netPnl) }} ({{ netPnlPct >= 0 ? '+' : '' }}{{ netPnlPct.toFixed(2) }}%)
           </span>
         </div>
       </div>
 
-      <div class="kpi-tile">
-        <div class="kpi-label">持仓市值 / 仓位占比</div>
-        <div class="kpi-main tabular">¥{{ formatMoney(marketValue) }}</div>
-        <div class="kpi-foot tabular">
-          当前仓位 {{ positionRatioPct.toFixed(1) }}% · 持有 {{ positions.length }} / {{ maxPositions }} 只
+      <div class="hig-stat-cell">
+        <div class="hig-stat-label">持仓市值 / 仓位</div>
+        <div class="hig-stat-val tabular">¥{{ formatMoney(marketValue) }}</div>
+        <div class="hig-stat-foot tabular">
+          仓位 {{ positionRatioPct.toFixed(1) }}% · 持有 {{ positions.length }} / {{ maxPositions }} 只
         </div>
       </div>
 
-      <div class="kpi-tile">
-        <div class="kpi-label">可用现金 / 累计费用总和</div>
-        <div class="kpi-main tabular">¥{{ formatMoney(cash) }}</div>
-        <div class="kpi-foot tabular">
-          累计交易费用：<strong>¥{{ formatMoney(totalFee) }}</strong>（买 ¥{{ formatMoney(buyFee) }} / 卖 ¥{{ formatMoney(sellFee) }}）
+      <div class="hig-stat-cell">
+        <div class="hig-stat-label">可用现金 / 累计费用</div>
+        <div class="hig-stat-val tabular">¥{{ formatMoney(cash) }}</div>
+        <div class="hig-stat-foot tabular">
+          费用合计 <strong>¥{{ formatMoney(totalFee) }}</strong>（买 ¥{{ formatMoney(buyFee) }} / 卖 ¥{{ formatMoney(sellFee) }}）
         </div>
       </div>
 
-      <div class="kpi-tile">
-        <div class="kpi-label">平仓胜负与运行阶段</div>
-        <div class="kpi-main tabular">{{ winCount }} 盈 / {{ lossCount }} 亏</div>
-        <div class="kpi-foot">2026-12-31 试运行 · 2027-01-01 正式起算</div>
+      <div class="hig-stat-cell">
+        <div class="hig-stat-label">平仓胜负与运行节奏</div>
+        <div class="hig-stat-val tabular">{{ winCount }} 盈 / {{ lossCount }} 亏</div>
+        <div class="hig-stat-foot">2027-01-01 正式期无人干预起算</div>
       </div>
     </div>
 
-    <!-- 今天买卖什么 & 计划明天买卖什么 -->
-    <div class="dual-plan-grid">
-      <article class="sub-panel">
-        <div class="sub-head-row">
+    <!-- 今日买卖 & 计划明天买卖双栏 -->
+    <div class="hig-two-grid">
+      <div class="hig-sub-card">
+        <div class="hig-sub-top">
           <div>
-            <h3 class="sub-panel-title">今天买卖什么 · {{ todayActions.trading_day }}</h3>
-            <p class="sub-panel-hint">{{ todayActions.status_label }}</p>
+            <h3 class="hig-sub-title">今天买卖什么 · {{ todayActions.trading_day }}</h3>
+            <p class="hig-sub-desc">{{ todayActions.status_label }}</p>
           </div>
           <span
-            class="mini-status"
+            class="hig-pill-badge"
             :class="todayActions.is_trading_day === false ? 'is-rest' : todayActionList.length ? 'is-hit' : 'is-hold'"
           >
             {{ todayActions.is_trading_day === false ? '休市' : todayActionList.length ? `成交 ${todayActionList.length} 笔` : '持仓观察' }}
           </span>
         </div>
 
-        <div v-if="todayActionList.length" class="item-stack">
-          <div v-for="(act, idx) in todayActionList" :key="idx" class="trade-item">
-            <div class="trade-item-top">
-              <span class="act-badge" :class="actionBadgeClass(act.action_type)">{{ act.action_type }}</span>
-              <strong class="trade-name">{{ act.name }}</strong>
-              <span class="trade-code tabular">{{ act.code }}</span>
-              <span class="trade-meta tabular">
+        <div v-if="todayActionList.length" class="hig-item-list">
+          <div v-for="(act, idx) in todayActionList" :key="idx" class="hig-trade-row">
+            <div class="hig-trade-main">
+              <span class="hig-type-badge" :class="actionBadgeClass(act.action_type)">{{ act.action_type }}</span>
+              <strong>{{ act.name }}</strong>
+              <span class="hig-code tabular">{{ act.code }}</span>
+              <span class="hig-trade-right tabular">
                 {{ act.shares }} 股 @ ¥{{ Number(act.price).toFixed(2) }} · 费 ¥{{ Number(act.fee).toFixed(2) }}
               </span>
             </div>
-            <div v-if="act.swap_pair" class="swap-line">换股配对：{{ act.swap_pair }}</div>
-            <div class="trade-reason">{{ act.reason }}</div>
+            <div v-if="act.swap_pair" class="hig-swap-tag">换股配对：{{ act.swap_pair }}</div>
+            <div class="hig-trade-note">{{ act.reason }}</div>
           </div>
         </div>
 
-        <div v-else class="empty-panel">
+        <div v-else class="hig-empty-state">
           {{
             todayActions.is_trading_day === false
               ? '今日为非交易日（周末/节假日休市），不执行买卖操作。'
@@ -374,21 +374,21 @@ function exportLedgerJson() {
           }}
         </div>
 
-        <ul v-if="todaySkippedNotes.length" class="guard-list">
+        <ul v-if="todaySkippedNotes.length" class="hig-guard-notes">
           <li v-for="(note, idx) in todaySkippedNotes" :key="idx">{{ note }}</li>
         </ul>
-      </article>
+      </div>
 
-      <article class="sub-panel">
-        <div class="sub-head-row">
+      <div class="hig-sub-card">
+        <div class="hig-sub-top">
           <div>
-            <h3 class="sub-panel-title">计划明天买卖什么 · {{ tomorrowPlan.target_trading_day }}</h3>
-            <p class="sub-panel-hint">
-              情绪定调：{{ tomorrowPlan.regime }}（建议仓位上限 {{ tomorrowPlan.max_position_pct }}%）
+            <h3 class="hig-sub-title">计划明天买卖什么 · {{ tomorrowPlan.target_trading_day }}</h3>
+            <p class="hig-sub-desc">
+              情绪定调：{{ tomorrowPlan.regime }}（仓位上限 {{ tomorrowPlan.max_position_pct }}%）
             </p>
           </div>
           <span
-            class="mini-status"
+            class="hig-pill-badge"
             :class="tomorrowSellList.length || tomorrowBuyList.length ? 'is-plan' : 'is-hold'"
           >
             {{
@@ -403,152 +403,152 @@ function exportLedgerJson() {
           </span>
         </div>
 
-        <div class="plan-summary">{{ tomorrowPlan.summary }}</div>
+        <div class="hig-plan-box">{{ tomorrowPlan.summary }}</div>
 
-        <div v-if="tomorrowSwapList.length" class="item-stack" style="margin-bottom: 10px">
-          <div v-for="(sw, idx) in tomorrowSwapList" :key="idx" class="swap-line">
+        <div v-if="tomorrowSwapList.length" class="hig-item-list" style="margin-bottom: 8px">
+          <div v-for="(sw, idx) in tomorrowSwapList" :key="idx" class="hig-swap-tag">
             计划卖出换股：{{ sw.note }}
           </div>
         </div>
 
-        <div v-if="tomorrowSellList.length || tomorrowBuyList.length" class="item-stack">
-          <div v-for="(s, idx) in tomorrowSellList" :key="'ts-' + idx" class="trade-item">
-            <div class="trade-item-top">
-              <span class="act-badge badge-sell">{{ s.action_type || '拟卖出' }}</span>
-              <strong class="trade-name">{{ s.name }}</strong>
-              <span class="trade-code tabular">{{ s.code }}</span>
-              <span class="trade-meta tabular">
+        <div v-if="tomorrowSellList.length || tomorrowBuyList.length" class="hig-item-list">
+          <div v-for="(s, idx) in tomorrowSellList" :key="'ts-' + idx" class="hig-trade-row">
+            <div class="hig-trade-main">
+              <span class="hig-type-badge badge-sell">{{ s.action_type || '拟卖出' }}</span>
+              <strong>{{ s.name }}</strong>
+              <span class="hig-code tabular">{{ s.code }}</span>
+              <span class="hig-trade-right tabular">
                 拟卖 {{ s.shares }} 股 · 参考 ¥{{ Number(s.ref_price).toFixed(2) }}
               </span>
             </div>
-            <div class="trade-reason">{{ s.reason }}</div>
+            <div class="hig-trade-note">{{ s.reason }}</div>
           </div>
 
-          <div v-for="(b, idx) in tomorrowBuyList" :key="'tb-' + idx" class="trade-item">
-            <div class="trade-item-top">
-              <span class="act-badge badge-buy">{{ b.action_type || '拟买入' }}</span>
-              <strong class="trade-name">{{ b.name }}</strong>
-              <span class="trade-code tabular">{{ b.code }}</span>
-              <span class="trade-meta tabular">
+          <div v-for="(b, idx) in tomorrowBuyList" :key="'tb-' + idx" class="hig-trade-row">
+            <div class="hig-trade-main">
+              <span class="hig-type-badge badge-buy">{{ b.action_type || '拟买入' }}</span>
+              <strong>{{ b.name }}</strong>
+              <span class="hig-code tabular">{{ b.code }}</span>
+              <span class="hig-trade-right tabular">
                 拟买 {{ b.shares }} 股 · 参考 ¥{{ Number(b.ref_price).toFixed(2) }}
               </span>
             </div>
-            <div class="trade-reason">{{ b.open_condition || b.reason }}</div>
+            <div class="hig-trade-note">{{ b.open_condition || b.reason }}</div>
           </div>
         </div>
-      </article>
+      </div>
     </div>
 
-    <!-- 哪天买卖：月历视图 + 点击日期详情弹窗 -->
-    <div class="sub-panel calendar-box">
-      <div class="sub-head-row">
+    <!-- 哪天买卖：克制精简的月历网格 -->
+    <div class="hig-sub-card hig-mt">
+      <div class="hig-sub-top">
         <div>
-          <h3 class="sub-panel-title">哪天买卖 · 交易日历与净值轨迹</h3>
-          <p class="sub-panel-hint">周六、周日及法定休市日弱化标为休市；点击任意交易日查看当日买卖明细与手续费</p>
+          <h3 class="hig-sub-title">哪天买卖 · 交易日历与净值轨迹</h3>
+          <p class="hig-sub-desc">周末及休市日弱化显示；点击任意交易日查看当日买卖明细、手续费与总资产</p>
         </div>
 
-        <div class="month-nav tabular">
-          <button type="button" class="ghost-btn" @click="shiftMonth(-1)">‹ 上月</button>
-          <span class="month-title">{{ currentYear }} 年 {{ String(currentMonth).padStart(2, '0') }} 月</span>
-          <button type="button" class="ghost-btn" @click="shiftMonth(1)">下月 ›</button>
+        <div class="hig-month-ctl tabular">
+          <button type="button" class="hig-action-btn is-sm" @click="shiftMonth(-1)">‹ 上月</button>
+          <span class="hig-month-text">{{ currentYear }} 年 {{ String(currentMonth).padStart(2, '0') }} 月</span>
+          <button type="button" class="hig-action-btn is-sm" @click="shiftMonth(1)">下月 ›</button>
         </div>
       </div>
 
-      <div class="cal-weekdays">
+      <div class="hig-cal-week">
         <span v-for="w in ['周日', '周一', '周二', '周三', '周四', '周五', '周六']" :key="w">{{ w }}</span>
       </div>
 
-      <div class="cal-grid">
+      <div class="hig-cal-grid">
         <div
           v-for="cell in calendarCells"
           :key="cell.key"
-          class="cal-cell"
+          class="hig-cal-day"
           :class="{
-            'is-empty': !cell.dateStr,
-            'is-non-trading': cell.dateStr && cell.isNonTrading,
-            'is-trading': cell.dateStr && !cell.isNonTrading,
-            'has-record': Boolean(cell.record),
-            'is-selected': cell.dateStr && selectedDay?.date === cell.dateStr,
+            'is-blank': !cell.dateStr,
+            'is-rest-day': cell.dateStr && cell.isNonTrading,
+            'is-open-day': cell.dateStr && !cell.isNonTrading,
+            'has-entry': Boolean(cell.record),
+            'is-active-day': cell.dateStr && selectedDay?.date === cell.dateStr,
           }"
           @click="handleSelectDay(cell)"
         >
           <template v-if="cell.dateStr">
-            <div class="cal-top">
-              <span class="cal-num tabular">{{ cell.dayNum }}</span>
-              <span v-if="cell.record" class="cal-tag" :class="calTagClass(cell.record.summary_tag)">
+            <div class="hig-cal-head">
+              <span class="hig-cal-num tabular">{{ cell.dayNum }}</span>
+              <span v-if="cell.record" class="hig-cal-badge" :class="calTagClass(cell.record.summary_tag)">
                 {{ cell.record.summary_tag }}
               </span>
-              <span v-else-if="cell.isNonTrading" class="cal-rest">休市</span>
+              <span v-else-if="cell.isNonTrading" class="hig-cal-rest-dot">休</span>
             </div>
 
-            <div class="cal-bottom tabular">
+            <div class="hig-cal-foot tabular">
               <span
                 v-if="cell.record && cell.record.pct_display && cell.record.pct_display !== '—'"
-                class="cal-pct"
-                :class="cell.record.pct_display.startsWith('-') ? 'text-down' : 'text-up'"
+                class="hig-cal-pct"
+                :class="cell.record.pct_display.startsWith('-') ? 'hig-down' : 'hig-up'"
               >
                 {{ cell.record.pct_display }}
               </span>
-              <span v-else-if="cell.isNonTrading" class="cal-rest-sub">非交易日</span>
+              <span v-else-if="cell.isNonTrading" class="hig-cal-muted">休市</span>
             </div>
           </template>
         </div>
       </div>
     </div>
 
-    <!-- 当前持仓明细 -->
-    <div class="sub-panel positions-box">
-      <div class="sub-head-row">
+    <!-- 当前持仓明细表 -->
+    <div class="hig-sub-card hig-mt">
+      <div class="hig-sub-top">
         <div>
-          <h3 class="sub-panel-title">当前持仓 ({{ positions.length }} / {{ maxPositions }})</h3>
-          <p class="sub-panel-hint">含费成本、现价、-6% 止损 / +12% 止盈锚点与 T+1 可卖数量</p>
+          <h3 class="hig-sub-title">当前持仓 ({{ positions.length }} / {{ maxPositions }})</h3>
+          <p class="hig-sub-desc">含费成本、现价、-6% 止损 / +12% 止盈锚点与 T+1 可卖股数</p>
         </div>
       </div>
 
-      <div class="table-scroll">
-        <table class="hig-table">
+      <div class="hig-table-wrap">
+        <table class="hig-pos-table">
           <thead>
             <tr>
               <th>标的</th>
               <th>持仓 / T+1 可卖</th>
-              <th class="num-col">含费成本 / 现价</th>
+              <th class="align-right">含费成本 / 现价</th>
               <th>止损 / 止盈位</th>
-              <th class="num-col">浮动盈亏</th>
+              <th class="align-right">浮动盈亏</th>
               <th>策略来源</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="pos in positions" :key="pos.code">
               <td>
-                <div class="stock-cell">
-                  <span class="stock-name">{{ pos.name }}</span>
-                  <span class="stock-code tabular">{{ pos.code }}</span>
+                <div class="hig-pos-stock">
+                  <strong>{{ pos.name }}</strong>
+                  <span class="tabular">{{ pos.code }}</span>
                 </div>
               </td>
               <td class="tabular">
                 <div>{{ pos.shares }} 股</div>
-                <div class="cell-sub">可卖 {{ pos.sellable_shares }}</div>
+                <div class="hig-pos-sub">可卖 {{ pos.sellable_shares }}</div>
               </td>
-              <td class="num-col tabular">
-                <div class="cell-sub">成本 ¥{{ Number(pos.avg_cost_with_fee).toFixed(3) }}</div>
-                <div class="price-strong">¥{{ Number(pos.last_price).toFixed(2) }}</div>
+              <td class="align-right tabular">
+                <div class="hig-pos-sub">成本 ¥{{ Number(pos.avg_cost_with_fee).toFixed(3) }}</div>
+                <div class="hig-pos-bold">¥{{ Number(pos.last_price).toFixed(2) }}</div>
               </td>
               <td class="tabular">
-                <span class="anchor-stop">损 ¥{{ Number(pos.stop_loss).toFixed(2) }}</span>
-                <span class="anchor-sep"> / </span>
-                <span class="anchor-target">盈 ¥{{ Number(pos.take_profit).toFixed(2) }}</span>
+                <span class="hig-down">损 ¥{{ Number(pos.stop_loss).toFixed(2) }}</span>
+                <span class="hig-slash"> / </span>
+                <span class="hig-up">盈 ¥{{ Number(pos.take_profit).toFixed(2) }}</span>
               </td>
-              <td class="num-col tabular">
+              <td class="align-right tabular">
                 <div :class="pnlClass(calcPosPnl(pos))">
                   {{ calcPosPnl(pos) >= 0 ? '+' : '' }}{{ calcPosPnl(pos).toFixed(2) }}
                 </div>
-                <div class="cell-sub" :class="pnlClass(calcPosPnl(pos))">
+                <div class="hig-pos-sub" :class="pnlClass(calcPosPnl(pos))">
                   {{ calcPosPnlPct(pos) >= 0 ? '+' : '' }}{{ calcPosPnlPct(pos).toFixed(2) }}%
                 </div>
               </td>
               <td>
                 <div>{{ pos.strategy }}</div>
-                <div class="cell-sub tabular">{{ pos.opened_at || pos.buy_date }}</div>
+                <div class="hig-pos-sub tabular">{{ pos.opened_at || pos.buy_date }}</div>
               </td>
             </tr>
           </tbody>
@@ -557,300 +557,432 @@ function exportLedgerJson() {
     </div>
 
     <!-- 点击日历日期详情弹窗 -->
-    <div v-if="selectedDay" class="ledger-modal-mask" @click.self="selectedDay = null">
-      <div class="ledger-modal" role="dialog" aria-modal="true">
-        <div class="modal-top">
+    <div v-if="selectedDay" class="hig-sheet-backdrop" @click.self="selectedDay = null">
+      <div class="hig-sheet" role="dialog" aria-modal="true">
+        <div class="hig-sheet-top">
           <div>
-            <h4 class="modal-heading">{{ selectedDay.date }} · {{ selectedDay.summary_tag || '交易日详情' }}</h4>
-            <p class="modal-meta tabular">
-              当日总资产：¥{{ formatMoney(selectedDay.net_asset ?? netAsset) }} ·
-              累计收益率：{{ selectedDay.pct_display || '0.00%' }} ·
-              当笔费用：¥{{ formatMoney(selectedDay.total_fee ?? 0) }}
+            <h4 class="hig-sheet-title">{{ selectedDay.date }} · {{ selectedDay.summary_tag || '交易日详情' }}</h4>
+            <p class="hig-sheet-meta tabular">
+              总资产 ¥{{ formatMoney(selectedDay.net_asset ?? netAsset) }} ·
+              累计 {{ selectedDay.pct_display || '0.00%' }} ·
+              费用 ¥{{ formatMoney(selectedDay.total_fee ?? 0) }}
             </p>
           </div>
-          <button type="button" class="ghost-btn" @click="selectedDay = null">关闭</button>
+          <button type="button" class="hig-action-btn is-sm" @click="selectedDay = null">关闭</button>
         </div>
 
-        <div class="modal-tip">{{ selectedDay.plan_note }}</div>
+        <div class="hig-plan-box" style="margin-top: 12px">{{ selectedDay.plan_note }}</div>
 
-        <div v-if="selectedDay.actions && selectedDay.actions.length" class="item-stack">
-          <div v-for="(act, idx) in selectedDay.actions" :key="idx" class="trade-item">
-            <div class="trade-item-top">
-              <span class="act-badge" :class="actionBadgeClass(act.action_type)">{{ act.action_type }}</span>
-              <strong class="trade-name">{{ act.name }}</strong>
-              <span class="trade-code tabular">{{ act.code }}</span>
-              <span class="trade-meta tabular">
+        <div v-if="selectedDay.actions && selectedDay.actions.length" class="hig-item-list" style="margin-top: 10px">
+          <div v-for="(act, idx) in selectedDay.actions" :key="idx" class="hig-trade-row">
+            <div class="hig-trade-main">
+              <span class="hig-type-badge" :class="actionBadgeClass(act.action_type)">{{ act.action_type }}</span>
+              <strong>{{ act.name }}</strong>
+              <span class="hig-code tabular">{{ act.code }}</span>
+              <span class="hig-trade-right tabular">
                 {{ act.shares }} 股 @ ¥{{ Number(act.price).toFixed(2) }} · 费 ¥{{ Number(act.fee).toFixed(2) }}
               </span>
             </div>
-            <div v-if="act.swap_pair" class="swap-line">换股配对：{{ act.swap_pair }}</div>
-            <div class="trade-reason">{{ act.reason }}</div>
+            <div v-if="act.swap_pair" class="hig-swap-tag">换股配对：{{ act.swap_pair }}</div>
+            <div class="hig-trade-note">{{ act.reason }}</div>
           </div>
         </div>
 
-        <div v-else class="empty-panel">该日期无买卖成交记录。</div>
+        <div v-else class="hig-empty-state" style="margin-top: 10px">该日期无买卖成交记录。</div>
       </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.phase-badge {
-  font-size: 11.5px;
-  font-weight: 500;
-  padding: 2px 10px;
-  border-radius: 999px;
+.hig-ledger-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0.008) 100%), #101520;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+  color: #f3f5f8;
 }
 
-.phase-badge.is-trial {
-  background: rgba(79, 140, 255, 0.14);
-  color: #9ec0ff;
-  border: 1px solid rgba(79, 140, 255, 0.3);
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
-.phase-badge.is-official {
-  background: rgba(46, 204, 138, 0.15);
-  color: #5be0a8;
-  border: 1px solid rgba(46, 204, 138, 0.32);
-}
-
-.dual-plan-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.calendar-box,
-.positions-box {
-  margin-top: 12px;
-}
-
-.sub-head-row {
+.hig-ledger-head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.hig-ledger-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hig-ledger-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.hig-phase-tag {
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.hig-phase-tag.is-trial {
+  background: rgba(79, 140, 255, 0.14);
+  color: #9ec0ff;
+  border: 1px solid rgba(79, 140, 255, 0.28);
+}
+
+.hig-phase-tag.is-official {
+  background: rgba(76, 212, 152, 0.15);
+  color: #5be0a8;
+  border: 1px solid rgba(76, 212, 152, 0.3);
+}
+
+.hig-meta-pill {
+  font-size: 11.5px;
+  color: #8c95a8;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.hig-ledger-sub {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: #8c95a8;
+}
+
+.hig-action-btn {
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.035);
+  color: #d2d9e8;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hig-action-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.hig-action-btn.is-sm {
+  padding: 4px 10px;
+  font-size: 11.5px;
+}
+
+.hig-four-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 12px;
 }
 
-.sub-panel-hint {
+.hig-stat-cell {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  border-radius: 14px;
+  padding: 13px 15px;
+  min-width: 0;
+}
+
+.hig-stat-label {
+  font-size: 11.5px;
+  color: #8c95a8;
+  margin-bottom: 6px;
+}
+
+.hig-stat-val {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: #f3f5f8;
+  white-space: nowrap;
+}
+
+.hig-stat-foot {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #7d8699;
+  line-height: 1.4;
+}
+
+.hig-two-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hig-mt {
+  margin-top: 10px;
+}
+
+.hig-sub-card {
+  background: rgba(255, 255, 255, 0.018);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  border-radius: 15px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+
+.hig-sub-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.hig-sub-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #eef2f8;
+}
+
+.hig-sub-desc {
   margin: 3px 0 0;
   font-size: 11.5px;
   color: #7f889c;
 }
 
-.mini-status {
-  font-size: 11.5px;
+.hig-pill-badge {
+  font-size: 11px;
   font-weight: 500;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
 }
 
-.mini-status.is-hit {
-  background: rgba(255, 107, 120, 0.16);
+.hig-pill-badge.is-hit {
+  background: rgba(255, 107, 120, 0.15);
   color: #ff8590;
 }
 
-.mini-status.is-plan {
-  background: rgba(79, 140, 255, 0.16);
+.hig-pill-badge.is-plan {
+  background: rgba(79, 140, 255, 0.15);
   color: #9ec0ff;
 }
 
-.mini-status.is-hold {
+.hig-pill-badge.is-hold {
   background: rgba(255, 255, 255, 0.05);
   color: #9aa4b8;
 }
 
-.mini-status.is-rest {
-  background: rgba(255, 255, 255, 0.04);
+.hig-pill-badge.is-rest {
+  background: rgba(255, 255, 255, 0.03);
   color: #6b7385;
 }
 
-.plan-summary {
-  padding: 10px 12px;
-  border-radius: 12px;
+.hig-plan-box {
+  padding: 9px 12px;
+  border-radius: 11px;
   background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: #cbd2e0;
-  margin-bottom: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #c8d0e0;
 }
 
-.item-stack {
+.hig-item-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
+  margin-top: 8px;
 }
 
-.trade-item {
-  padding: 10px 12px;
-  border-radius: 12px;
+.hig-trade-row {
+  padding: 9px 11px;
+  border-radius: 11px;
   background: rgba(255, 255, 255, 0.022);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.055);
 }
 
-.trade-item-top {
+.hig-trade-main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  font-size: 12.5px;
 }
 
-.act-badge {
-  font-size: 11px;
+.hig-type-badge {
+  font-size: 10.5px;
   font-weight: 600;
-  padding: 2px 7px;
+  padding: 1px 7px;
   border-radius: 6px;
 }
 
-.act-badge.badge-buy {
+.hig-type-badge.badge-buy {
   background: rgba(255, 107, 120, 0.16);
   color: #ff7b87;
 }
 
-.act-badge.badge-sell {
+.hig-type-badge.badge-sell {
   background: rgba(76, 212, 152, 0.16);
   color: #5be0a8;
 }
 
-.act-badge.badge-swap {
+.hig-type-badge.badge-swap {
   background: rgba(186, 134, 255, 0.18);
   color: #cfa8ff;
 }
 
-.act-badge.badge-neutral {
+.hig-type-badge.badge-neutral {
   background: rgba(255, 255, 255, 0.08);
   color: #cbd2e0;
 }
 
-.trade-name {
-  font-size: 13px;
-  color: #f3f5f8;
-}
-
-.trade-code {
-  font-size: 11.5px;
+.hig-code {
+  font-size: 11px;
   color: #7d8699;
 }
 
-.trade-meta {
+.hig-trade-right {
   margin-left: auto;
   font-size: 11.5px;
   color: #9aa4b8;
 }
 
-.swap-line {
-  margin-top: 6px;
-  padding: 5px 9px;
-  border-radius: 8px;
-  background: rgba(186, 134, 255, 0.11);
+.hig-swap-tag {
+  margin-top: 5px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: rgba(186, 134, 255, 0.12);
   color: #cfa8ff;
   font-size: 11.5px;
 }
 
-.trade-reason {
-  margin-top: 5px;
+.hig-trade-note {
+  margin-top: 4px;
   font-size: 11.5px;
   color: #8c95a8;
 }
 
-.guard-list {
-  margin: 10px 0 0;
-  padding-left: 18px;
+.hig-empty-state {
+  padding: 16px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: #8c95a8;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.018);
+  border: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.hig-guard-notes {
+  margin: 8px 0 0;
+  padding-left: 16px;
   font-size: 11.5px;
   color: #e5b54b;
 }
 
-.month-nav {
+.hig-month-ctl {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.month-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: #e6ebf5;
-}
-
-.cal-weekdays,
-.cal-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
 }
 
-.cal-weekdays {
+.hig-month-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e6ebf5;
+  min-width: 96px;
   text-align: center;
-  font-size: 11.5px;
-  color: #7d8699;
-  margin-bottom: 8px;
 }
 
-.cal-cell {
-  min-height: 68px;
-  padding: 8px 10px;
-  border-radius: 12px;
+.hig-cal-week,
+.hig-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hig-cal-week {
+  text-align: center;
+  font-size: 11px;
+  color: #7d8699;
+  margin-bottom: 6px;
+}
+
+.hig-cal-day {
+  height: 54px;
+  padding: 6px 8px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.14s ease, background 0.14s ease;
 }
 
-.cal-cell.is-empty {
+.hig-cal-day.is-blank {
   background: transparent;
   border-color: transparent;
 }
 
-.cal-cell.is-non-trading {
-  opacity: 0.45;
-  background: rgba(255, 255, 255, 0.012);
+.hig-cal-day.is-rest-day {
+  opacity: 0.36;
+  background: rgba(255, 255, 255, 0.01);
   cursor: pointer;
 }
 
-.cal-cell.is-trading {
+.hig-cal-day.is-open-day {
   cursor: pointer;
 }
 
-.cal-cell.is-trading:hover,
-.cal-cell.is-non-trading:hover {
+.hig-cal-day.is-open-day:hover,
+.hig-cal-day.is-rest-day:hover {
   border-color: rgba(79, 140, 255, 0.42);
   background: rgba(255, 255, 255, 0.045);
 }
 
-.cal-cell.has-record {
-  background: rgba(79, 140, 255, 0.06);
-  border-color: rgba(79, 140, 255, 0.24);
+.hig-cal-day.has-entry {
+  opacity: 1;
+  background: rgba(79, 140, 255, 0.07);
+  border-color: rgba(79, 140, 255, 0.28);
 }
 
-.cal-cell.is-selected {
+.hig-cal-day.is-active-day {
   border-color: #4f8cff;
   box-shadow: 0 0 0 1px rgba(79, 140, 255, 0.45);
 }
 
-.cal-top {
+.hig-cal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
 }
 
-.cal-num {
-  font-size: 12.5px;
+.hig-cal-num {
+  font-size: 12px;
   font-weight: 600;
   color: #e6ebf5;
 }
 
-.cal-tag {
-  font-size: 10.5px;
-  padding: 1px 6px;
-  border-radius: 6px;
+.hig-cal-badge {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 5px;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .cal-tag-buy {
@@ -878,18 +1010,80 @@ function exportLedgerJson() {
   color: #7d8699;
 }
 
-.cal-rest,
-.cal-rest-sub {
-  font-size: 11px;
+.hig-cal-rest-dot,
+.hig-cal-muted {
+  font-size: 10.5px;
   color: #677084;
 }
 
-.cal-pct {
-  font-size: 12px;
+.hig-cal-pct {
+  font-size: 11.5px;
   font-weight: 600;
 }
 
-.ledger-modal-mask {
+.hig-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.hig-pos-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.hig-pos-table th {
+  font-size: 11px;
+  font-weight: 500;
+  color: #7d8699;
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hig-pos-table td {
+  padding: 10px;
+  font-size: 12.5px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+}
+
+.align-right {
+  text-align: right !important;
+}
+
+.hig-pos-stock {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.hig-pos-stock span,
+.hig-pos-sub {
+  font-size: 11px;
+  color: #7d8699;
+}
+
+.hig-pos-bold {
+  font-weight: 600;
+}
+
+.hig-slash {
+  color: #677084;
+}
+
+.hig-up {
+  color: #ff6b78 !important;
+}
+
+.hig-down {
+  color: #4cd498 !important;
+}
+
+.hig-muted {
+  color: #7d8699;
+}
+
+.hig-sheet-backdrop {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -902,9 +1096,9 @@ function exportLedgerJson() {
   padding: 16px;
 }
 
-.ledger-modal {
+.hig-sheet {
   width: 100%;
-  max-width: 560px;
+  max-width: 540px;
   padding: 20px;
   border-radius: 20px;
   background: #101520;
@@ -912,40 +1106,47 @@ function exportLedgerJson() {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
 }
 
-.modal-top {
+.hig-sheet-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 12px;
+  padding-bottom: 10px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.modal-heading {
+.hig-sheet-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
 }
 
-.modal-meta {
-  margin: 5px 0 0;
-  font-size: 12px;
+.hig-sheet-meta {
+  margin: 4px 0 0;
+  font-size: 11.5px;
   color: #8c95a8;
 }
 
-.modal-tip {
-  margin: 12px 0;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(79, 140, 255, 0.1);
-  border: 1px solid rgba(79, 140, 255, 0.24);
-  font-size: 12px;
-  color: #c8dcff;
+@media (max-width: 960px) {
+  .hig-four-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hig-two-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
-@media (max-width: 1024px) {
-  .dual-plan-grid {
+@media (max-width: 600px) {
+  .hig-ledger-card {
+    padding: 15px 14px;
+    border-radius: 16px;
+  }
+  .hig-four-grid {
     grid-template-columns: 1fr;
+  }
+  .hig-cal-day {
+    height: 48px;
+    padding: 5px 6px;
   }
 }
 </style>
