@@ -2,17 +2,24 @@
 import InvestmentLedger from './components/InvestmentLedger.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
+const INDEX_POLL_MS = 5000
+const MARKET_POLL_MS = 8000
+const REQUEST_TIMEOUT_MS = 4500
+
 const INDEX_META = [
   { code: 'sh000001', name: '上证指数' },
   { code: 'sz399001', name: '深证成指' },
   { code: 'sz399006', name: '创业板指' },
 ]
 
-// 交易日快照切换状态（默认对齐当前 2026-12-15 盘面，支持切换历史快照）
 const activeDate = ref('2026-12-15')
 const activeFilter = ref('全部')
 const showMethodologyNote = ref(false)
 const quoteErrorMsg = ref('')
+const lastIndexCheck = ref('')
+const lastMarketCheck = ref('')
+const isFetchingIndices = ref(false)
+const isFetchingMarket = ref(false)
 
 const filters = ['全部', '多策略共振', '均线多头', '放量突破', '趋势回踩']
 
@@ -28,7 +35,7 @@ const indices = ref(
   }))
 )
 
-const snapshots = {
+const snapshots = ref({
   '2026-12-15': {
     label: '2026-12-15',
     badge: '最新',
@@ -95,7 +102,7 @@ const snapshots = {
       { tier: '2板', count: '9家', stocks: '海马汽车等' },
     ],
   },
-}
+})
 
 const candidates = ref([
   { name: '二六三', code: 'sz002467', tag: '2策略共振·趋势回踩+资金活跃', score: 82, detail: '量比1.1倍，换手20.06%', price: '¥6.32', pct: '+9.15%', turnover: '20.06%', overhang: '5% 轻套牢', stop: '¥5.94', target: '¥7.08', isUp: true, category: '多策略共振' },
@@ -111,13 +118,13 @@ const candidates = ref([
 const fallbackLedger = ref({
   initial_capital: 100000,
   cash: 54436.0,
-  market_value: 45564.07,
+  market_value: 45572.0,
   buy_fee: 30.0,
   sell_fee: 0.0,
   win_count: 0,
   loss_count: 0,
   max_positions: 6,
-  updated_at: '2026-12-15 12:07:05',
+  updated_at: '2026-12-15 13:26:46',
   positions: [
     { code: 'sz002685', name: '华东重机', shares: 900, sellable_shares: 900, buy_date: '2026-12-14', avg_cost_with_fee: 10.296, last_price: 10.30, stop_loss: 9.67, take_profit: 11.52, strategy: '放量趋势突破', opened_at: '2026-12-14 15:52:57' },
     { code: 'sh600150', name: '中国船舶', shares: 200, sellable_shares: 200, buy_date: '2026-12-14', avg_cost_with_fee: 36.895, last_price: 36.90, stop_loss: 34.66, take_profit: 41.29, strategy: '均线多头蓄势', opened_at: '2026-12-14 15:52:57' },
@@ -128,28 +135,130 @@ const fallbackLedger = ref({
   ],
 })
 
-const currentSnap = computed(() => snapshots[activeDate.value] || snapshots['2026-12-15'])
+const liveStockQuotes = ref({})
+
+const currentSnap = computed(() => snapshots.value[activeDate.value] || snapshots.value['2026-12-15'])
 
 const filteredCandidates = computed(() => {
-  if (activeFilter.value === '全部') return candidates.value
-  return candidates.value.filter((item) => item.category === activeFilter.value)
+  const baseList = activeFilter.value === '全部'
+    ? candidates.value
+    : candidates.value.filter((item) => item.category === activeFilter.value)
+
+  return baseList.map((item) => {
+    const q = liveStockQuotes.value[item.code]
+    if (!q || !Number.isFinite(q.price) || q.price <= 0) return item
+
+    const pctStr = Number.isFinite(q.changePct)
+      ? `${q.changePct > 0 ? '+' : ''}${q.changePct.toFixed(2)}%`
+      : item.pct
+    const isUpVal = Number.isFinite(q.changePct) ? q.changePct >= 0 : item.isUp
+
+    return {
+      ...item,
+      price: `¥${q.price.toFixed(2)}`,
+      pct: pctStr,
+      isUp: isUpVal,
+    }
+  })
+})
+
+const liveLedgerProp = computed(() => {
+  const basePos = fallbackLedger.value.positions || []
+  const updatedPositions = basePos.map((pos) => {
+    const q = liveStockQuotes.value[pos.code]
+    if (!q || !Number.isFinite(q.price) || q.price <= 0) return pos
+    return {
+      ...pos,
+      last_price: q.price,
+      live_pct: Number.isFinite(q.changePct) ? `${q.changePct > 0 ? '+' : ''}${q.changePct.toFixed(2)}%` : '',
+    }
+  })
+
+  const mv = updatedPositions.reduce((sum, p) => {
+    const qty = Number(p.shares ?? 0)
+    const px = Number(p.last_price ?? 0)
+    return sum + qty * px
+  }, 0)
+
+  return {
+    ...fallbackLedger.value,
+    market_value: Number(mv.toFixed(2)),
+    positions: updatedPositions,
+  }
 })
 
 let quoteTimer = null
+let marketTimer = null
 
-function parseIndexMap(dataObj) {
-  return INDEX_META.map((meta) => {
-    const row = dataObj?.[meta.code]
-    if (!row || typeof row !== 'object') {
-      return { name: meta.name, code: meta.code, value: '--', change: '--', pct: '--', isUp: false, isDown: false }
+function ensureExternalQuoteScript() {
+  const src = '/quote-modal.js'
+  if (document.querySelector(`script[src^="${src}"]`)) return
+  const script = document.createElement('script')
+  script.src = `${src}?v=20261215`
+  script.async = true
+  document.body.appendChild(script)
+}
+
+function openQuoteModalForStock(stock = {}) {
+  const rawCode = stock.code || stock.symbol || ''
+  const numericPrice = Number(String(stock.last_price ?? stock.price ?? '').replace(/[^0-9.-]/g, ''))
+  const payload = {
+    code: rawCode,
+    name: stock.name || rawCode,
+    price: Number.isFinite(numericPrice) && numericPrice > 0 ? numericPrice : undefined,
+    pct: stock.live_pct || stock.pct || '',
+    stopLoss: stock.stop_loss ?? stock.stop ?? '',
+    takeProfit: stock.take_profit ?? stock.target ?? '',
+    subtitle: stock.strategy || stock.tag || '',
+  }
+
+  ensureExternalQuoteScript()
+  if (typeof window.openStockQuoteModal === 'function') {
+    window.openStockQuoteModal(payload)
+  } else {
+    window.dispatchEvent(new CustomEvent('guanlan:open-quote', { detail: payload }))
+  }
+}
+
+function nowClock() {
+  return new Date().toTimeString().slice(0, 8)
+}
+
+async function fetchWithTimeout(url, timeoutMs = REQUEST_TIMEOUT_MS) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(url, { cache: 'no-store', signal: controller.signal })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function mergeValidIndices(dataObj, prevList) {
+  return INDEX_META.map((meta, idx) => {
+    const fallbackItem = prevList[idx] || {
+      name: meta.name,
+      code: meta.code,
+      value: '--',
+      change: '--',
+      pct: '--',
+      isUp: false,
+      isDown: false,
     }
+    const row = dataObj?.[meta.code]
+    if (!row || typeof row !== 'object') return fallbackItem
+
     const priceNum = Number(row.price)
     const chgNum = Number(row.change)
     const pctNum = Number(row.changePct)
 
-    const valueStr = Number.isFinite(priceNum) && priceNum > 0 ? priceNum.toFixed(2) : '--'
-    const changeStr = Number.isFinite(chgNum) ? `${chgNum > 0 ? '+' : ''}${chgNum.toFixed(2)}` : '--'
-    const pctStr = Number.isFinite(pctNum) ? `${pctNum > 0 ? '+' : ''}${pctNum.toFixed(2)}%` : '--'
+    if (!Number.isFinite(priceNum) || priceNum <= 0) {
+      return fallbackItem
+    }
+
+    const valueStr = priceNum.toFixed(2)
+    const changeStr = Number.isFinite(chgNum) ? `${chgNum > 0 ? '+' : ''}${chgNum.toFixed(2)}` : fallbackItem.change
+    const pctStr = Number.isFinite(pctNum) ? `${pctNum > 0 ? '+' : ''}${pctNum.toFixed(2)}%` : fallbackItem.pct
 
     return {
       name: row.name || meta.name,
@@ -163,14 +272,54 @@ function parseIndexMap(dataObj) {
   })
 }
 
-async function fetchLiveIndices() {
+function collectWatchedSymbols() {
+  const set = new Set(INDEX_META.map((m) => m.code))
+  for (const c of candidates.value) {
+    if (c.code) set.add(c.code)
+  }
+  for (const p of fallbackLedger.value.positions || []) {
+    if (p.code) set.add(p.code)
+  }
+  return Array.from(set)
+}
+
+function updateLiveStockQuoteMap(dataObj) {
+  if (!dataObj || typeof dataObj !== 'object') return
+  const nextMap = { ...liveStockQuotes.value }
+  let changed = false
+
+  for (const [code, row] of Object.entries(dataObj)) {
+    if (!row || typeof row !== 'object') continue
+    const priceNum = Number(row.price)
+    const pctNum = Number(row.changePct)
+    if (!Number.isFinite(priceNum) || priceNum <= 0) continue
+
+    const prev = nextMap[code]
+    if (!prev || prev.price !== priceNum || prev.changePct !== pctNum) {
+      nextMap[code] = {
+        price: priceNum,
+        changePct: Number.isFinite(pctNum) ? pctNum : prev?.changePct ?? 0,
+      }
+      changed = true
+    }
+  }
+
+  if (changed) {
+    liveStockQuotes.value = nextMap
+  }
+}
+
+async function fetchLiveQuotes() {
+  if (isFetchingIndices.value) return
+  isFetchingIndices.value = true
   try {
-    const url = '/api/quote?type=realtime&symbol=sh000001,sz399001,sz399006'
-    const res = await fetch(url, { cache: 'no-store' })
+    const symbols = collectWatchedSymbols().join(',')
+    const url = `/api/quote?type=realtime&symbol=${encodeURIComponent(symbols)}&_t=${Date.now()}`
+    const res = await fetchWithTimeout(url)
     const rawText = await res.text()
 
     if (!rawText || !rawText.trim()) {
-      quoteErrorMsg.value = '指数接口返回空响应（当前可能处于休市或本地代理未挂载 Functions）'
+      quoteErrorMsg.value = '行情接口返回空响应（当前可能处于休市或本地代理未挂载 Functions）'
       return
     }
 
@@ -178,50 +327,159 @@ async function fetchLiveIndices() {
     try {
       parsed = JSON.parse(rawText)
     } catch {
-      quoteErrorMsg.value = `指数接口返回非 JSON 内容（HTTP ${res.status}）`
+      quoteErrorMsg.value = `行情接口返回非 JSON 内容（HTTP ${res.status}）`
       return
     }
 
     if (!res.ok || (parsed?.code !== undefined && parsed.code !== 0)) {
-      quoteErrorMsg.value = parsed?.detail || parsed?.message || `指数接口请求失败（HTTP ${res.status}）`
+      quoteErrorMsg.value = parsed?.detail || parsed?.message || `行情接口请求失败（HTTP ${res.status}）`
       return
     }
 
     if (!parsed?.data || typeof parsed.data !== 'object') {
-      quoteErrorMsg.value = '指数接口缺少 data 字段'
+      quoteErrorMsg.value = '行情接口缺少 data 字段'
       return
     }
 
-    const nextList = parseIndexMap(parsed.data)
+    const nextList = mergeValidIndices(parsed.data, indices.value)
     indices.value = nextList
+    updateLiveStockQuoteMap(parsed.data)
+    lastIndexCheck.value = nowClock()
+
     const hasValidIndex = nextList.some((x) => x.value && x.value !== '--')
-    quoteErrorMsg.value = hasValidIndex ? '' : '指数接口暂无有效报价，当前显示快照缓存'
+    quoteErrorMsg.value = hasValidIndex ? '' : '行情接口暂无有效报价，当前保留校验快照'
   } catch (err) {
-    quoteErrorMsg.value = err?.message || '实时指数请求异常'
+    quoteErrorMsg.value = err?.name === 'AbortError' ? '实时行情请求超时，保留当前报价' : (err?.message || '实时行情请求异常')
+  } finally {
+    isFetchingIndices.value = false
+  }
+}
+
+function isValidSnapshotCandidate(snap) {
+  if (!snap || typeof snap !== 'object') return false
+  const sampleValid = Number(snap.sampleCount) > 0
+  const breadthValid = Number.isFinite(Number(snap.up)) && Number.isFinite(Number(snap.down))
+  const tempValid = Boolean(snap.currDay?.temp)
+  const ladderValid = Array.isArray(snap.ladder) && snap.ladder.length > 0
+  return sampleValid && breadthValid && tempValid && ladderValid
+}
+
+function sanitizeSnapshotMerge(baseSnap, incomingSnap) {
+  return {
+    ...baseSnap,
+    ...incomingSnap,
+    label: baseSnap.label,
+    sampleCount: Number(incomingSnap.sampleCount) > 0 ? Number(incomingSnap.sampleCount) : baseSnap.sampleCount,
+    updatedAt: typeof incomingSnap.updatedAt === 'string' && incomingSnap.updatedAt.trim()
+      ? incomingSnap.updatedAt.trim()
+      : baseSnap.updatedAt,
+    prevDay: incomingSnap.prevDay?.temp ? { ...baseSnap.prevDay, ...incomingSnap.prevDay } : baseSnap.prevDay,
+    currDay: incomingSnap.currDay?.temp ? { ...baseSnap.currDay, ...incomingSnap.currDay } : baseSnap.currDay,
+    up: Number.isFinite(Number(incomingSnap.up)) ? Number(incomingSnap.up) : baseSnap.up,
+    flat: Number.isFinite(Number(incomingSnap.flat)) ? Number(incomingSnap.flat) : baseSnap.flat,
+    down: Number.isFinite(Number(incomingSnap.down)) ? Number(incomingSnap.down) : baseSnap.down,
+    upRatio: incomingSnap.upRatio || baseSnap.upRatio,
+    turnover: incomingSnap.turnover || baseSnap.turnover,
+    turnoverRatio: incomingSnap.turnoverRatio || baseSnap.turnoverRatio,
+    maxPosition: incomingSnap.maxPosition || baseSnap.maxPosition,
+    advice: incomingSnap.advice || baseSnap.advice,
+    limitStats: incomingSnap.limitStats && typeof incomingSnap.limitStats === 'object'
+      ? { ...baseSnap.limitStats, ...incomingSnap.limitStats }
+      : baseSnap.limitStats,
+    ladder: Array.isArray(incomingSnap.ladder) && incomingSnap.ladder.length > 0
+      ? incomingSnap.ladder
+      : baseSnap.ladder,
+  }
+}
+
+async function fetchMarketSentiment() {
+  if (isFetchingMarket.value) return
+  isFetchingMarket.value = true
+  try {
+    const endpoints = [
+      `/api/market-sentiment?_t=${Date.now()}`,
+      `/data/market_state.json?_t=${Date.now()}`,
+    ]
+
+    for (const ep of endpoints) {
+      const res = await fetchWithTimeout(ep)
+      if (!res.ok) continue
+      const payload = await res.json()
+      const snap = payload?.latest || payload?.current || payload
+      if (!isValidSnapshotCandidate(snap)) continue
+
+      const targetKey = snap.label || activeDate.value || '2026-12-15'
+      const baseSnap = snapshots.value[targetKey] || snapshots.value['2026-12-15']
+      const merged = sanitizeSnapshotMerge(baseSnap, snap)
+
+      if (JSON.stringify(merged) !== JSON.stringify(baseSnap)) {
+        snapshots.value = {
+          ...snapshots.value,
+          [targetKey]: merged,
+        }
+      }
+      lastMarketCheck.value = nowClock()
+      break
+    }
+  } catch {
+    // 静默保留现有正确快照，保证盘面稳定
+  } finally {
+    isFetchingMarket.value = false
+  }
+}
+
+function startPolling() {
+  stopPolling()
+  fetchLiveQuotes()
+  fetchMarketSentiment()
+  quoteTimer = setInterval(fetchLiveQuotes, INDEX_POLL_MS)
+  marketTimer = setInterval(fetchMarketSentiment, MARKET_POLL_MS)
+}
+
+function stopPolling() {
+  if (quoteTimer) {
+    clearInterval(quoteTimer)
+    quoteTimer = null
+  }
+  if (marketTimer) {
+    clearInterval(marketTimer)
+    marketTimer = null
+  }
+}
+
+function handleVisibilityChange() {
+  if (document.hidden) {
+    stopPolling()
+  } else {
+    startPolling()
   }
 }
 
 onMounted(() => {
-  fetchLiveIndices()
-  quoteTimer = setInterval(fetchLiveIndices, 45000)
+  ensureExternalQuoteScript()
+  startPolling()
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
 onUnmounted(() => {
-  if (quoteTimer) clearInterval(quoteTimer)
+  stopPolling()
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 })
 </script>
 
 <template>
   <div class="hig-app">
     <div class="hig-container">
-      <!-- 顶部悬浮磨砂栏 -->
       <header class="hig-header">
         <div class="brand-group">
           <div class="brand-mark" aria-hidden="true">澜</div>
           <div>
             <div class="brand-title-row">
               <h1 class="brand-title">观澜量化</h1>
-              <span class="status-pill">盘后/休市 · 45s</span>
+              <span class="status-pill tabular">
+                行情 {{ (INDEX_POLL_MS / 1000).toFixed(0) }}s · 情绪 {{ (MARKET_POLL_MS / 1000).toFixed(0) }}s
+                <template v-if="lastIndexCheck">· 校验 {{ lastIndexCheck }}</template>
+              </span>
             </div>
             <p class="brand-sub">沪深京微观结构监测 · 无人干预自动投资账簿</p>
           </div>
@@ -243,13 +501,11 @@ onUnmounted(() => {
         </div>
       </header>
 
-      <!-- 克制降噪的状态提示 -->
       <div v-if="quoteErrorMsg" class="quiet-notice" role="status">
         <span class="notice-dot"></span>
-        <span>{{ quoteErrorMsg }}，当前已使用本地校验快照渲染。</span>
+        <span>{{ quoteErrorMsg }}。</span>
       </div>
 
-      <!-- 交易日时间胶囊与口径栏 -->
       <section class="hig-card date-bar">
         <div class="date-left">
           <span class="capsule-label">交易日时间胶囊</span>
@@ -272,7 +528,9 @@ onUnmounted(() => {
         <div class="date-right tabular">
           <span>有效样本: <strong>{{ currentSnap.sampleCount }}</strong> 只</span>
           <span class="sep">·</span>
-          <span>更新: {{ currentSnap.updatedAt }}</span>
+          <span>数据时间: {{ currentSnap.updatedAt }}</span>
+          <span v-if="lastMarketCheck" class="sep">·</span>
+          <span v-if="lastMarketCheck">同步 {{ lastMarketCheck }}</span>
         </div>
       </section>
 
@@ -280,7 +538,6 @@ onUnmounted(() => {
         口径声明：数据来源：校验行情缓存 &amp; 公开行情接口 · 仅供观察与学习，不构成投资建议 · 样本池：沪深京剔除 ST/*ST、退市整理及 0 成交停牌股
       </p>
 
-      <!-- 情绪温度、市场宽度与涨跌停梯队 -->
       <section class="hig-card sentiment-section">
         <div class="section-head">
           <div>
@@ -368,14 +625,13 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <!-- 策略决策信号流 -->
       <section class="hig-card">
         <div class="section-head">
           <div>
             <div class="title-with-pill">
               <h2 class="section-title">策略决策信号流</h2>
               <span class="count-pill tabular">{{ filteredCandidates.length }} 条候选</span>
-              <span class="subtle-pill">8 只多策略共振</span>
+              <span class="subtle-pill">8 只多策略共振 · 点击名称/代码看行情</span>
             </div>
             <p class="section-desc">
               多策略共振与量价结构筛选 · 含上方套牢筹码测算与止损（-6%）/ 止盈（+12%）风控锚点
@@ -425,8 +681,14 @@ onUnmounted(() => {
               <tr v-for="item in filteredCandidates" :key="item.code">
                 <td>
                   <div class="stock-cell">
-                    <span class="stock-name">{{ item.name }}</span>
-                    <span class="stock-code tabular">{{ item.code }}</span>
+                    <button
+                      type="button"
+                      class="stock-trigger-btn"
+                      @click.stop="openQuoteModalForStock(item)"
+                    >
+                      <span class="stock-name">{{ item.name }}</span>
+                      <span class="stock-code tabular">{{ item.code }}</span>
+                    </button>
                   </div>
                 </td>
                 <td>
@@ -457,8 +719,10 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <!-- 独立模块：观澜量化 · 投资账簿（今日买卖 / 明日计划 / 试运行与 2027-01-01 正式期 / 作战月历） -->
-      <InvestmentLedger :fallback-ledger="fallbackLedger" />
+      <InvestmentLedger
+        :fallback-ledger="liveLedgerProp"
+        @select-stock="openQuoteModalForStock"
+      />
 
       <footer class="hig-footer tabular">
         <div>数据来源：校验行情缓存 &amp; 公开行情接口 · 仅供观察与学习，不构成投资建议</div>
@@ -529,6 +793,7 @@ onUnmounted(() => {
 
 .brand-title-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -1001,6 +1266,30 @@ onUnmounted(() => {
   display: flex;
   align-items: baseline;
   gap: 8px;
+}
+
+.stock-trigger-btn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.stock-trigger-btn:hover {
+  background: rgba(79, 140, 255, 0.14);
+}
+
+.stock-trigger-btn:hover .stock-name {
+  color: #9ec0ff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .stock-name {

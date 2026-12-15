@@ -9,6 +9,7 @@ const props = defineProps({
 })
 
 const journal = ref(null)
+const overnightRisks = ref(null)
 const selectedDay = ref(null)
 const currentYear = ref(2026)
 const currentMonth = ref(12)
@@ -23,22 +24,30 @@ const HOLIDAY_SET = new Set([
 
 onMounted(async () => {
   try {
-    const res = await fetch(`/data/ledger_journal.json?t=${Date.now()}`, { cache: 'no-store' })
-    if (!res.ok) return
-    const data = await res.json()
-    journal.value = data
-    const latestDay = data?.today_actions?.trading_day || data?.meta?.last_settled_trading_day
-    if (latestDay && /^\d{4}-\d{2}-\d{2}$/.test(latestDay)) {
-      const [y, m] = latestDay.split('-').map(Number)
-      currentYear.value = y
-      currentMonth.value = m
+    const [jRes, rRes] = await Promise.all([
+      fetch(`/data/ledger_journal.json?t=${Date.now()}`, { cache: 'no-store' }),
+      fetch(`/data/overnight_risks.json?t=${Date.now()}`, { cache: 'no-store' }),
+    ])
+    if (jRes.ok) {
+      const data = await jRes.json()
+      journal.value = data
+      const latestDay = data?.today_actions?.trading_day || data?.meta?.last_settled_trading_day
+      if (latestDay && /^\d{4}-\d{2}-\d{2}$/.test(latestDay)) {
+        const [y, m] = latestDay.split('-').map(Number)
+        currentYear.value = y
+        currentMonth.value = m
+      }
+    }
+    if (rRes.ok) {
+      overnightRisks.value = await rRes.json()
     }
   } catch (err) {
-    console.warn('读取 ledger_journal.json 失败，使用内置试运行数据:', err)
+    console.warn('读取账簿或夜间风控数据失败，使用内置快照:', err)
   }
 })
 
 const meta = computed(() => journal.value?.meta || {})
+const singleStockMode = computed(() => Boolean(meta.value.single_stock_mode ?? props.fallbackLedger?.single_stock_mode ?? true))
 const initialCapital = computed(() => Number(meta.value.initial_capital || props.fallbackLedger?.initial_capital || 100000))
 const cash = computed(() => Number(journal.value?.cash ?? props.fallbackLedger?.cash ?? 54436))
 const positions = computed(() => {
@@ -47,7 +56,7 @@ const positions = computed(() => {
   }
   return props.fallbackLedger?.positions || []
 })
-const maxPositions = computed(() => Number(props.fallbackLedger?.max_positions || 6))
+const maxPositions = computed(() => Number(meta.value.max_positions || props.fallbackLedger?.max_positions || (singleStockMode.value ? 1 : 6)))
 
 const marketValue = computed(() => {
   if (positions.value.length) {
@@ -83,6 +92,10 @@ const phaseBadgeText = computed(() =>
     : '试运行期 · 至 2026-12-31'
 )
 
+const modeBadgeText = computed(() =>
+  singleStockMode.value ? '单一主攻模式（1 槽位集中）' : `多票分散模式（最多 ${maxPositions.value} 槽位）`
+)
+
 const todayActions = computed(() => {
   if (journal.value?.today_actions) return journal.value.today_actions
   return {
@@ -95,7 +108,14 @@ const todayActions = computed(() => {
 })
 
 const todayActionList = computed(() => todayActions.value.actions || [])
-const todaySkippedNotes = computed(() => todayActions.value.skipped_notes || [])
+const todaySkippedNotes = computed(() => {
+  const base = [...(todayActions.value.skipped_notes || [])]
+  const blocked = overnightRisks.value?.blocked_buys || []
+  for (const b of blocked) {
+    base.push(`夜间公告风控拦截：${b.name}(${b.code}) - ${b.reason}`)
+  }
+  return base
+})
 
 const tomorrowPlan = computed(() => {
   if (journal.value?.tomorrow_plan) return journal.value.tomorrow_plan
@@ -106,7 +126,7 @@ const tomorrowPlan = computed(() => {
     sell_plan: [],
     buy_plan: [],
     swap_plan: [],
-    summary: '市场温度 25.4°（冰点，仓位上限 25%），暂无触发止损/止盈的 T+1 卖出标的，亦不超仓位开新仓，维持观察。',
+    summary: '市场温度 25.4°（冰点，仓位上限 25%），低开 ≤ -3.0% 或跌破止损直接清仓，不达区间不强行开仓。',
   }
 })
 
@@ -126,7 +146,7 @@ const calendarDaysMap = computed(() => {
       pct_display: '+0.00%',
       net_asset: 100000.07,
       total_fee: 30.0,
-      plan_note: '主升情绪建仓 6 只底仓标的，严格执行 T+1 与 -6% 止损 / +12% 止盈。',
+      plan_note: '主升情绪建仓底仓标的，严格执行 T+1 与 -6% 止损 / +12% 止盈。',
       actions: positions.value.map((p) => ({
         action_type: '新开仓',
         name: p.name,
@@ -144,7 +164,7 @@ const calendarDaysMap = computed(() => {
       pct_display: '+0.01%',
       net_asset: netAsset.value,
       total_fee: 0.0,
-      plan_note: '市场温度回落至 25.4° 冰点（仓位上限 25%），现有持仓 T+1 观察。',
+      plan_note: '市场温度回落至 25.4° 冰点（仓位上限 25%），现有持仓 T+1 观察，低开超 -3% 直接清仓。',
       actions: [],
     },
   }
@@ -261,6 +281,7 @@ function exportLedgerJson() {
   const payload = journal.value || {
     exportedAt: new Date().toISOString(),
     account: '观澜量化 · 投资账簿',
+    singleStockMode: singleStockMode.value,
     netAsset: netAsset.value,
     cash: cash.value,
     marketValue: marketValue.value,
@@ -279,7 +300,6 @@ function exportLedgerJson() {
 
 <template>
   <section class="hig-ledger-card" aria-label="观澜量化投资账簿">
-    <!-- 顶部栏：Apple HIG 清晰分组与克制状态 -->
     <div class="hig-ledger-head">
       <div>
         <div class="hig-ledger-title-row">
@@ -287,10 +307,13 @@ function exportLedgerJson() {
           <span class="hig-phase-tag" :class="isOfficialPhase ? 'is-official' : 'is-trial'">
             {{ phaseBadgeText }}
           </span>
+          <span class="hig-mode-tag" :class="singleStockMode ? 'is-single' : 'is-multi'">
+            {{ modeBadgeText }}
+          </span>
           <span class="hig-meta-pill tabular">更新 {{ updatedAt }}</span>
         </div>
         <p class="hig-ledger-sub tabular">
-          初始 ¥{{ formatMoney(initialCapital) }} · 双向万五（不足 1 万按 1 万计，单边最低 ¥5）· 开盘走廊 [-3%, +4%] · 一字涨停不卖/买不进 · 一字跌停顺延止损
+          初始 ¥{{ formatMoney(initialCapital) }} · 双向万五（不足 1 万按 1 万计，单边最低 ¥5）· 建仓区间 [-2%, +2%] · 开盘低开 ≤ -3% 直接清仓 · 止损 -6% / 止盈 +12% · 一字板顺延
         </p>
       </div>
 
@@ -299,7 +322,6 @@ function exportLedgerJson() {
       </button>
     </div>
 
-    <!-- 4 宫格指标卡（强制 4 列桌面排版，杜绝竖排拉长） -->
     <div class="hig-four-grid">
       <div class="hig-stat-cell">
         <div class="hig-stat-label">总资产净值</div>
@@ -331,11 +353,10 @@ function exportLedgerJson() {
       <div class="hig-stat-cell">
         <div class="hig-stat-label">平仓胜负与运行节奏</div>
         <div class="hig-stat-val tabular">{{ winCount }} 盈 / {{ lossCount }} 亏</div>
-        <div class="hig-stat-foot">2027-01-01 正式期无人干预起算</div>
+        <div class="hig-stat-foot">早盘夜间公告风控 + 2027-01-01 正式期</div>
       </div>
     </div>
 
-    <!-- 今日买卖 & 计划明天买卖双栏 -->
     <div class="hig-two-grid">
       <div class="hig-sub-card">
         <div class="hig-sub-top">
@@ -370,7 +391,7 @@ function exportLedgerJson() {
           {{
             todayActions.is_trading_day === false
               ? '今日为非交易日（周末/节假日休市），不执行买卖操作。'
-              : '今日无新增买卖成交，现有持仓按 T+1 与止损/止盈纪律观察。'
+              : '今日无新增买卖成交，现有持仓按 T+1、低开 ≤ -3% 清仓与止损/止盈纪律观察。'
           }}
         </div>
 
@@ -431,6 +452,7 @@ function exportLedgerJson() {
               <span class="hig-code tabular">{{ b.code }}</span>
               <span class="hig-trade-right tabular">
                 拟买 {{ b.shares }} 股 · 参考 ¥{{ Number(b.ref_price).toFixed(2) }}
+                <template v-if="b.buy_band">· 区间 {{ b.buy_band }}</template>
               </span>
             </div>
             <div class="hig-trade-note">{{ b.open_condition || b.reason }}</div>
@@ -439,7 +461,6 @@ function exportLedgerJson() {
       </div>
     </div>
 
-    <!-- 哪天买卖：克制精简的月历网格 -->
     <div class="hig-sub-card hig-mt">
       <div class="hig-sub-top">
         <div>
@@ -496,7 +517,6 @@ function exportLedgerJson() {
       </div>
     </div>
 
-    <!-- 当前持仓明细表 -->
     <div class="hig-sub-card hig-mt">
       <div class="hig-sub-top">
         <div>
@@ -556,7 +576,6 @@ function exportLedgerJson() {
       </div>
     </div>
 
-    <!-- 点击日历日期详情弹窗 -->
     <div v-if="selectedDay" class="hig-sheet-backdrop" @click.self="selectedDay = null">
       <div class="hig-sheet" role="dialog" aria-modal="true">
         <div class="hig-sheet-top">
@@ -632,7 +651,8 @@ function exportLedgerJson() {
   letter-spacing: -0.015em;
 }
 
-.hig-phase-tag {
+.hig-phase-tag,
+.hig-mode-tag {
   font-size: 11.5px;
   font-weight: 500;
   padding: 2px 9px;
@@ -649,6 +669,18 @@ function exportLedgerJson() {
   background: rgba(76, 212, 152, 0.15);
   color: #5be0a8;
   border: 1px solid rgba(76, 212, 152, 0.3);
+}
+
+.hig-mode-tag.is-single {
+  background: rgba(255, 193, 72, 0.14);
+  color: #ffd066;
+  border: 1px solid rgba(255, 193, 72, 0.28);
+}
+
+.hig-mode-tag.is-multi {
+  background: rgba(255, 255, 255, 0.05);
+  color: #b8c0d2;
+  border: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 .hig-meta-pill {
