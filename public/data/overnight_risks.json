@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-15 16:29:25",
+  "updated_at": "2026-12-15 16:47:27",
   "trading_day": "2026-12-15",
   "checked_count": 6,
   "blocked_buy_count": 0,
@@ -12,7 +12,8 @@
       "code6": "002685",
       "name": "华东重机",
       "roles": [
-        "当前持仓"
+        "当前持仓",
+        "计划卖出"
       ],
       "risk_level": "LOW",
       "action": "ALLOW",
@@ -29,7 +30,8 @@
       "code6": "600150",
       "name": "中国船舶",
       "roles": [
-        "当前持仓"
+        "当前持仓",
+        "计划卖出"
       ],
       "risk_level": "LOW",
       "action": "ALLOW",
@@ -42,7 +44,8 @@
       "code6": "000158",
       "name": "常山北明",
       "roles": [
-        "当前持仓"
+        "当前持仓",
+        "计划卖出"
       ],
       "risk_level": "LOW",
       "action": "ALLOW",
@@ -55,7 +58,8 @@
       "code6": "301316",
       "name": "慧博云通",
       "roles": [
-        "当前持仓"
+        "当前持仓",
+        "计划卖出"
       ],
       "risk_level": "LOW",
       "action": "ALLOW",
@@ -68,7 +72,8 @@
       "code6": "002268",
       "name": "电科网安",
       "roles": [
-        "当前持仓"
+        "当前持仓",
+        "计划卖出"
       ],
       "risk_level": "LOW",
       "action": "ALLOW",
@@ -81,7 +86,8 @@
       "code6": "300766",
       "name": "每日互动",
       "roles": [
-        "当前持仓"
+        "当前持仓",
+        "计划卖出"
       ],
       "risk_level": "LOW",
       "action": "ALLOW",
