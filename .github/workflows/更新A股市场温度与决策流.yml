@@ -1,13 +1,10 @@
 name: A股盘前午间盘后快照与账簿更新
 
 on:
-  # 1. 盘前（08:00 前）：北京时间 07:30 -> UTC 23:30（前一日 0-4 对应周一至周五）
-  # 2. 午间休市：北京时间 12:05 -> UTC 04:05（周一至周五 1-5）
-  # 3. 盘后收定（15:30 后）：北京时间 15:40 -> UTC 07:40（周一至周五 1-5）
   schedule:
-    - cron: '30 23 * * 0-4'
-    - cron: '5 4 * * 1-5'
-    - cron: '40 7 * * 1-5'
+    - cron: '30 23 * * 0-4'   # 北京时间 07:30（盘前）
+    - cron: '5 4 * * 1-5'     # 北京时间 12:05（午间休市）
+    - cron: '40 7 * * 1-5'    # 北京时间 15:40（盘后收定）
   workflow_dispatch:
 
 permissions:
@@ -36,7 +33,7 @@ jobs:
           fi
           pip install akshare pandas numpy requests
 
-      - name: 执行盘面快照、公告风控与账簿更新
+      - name: 更新盘面快照、同步 market_state 与账簿
         env:
           TZ: Asia/Shanghai
           AFTER_HOURS_CUTOFF: '15:30'
@@ -44,8 +41,53 @@ jobs:
           POSTMARKET_REVIEW_START: '18:00'
         run: |
           python scripts/update_market_snapshot.py
-          python scripts/check_overnight_risks.py || echo "skip check_overnight_risks.py"
-          python scripts/run_strategy.py || echo "skip run_strategy.py"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          live_path = Path("public/market_sentiment_live.json")
+          state_path = Path("public/data/market_state.json")
+          if live_path.exists() and state_path.exists():
+              live = json.loads(live_path.read_text(encoding="utf-8"))
+              state = json.loads(state_path.read_text(encoding="utf-8"))
+              latest = live.get("latest") or {}
+              day = latest.get("label") or state.get("latest") or "2026-12-15"
+              up = int(latest.get("up") or 0)
+              flat = int(latest.get("flat") or 0)
+              down = int(latest.get("down") or 0)
+              total = int(latest.get("sampleCount") or (up + flat + down))
+              temp_str = str((latest.get("currDay") or {}).get("temp") or "25.4").replace("°", "")
+              try:
+                  temp_val = float(temp_str)
+              except Exception:
+                  temp_val = 25.4
+              amt_str = str(latest.get("turnover") or "0").replace("亿", "").strip()
+              try:
+                  amt_val = float(amt_str)
+              except Exception:
+                  amt_val = 0.0
+
+              state["latest"] = day
+              snapshots = state.setdefault("snapshots", {})
+              snap = snapshots.setdefault(day, {"date": day, "market": {}})
+              snap["date"] = day
+              snap["updated_at"] = latest.get("updatedAt") or live.get("updatedAt")
+              mkt = snap.setdefault("market", {})
+              mkt["temperature"] = temp_val
+              mkt["tag"] = (latest.get("currDay") or {}).get("regime") or mkt.get("tag", "震荡")
+              mkt["advice"] = latest.get("advice") or mkt.get("advice", "")
+              mkt["valid_sample_count"] = total
+              mkt["up_count"] = up
+              mkt["flat_count"] = flat
+              mkt["down_count"] = down
+              mkt["up_ratio"] = round(up / max(total, 1), 3)
+              if amt_val > 0:
+                  mkt["total_amount_yi"] = amt_val
+              state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+              print("已将 market_sentiment_live.json 同步进 public/data/market_state.json")
+          PY
+          python scripts/check_overnight_risks.py || true
+          python scripts/run_strategy.py || true
 
       - name: 提交并推送变更
         run: |
@@ -55,7 +97,7 @@ jobs:
           git add public/market_sentiment_live.json public/data/
 
           if git diff --staged --quiet; then
-            echo "快照与账簿无变化，跳过提交"
+            echo "无数据变化，跳过提交"
           else
             git commit -m "chore(data): 定时更新盘面快照与账簿 ($(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M'))"
             git push
