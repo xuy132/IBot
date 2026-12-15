@@ -1,4 +1,5 @@
 <script setup>
+import InvestmentLedger from './components/InvestmentLedger.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 const INDEX_META = [
@@ -10,7 +11,6 @@ const INDEX_META = [
 // 交易日快照切换状态（默认对齐当前 2026-12-15 盘面，支持切换历史快照）
 const activeDate = ref('2026-12-15')
 const activeFilter = ref('全部')
-const activeLedgerTab = ref('positions') // 'positions' | 'orders'
 const showMethodologyNote = ref(false)
 const quoteErrorMsg = ref('')
 
@@ -108,14 +108,25 @@ const candidates = ref([
   { name: '积成电子', code: 'sz002339', tag: '2策略共振·趋势回踩+资金活跃', score: 82, detail: '量比1.1倍，换手13.82%', price: '¥7.36', pct: '+5.60%', turnover: '13.82%', overhang: '14% 轻套牢', stop: '¥6.92', target: '¥8.24', isUp: true, category: '均线多头' },
 ])
 
-const positions = ref([
-  { name: '华东重机', code: 'sz002685', qty: '900 股', sellable: '可卖 900', cost: '¥10.296', price: '¥10.30', stop: '¥9.67', target: '¥11.52', pnl: '0.00', pnlPct: '0.00%', strategy: '放量趋势突破', time: '2026-12-14 15:52:57' },
-  { name: '中国船舶', code: 'sh600150', qty: '200 股', sellable: '可卖 200', cost: '¥36.895', price: '¥36.90', stop: '¥34.66', target: '¥41.29', pnl: '0.00', pnlPct: '0.00%', strategy: '均线多头蓄势', time: '2026-12-14 15:52:57' },
-  { name: '常山北明', code: 'sz000158', qty: '300 股', sellable: '可卖 300', cost: '¥25.197', price: '¥25.20', stop: '¥23.67', target: '¥28.20', pnl: '0.00', pnlPct: '0.00%', strategy: '均线多头蓄势', time: '2026-12-14 15:52:57' },
-  { name: '慧博云通', code: 'sz301316', qty: '100 股', sellable: '可卖 100', cost: '¥60.050', price: '¥60.05', stop: '¥56.40', target: '¥67.20', pnl: '0.00', pnlPct: '0.00%', strategy: '均线多头蓄势', time: '2026-12-14 15:52:57' },
-  { name: '电科网安', code: 'sz002268', qty: '300 股', sellable: '可卖 300', cost: '¥25.747', price: '¥25.75', stop: '¥24.19', target: '¥28.82', pnl: '0.00', pnlPct: '0.00%', strategy: '均线多头蓄势', time: '2026-12-14 15:52:57' },
-  { name: '每日互动', code: 'sz300766', qty: '300 股', sellable: '可卖 300', cost: '¥25.437', price: '¥25.44', stop: '¥23.89', target: '¥28.47', pnl: '0.00', pnlPct: '0.00%', strategy: '放量趋势突破', time: '2026-12-14 15:52:57' },
-])
+const fallbackLedger = ref({
+  initial_capital: 100000,
+  cash: 54436.0,
+  market_value: 45564.07,
+  buy_fee: 30.0,
+  sell_fee: 0.0,
+  win_count: 0,
+  loss_count: 0,
+  max_positions: 6,
+  updated_at: '2026-12-15 12:07:05',
+  positions: [
+    { code: 'sz002685', name: '华东重机', shares: 900, sellable_shares: 900, buy_date: '2026-12-14', avg_cost_with_fee: 10.296, last_price: 10.30, stop_loss: 9.67, take_profit: 11.52, strategy: '放量趋势突破', opened_at: '2026-12-14 15:52:57' },
+    { code: 'sh600150', name: '中国船舶', shares: 200, sellable_shares: 200, buy_date: '2026-12-14', avg_cost_with_fee: 36.895, last_price: 36.90, stop_loss: 34.66, take_profit: 41.29, strategy: '均线多头蓄势', opened_at: '2026-12-14 15:52:57' },
+    { code: 'sz000158', name: '常山北明', shares: 300, sellable_shares: 300, buy_date: '2026-12-14', avg_cost_with_fee: 25.197, last_price: 25.20, stop_loss: 23.67, take_profit: 28.20, strategy: '均线多头蓄势', opened_at: '2026-12-14 15:52:57' },
+    { code: 'sz301316', name: '慧博云通', shares: 100, sellable_shares: 100, buy_date: '2026-12-14', avg_cost_with_fee: 60.050, last_price: 60.05, stop_loss: 56.40, take_profit: 67.20, strategy: '均线多头蓄势', opened_at: '2026-12-14 15:52:57' },
+    { code: 'sz002268', name: '电科网安', shares: 300, sellable_shares: 300, buy_date: '2026-12-14', avg_cost_with_fee: 25.747, last_price: 25.75, stop_loss: 24.19, take_profit: 28.82, strategy: '均线多头蓄势', opened_at: '2026-12-14 15:52:57' },
+    { code: 'sz300766', name: '每日互动', shares: 300, sellable_shares: 300, buy_date: '2026-12-14', avg_cost_with_fee: 25.437, last_price: 25.44, stop_loss: 23.89, take_profit: 28.47, strategy: '放量趋势突破', opened_at: '2026-12-14 15:52:57' },
+  ],
+})
 
 const currentSnap = computed(() => snapshots[activeDate.value] || snapshots['2026-12-15'])
 
@@ -188,24 +199,6 @@ async function fetchLiveIndices() {
   } catch (err) {
     quoteErrorMsg.value = err?.message || '实时指数请求异常'
   }
-}
-
-function exportLedgerJson() {
-  const payload = {
-    exportedAt: new Date().toISOString(),
-    account: '观澜量化 · 无人干预模拟账簿',
-    nav: 100000.07,
-    cash: 54436.0,
-    marketValue: 45564.07,
-    positions: positions.value,
-  }
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `guanlan-ledger-${activeDate.value}.json`
-  a.click()
-  URL.revokeObjectURL(url)
 }
 
 onMounted(() => {
@@ -464,122 +457,8 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <!-- 观澜量化 · 投资账簿 -->
-      <section class="hig-card">
-        <div class="section-head">
-          <div>
-            <div class="title-with-pill">
-              <h2 class="section-title">观澜量化 · 投资账簿</h2>
-              <span class="status-pill">试运行至 2026-12-31 · 无人干预</span>
-            </div>
-            <p class="section-desc tabular">
-              初始 ¥100,000 · 买卖双向万五佣金（不足 1 万元按 1 万元计，单边最低 5 元）· 严格 T+1 闭环
-            </p>
-          </div>
-
-          <div class="action-group">
-            <button type="button" class="ghost-btn" @click="exportLedgerJson">导出账簿 JSON</button>
-          </div>
-        </div>
-
-        <div class="kpi-grid-4 ledger-kpis">
-          <div class="kpi-tile">
-            <div class="kpi-label">总资产净值</div>
-            <div class="kpi-main tabular">¥100,000.07</div>
-            <div class="kpi-foot tabular">净盈亏（已扣双边费）<span class="text-up">+0.07 (+0.00%)</span></div>
-          </div>
-
-          <div class="kpi-tile">
-            <div class="kpi-label">持仓市值 / 仓位</div>
-            <div class="kpi-main tabular">¥45,564.07</div>
-            <div class="kpi-foot tabular">当前仓位占用 45.6%</div>
-          </div>
-
-          <div class="kpi-tile">
-            <div class="kpi-label">可用现金</div>
-            <div class="kpi-main tabular">¥54,436.00</div>
-            <div class="kpi-foot tabular">累计交易费 ¥30.00（买 ¥30 / 卖 ¥0）</div>
-          </div>
-
-          <div class="kpi-tile">
-            <div class="kpi-label">平仓胜负统计</div>
-            <div class="kpi-main tabular">0 盈 / 0 亏</div>
-            <div class="kpi-foot tabular">当前持仓 6 / 6 标的</div>
-          </div>
-        </div>
-
-        <div class="ledger-toolbar">
-          <div class="segmented">
-            <button
-              type="button"
-              class="seg-btn"
-              :class="{ 'is-active': activeLedgerTab === 'positions' }"
-              @click="activeLedgerTab = 'positions'"
-            >
-              当前持仓 ({{ positions.length }} / 6)
-            </button>
-            <button
-              type="button"
-              class="seg-btn"
-              :class="{ 'is-active': activeLedgerTab === 'orders' }"
-              @click="activeLedgerTab = 'orders'"
-            >
-              全自动交易流水 (6)
-            </button>
-          </div>
-          <span class="muted tabular">净值快照：2 个记录点</span>
-        </div>
-
-        <div v-if="activeLedgerTab === 'positions'" class="table-scroll">
-          <table class="hig-table">
-            <thead>
-              <tr>
-                <th>标的</th>
-                <th>持仓 / T+1 可卖</th>
-                <th class="num-col">含费成本 / 现价</th>
-                <th>止损 / 止盈位</th>
-                <th class="num-col">浮动盈亏</th>
-                <th>策略来源</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="pos in positions" :key="pos.code">
-                <td>
-                  <div class="stock-cell">
-                    <span class="stock-name">{{ pos.name }}</span>
-                    <span class="stock-code tabular">{{ pos.code }}</span>
-                  </div>
-                </td>
-                <td class="tabular">
-                  <div>{{ pos.qty }}</div>
-                  <div class="cell-sub">{{ pos.sellable }}</div>
-                </td>
-                <td class="num-col tabular">
-                  <div class="cell-sub">成本 {{ pos.cost }}</div>
-                  <div class="price-strong">{{ pos.price }}</div>
-                </td>
-                <td class="tabular">
-                  <span class="anchor-stop">损 {{ pos.stop }}</span>
-                  <span class="anchor-sep"> / </span>
-                  <span class="anchor-target">盈 {{ pos.target }}</span>
-                </td>
-                <td class="num-col tabular">
-                  <div>{{ pos.pnl }}</div>
-                  <div class="cell-sub">{{ pos.pnlPct }}</div>
-                </td>
-                <td>
-                  <div>{{ pos.strategy }}</div>
-                  <div class="cell-sub tabular">{{ pos.time }}</div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div v-else class="empty-panel">
-          已执行 6 笔自动开仓指令（2026-12-14 15:52:57），当前无未平仓异常与撤单记录。
-        </div>
-      </section>
+      <!-- 独立模块：观澜量化 · 投资账簿（今日买卖 / 明日计划 / 试运行与 2027-01-01 正式期 / 作战月历） -->
+      <InvestmentLedger :fallback-ledger="fallbackLedger" />
 
       <footer class="hig-footer tabular">
         <div>数据来源：校验行情缓存 &amp; 公开行情接口 · 仅供观察与学习，不构成投资建议</div>
@@ -1196,54 +1075,6 @@ onUnmounted(() => {
 .anchor-sep {
   color: #677084;
   margin: 0 3px;
-}
-
-.ledger-kpis {
-  margin-bottom: 14px;
-}
-
-.ledger-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.segmented {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.seg-btn {
-  padding: 6px 13px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: #9aa4b8;
-  font-size: 12.5px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.seg-btn.is-active {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  font-weight: 500;
-}
-
-.empty-panel {
-  padding: 24px 16px;
-  text-align: center;
-  font-size: 12.5px;
-  color: #8c95a8;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px dashed rgba(255, 255, 255, 0.09);
 }
 
 .hig-footer {

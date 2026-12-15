@@ -2539,5 +2539,44 @@
         }
       ]
     }
+  },
+  "ledger": {
+    "module_title": "观澜量化 · 投资账簿",
+    "phase_label": "试运行期（至 2026-12-31）",
+    "trial_end_date": "2026-12-31",
+    "official_start_date": "2027-01-01",
+    "initial_capital": 100000.0,
+    "net_asset": 100008.0,
+    "cash": 54436.0,
+    "market_value": 45572.0,
+    "net_pnl": 8.0,
+    "net_pnl_pct": 0.01,
+    "realized_pnl": 0.0,
+    "unrealized_pnl": 8.0,
+    "total_fee": 30.0,
+    "buy_fee": 30.0,
+    "sell_fee": 0.0,
+    "win_count": 0,
+    "loss_count": 0,
+    "position_count": 6,
+    "max_positions": 6,
+    "today_actions": {
+      "trading_day": "2026-12-15",
+      "is_trading_day": true,
+      "status_label": "今日无成交 · 持仓 T+1 观察",
+      "actions": [],
+      "skipped_notes": []
+    },
+    "tomorrow_plan": {
+      "target_trading_day": "2026-12-16",
+      "regime": "冰点",
+      "max_position_pct": 25,
+      "sell_plan": [],
+      "buy_plan": [],
+      "swap_plan": [],
+      "hold_notes": [],
+      "summary": "市场温度 25.4°（冰点，仓位上限 25%），暂无触发止损/止盈的 T+1 卖出标的，亦不超仓位开新仓，维持观察。"
+    },
+    "updated_at": "2026-12-15 13:26:46"
   }
 }
