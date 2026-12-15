@@ -1,0 +1,93 @@
+{
+  "updated_at": "2026-12-15 16:29:25",
+  "trading_day": "2026-12-15",
+  "checked_count": 6,
+  "blocked_buy_count": 0,
+  "position_alert_count": 0,
+  "blocked_buys": [],
+  "position_alerts": [],
+  "details": [
+    {
+      "code": "sz002685",
+      "code6": "002685",
+      "name": "华东重机",
+      "roles": [
+        "当前持仓"
+      ],
+      "risk_level": "LOW",
+      "action": "ALLOW",
+      "reason": "未检出夜间高危利空公告，风控通过",
+      "sample_titles": [
+        "华东重机:北京市中伦律师事务所关于无锡华东重型机械股份有限公司2026年度以简易程序向特定对象发行股票发行过程及认购对象合规性的法律意见书",
+        "华东重机:无锡华东重型机械股份有限公司2026年度以简易程序向特定对象发行股票发行情况报告书",
+        "华东重机:中泰证券股份有限公司关于无锡华东重型机械股份有限公司2026年度以简易程序向特定对象发行股票发行过程和认购对象合规性的报告"
+      ],
+      "checked_date": "2026-12-15"
+    },
+    {
+      "code": "sh600150",
+      "code6": "600150",
+      "name": "中国船舶",
+      "roles": [
+        "当前持仓"
+      ],
+      "risk_level": "LOW",
+      "action": "ALLOW",
+      "reason": "未检出夜间高危利空公告，风控通过",
+      "sample_titles": [],
+      "checked_date": "2026-12-15"
+    },
+    {
+      "code": "sz000158",
+      "code6": "000158",
+      "name": "常山北明",
+      "roles": [
+        "当前持仓"
+      ],
+      "risk_level": "LOW",
+      "action": "ALLOW",
+      "reason": "未检出夜间高危利空公告，风控通过",
+      "sample_titles": [],
+      "checked_date": "2026-12-15"
+    },
+    {
+      "code": "sz301316",
+      "code6": "301316",
+      "name": "慧博云通",
+      "roles": [
+        "当前持仓"
+      ],
+      "risk_level": "LOW",
+      "action": "ALLOW",
+      "reason": "未检出夜间高危利空公告，风控通过",
+      "sample_titles": [],
+      "checked_date": "2026-12-15"
+    },
+    {
+      "code": "sz002268",
+      "code6": "002268",
+      "name": "电科网安",
+      "roles": [
+        "当前持仓"
+      ],
+      "risk_level": "LOW",
+      "action": "ALLOW",
+      "reason": "未检出夜间高危利空公告，风控通过",
+      "sample_titles": [],
+      "checked_date": "2026-12-15"
+    },
+    {
+      "code": "sz300766",
+      "code6": "300766",
+      "name": "每日互动",
+      "roles": [
+        "当前持仓"
+      ],
+      "risk_level": "LOW",
+      "action": "ALLOW",
+      "reason": "未检出夜间高危利空公告，风控通过",
+      "sample_titles": [],
+      "checked_date": "2026-12-15"
+    }
+  ]
+}
