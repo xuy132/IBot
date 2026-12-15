@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15 15:44:05",
+  "updatedAt": "2026-12-15 15:48:03",
   "mode": "github-action-live",
   "isRealData": true,
   "scheduleConfig": {
@@ -19,7 +19,7 @@
     "badge": "最新",
     "stageLabel": "盘后收定（15:30后）",
     "sampleCount": 5384,
-    "updatedAt": "2026-12-15 15:44:05",
+    "updatedAt": "2026-12-15 15:48:03",
     "currDay": {
       "date": "12-15",
       "regime": "震荡",
