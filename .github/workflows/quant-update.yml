@@ -1,51 +1,60 @@
-name: Quant Market & Ledger Daily Update
+name: 更新A股市场温度与决策流
 
 on:
+  # 早盘前（北京时间 08:00 之前）：07:20 CST -> 23:20 UTC（前一日）
+  # 盘中采样：10:30 CST (02:30 UTC)、14:00 CST (06:00 UTC)
+  # 盘后收定（15:30 后）：15:40 CST -> 07:40 UTC
+  # 盘后复盘（北京时间 18:00 之后）：18:30 CST (10:30 UTC)、20:00 CST (12:00 UTC)
   schedule:
-    # 北京时间 (UTC+8) 09:15 早盘风控与开盘巡检（UTC 01:15）
-    - cron: "15 0 * * 1-5"
-    # 北京时间 (UTC+8) 15:15 盘后信号、明日区间计划与账簿日结（UTC 07:15）
-    - cron: "15 10 * * 1-5"
+    - cron: '20 23 * * 0-4'
+    - cron: '30 2 * * 1-5'
+    - cron: '0 6 * * 1-5'
+    - cron: '40 7 * * 1-5'
+    - cron: '30 10 * * 1-5'
+    - cron: '0 12 * * 1-5'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  update-quant-ledger:
+  update-market-sentiment:
     runs-on: ubuntu-latest
-    steps:
-      - name: 检出仓库代码与最新状态
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+    timeout-minutes: 5
 
-      - name: 配置 Python 环境与依赖
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Python 环境
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-          cache: "pip"
+          python-version: '3.12'
+          cache: 'pip'
 
-      - name: 安装 Python 依赖
+      - name: 安装数据采集依赖
         run: |
-          if [ -f scripts/requirements.txt ]; then
-            pip install -r scripts/requirements.txt
-          elif [ -f requirements.txt ]; then
-            pip install -r requirements.txt
-          fi
+          python -m pip install --upgrade pip
+          pip install akshare pandas requests
 
-      - name: 早盘/定时过夜间公告风险、更新行情并执行账簿结算
+      - name: 执行全市场真实行情快照采集（15:30 盘后口径 / 08:00 前早盘 / 18:00 后复盘）
+        env:
+          TZ: Asia/Shanghai
+          AFTER_HOURS_CUTOFF: '15:30'
+          PREMARKET_DEADLINE: '08:00'
+          POSTMARKET_REVIEW_START: '18:00'
         run: |
-          python scripts/check_overnight_risks.py || true
-          python scripts/fetch_market_cache.py || true
-          python scripts/generate_signals.py || true
-          python scripts/run_strategy.py
+          python scripts/update_market_snapshot.py
 
-      - name: 自动回写数据与账簿到仓库
+      - name: 检查快照变更并自动提交推送
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/market_state.json public/data/ledger_journal.json public/data/overnight_risks.json
-          git diff --cached --quiet || git commit -m "chore(ledger): automated risk check, market & ledger update"
-          git pull --rebase origin main || true
-          git push
+
+          git add public/market_sentiment_live.json
+          if git diff --staged --quiet; then
+            echo "快照内容无变化，跳过提交"
+          else
+            git commit -m "chore(data): 更新盘面快照 [15:30收定口径] ($(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M'))"
+            git push
+          fi
