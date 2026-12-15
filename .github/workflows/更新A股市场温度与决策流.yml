@@ -1,26 +1,22 @@
-name: 更新A股市场温度与决策流
+name: A股盘前午间盘后快照与账簿更新
 
 on:
-  # 早盘前（北京时间 08:00 之前）：07:20 CST -> 23:20 UTC（前一日）
-  # 盘中采样：10:30 CST (02:30 UTC)、14:00 CST (06:00 UTC)
-  # 盘后收定（15:30 后）：15:40 CST -> 07:40 UTC
-  # 盘后复盘（北京时间 18:00 之后）：18:30 CST (10:30 UTC)、20:00 CST (12:00 UTC)
+  # 1. 盘前（08:00 前）：北京时间 07:30 -> UTC 23:30（前一日 0-4 对应周一至周五）
+  # 2. 午间休市：北京时间 12:05 -> UTC 04:05（周一至周五 1-5）
+  # 3. 盘后收定（15:30 后）：北京时间 15:40 -> UTC 07:40（周一至周五 1-5）
   schedule:
-    - cron: '20 23 * * 0-4'
-    - cron: '30 2 * * 1-5'
-    - cron: '0 6 * * 1-5'
+    - cron: '30 23 * * 0-4'
+    - cron: '5 4 * * 1-5'
     - cron: '40 7 * * 1-5'
-    - cron: '30 10 * * 1-5'
-    - cron: '0 12 * * 1-5'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  update-market-sentiment:
+  update-quant-snapshot:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
       - name: 检出仓库代码
@@ -32,12 +28,15 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: 安装数据采集依赖
+      - name: 安装依赖
         run: |
           python -m pip install --upgrade pip
-          pip install akshare pandas requests
+          if [ -f scripts/requirements.txt ]; then
+            pip install -r scripts/requirements.txt
+          fi
+          pip install akshare pandas numpy requests
 
-      - name: 执行全市场真实行情快照采集（15:30 盘后口径 / 08:00 前早盘 / 18:00 后复盘）
+      - name: 执行盘面快照、公告风控与账簿更新
         env:
           TZ: Asia/Shanghai
           AFTER_HOURS_CUTOFF: '15:30'
@@ -45,16 +44,19 @@ jobs:
           POSTMARKET_REVIEW_START: '18:00'
         run: |
           python scripts/update_market_snapshot.py
+          python scripts/check_overnight_risks.py || echo "skip check_overnight_risks.py"
+          python scripts/run_strategy.py || echo "skip run_strategy.py"
 
-      - name: 检查快照变更并自动提交推送
+      - name: 提交并推送变更
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add public/market_sentiment_live.json
+          git add public/market_sentiment_live.json public/data/
+
           if git diff --staged --quiet; then
-            echo "快照内容无变化，跳过提交"
+            echo "快照与账簿无变化，跳过提交"
           else
-            git commit -m "chore(data): 更新盘面快照 [15:30收定口径] ($(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M'))"
+            git commit -m "chore(data): 定时更新盘面快照与账簿 ($(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M'))"
             git push
           fi
