@@ -1,5 +1,6 @@
 ﻿import json
 import os
+import re
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -19,15 +20,79 @@ def resolve_session_stage(now: datetime) -> tuple[str, str]:
     return "intraday", "盘中监测"
 
 
-def fetch_breadth_dataframe() -> tuple[pd.DataFrame, str]:
-    df = ak.stock_zh_a_spot_sina()
-    if df is None or df.empty:
-        raise RuntimeError("ak.stock_zh_a_spot_sina() 返回为空")
-    return df, "akshare.stock_zh_a_spot_sina"
+def normalize_symbol(raw: object) -> str:
+    s = str(raw or "").strip().lower()
+    s = re.sub(r"^(sh|sz|bj)", "", s)
+    return s
+
+
+def pick_col(df: pd.DataFrame, candidates: list[str]) -> str | None:
+    for col in candidates:
+        if col in df.columns:
+            return col
+    return None
+
+
+def standardize_df(df: pd.DataFrame, market_tag: str) -> pd.DataFrame:
+    code_col = pick_col(df, ["代码", "symbol", "证券代码"])
+    name_col = pick_col(df, ["名称", "name", "证券简称"])
+    price_col = pick_col(df, ["最新价", "trade", "收盘价"])
+    pct_col = pick_col(df, ["涨跌幅", "changepercent", "幅度"])
+    vol_col = pick_col(df, ["成交量", "volume"])
+    amt_col = pick_col(df, ["成交额", "amount"])
+
+    if not all([name_col, price_col, pct_col]):
+        raise RuntimeError(f"[{market_tag}] 缺少必要字段，当前字段: {list(df.columns)}")
+
+    out = pd.DataFrame()
+    out["symbol"] = (
+        df[code_col].map(normalize_symbol)
+        if code_col
+        else df[name_col].astype(str).str.strip()
+    )
+    out["name"] = df[name_col].fillna("").astype(str).str.strip()
+    out["price"] = pd.to_numeric(df[price_col], errors="coerce")
+    out["pct"] = pd.to_numeric(df[pct_col], errors="coerce")
+    out["vol"] = pd.to_numeric(df[vol_col], errors="coerce") if vol_col else pd.NA
+    out["amt"] = pd.to_numeric(df[amt_col], errors="coerce") if amt_col else 0.0
+    out["market"] = market_tag
+    return out
+
+
+def fetch_hs_and_bjs() -> tuple[pd.DataFrame, str]:
+    hs_raw = ak.stock_zh_a_spot_sina()
+    if hs_raw is None or hs_raw.empty:
+        raise RuntimeError("沪深行情接口 ak.stock_zh_a_spot_sina() 返回为空")
+
+    hs_df = standardize_df(hs_raw, "HS")
+    sources = ["akshare.stock_zh_a_spot_sina"]
+
+    # 尝试补充北交所行情（兼容新号段 920 及常见接口命名）
+    bjs_df = pd.DataFrame()
+    for fn_name in ("stock_bjs_spot_sina", "stock_bj_a_spot_sina"):
+        fn = getattr(ak, fn_name, None)
+        if callable(fn):
+            try:
+                raw_bjs = fn()
+                if raw_bjs is not None and not raw_bjs.empty:
+                    bjs_df = standardize_df(raw_bjs, "BJS")
+                    sources.append(f"akshare.{fn_name}")
+                    break
+            except Exception as exc:
+                print(f"[提示] 尝试 {fn_name} 补充北交所失败（已跳过不中断主流程）: {exc}")
+
+    if not bjs_df.empty:
+        merged = pd.concat([hs_df, bjs_df], ignore_index=True)
+        merged = merged.drop_duplicates(subset=["symbol"], keep="last")
+    else:
+        # 若独立北交所接口不可用，仍保留主表中可能已含有的 bj / 920 标的并去重
+        merged = hs_df.drop_duplicates(subset=["symbol"], keep="last")
+
+    return merged, "+".join(sources)
 
 
 def main() -> None:
-    print("开始拉取全市场行情快照...")
+    print("开始拉取全市场行情快照（含北交所补全尝试）...")
     tz = ZoneInfo("Asia/Shanghai")
     now = datetime.now(tz)
     date_str = now.strftime("%Y-%m-%d")
@@ -35,55 +100,33 @@ def main() -> None:
     updated_at = now.strftime("%Y-%m-%d %H:%M:%S")
     stage_code, stage_label = resolve_session_stage(now)
 
-    df, source_name = fetch_breadth_dataframe()
+    merged, source_name = fetch_hs_and_bjs()
 
-    name_col = "名称" if "名称" in df.columns else None
-    price_col = "最新价" if "最新价" in df.columns else None
-    pct_col = "涨跌幅" if "涨跌幅" in df.columns else ("幅度" if "幅度" in df.columns else None)
-    vol_col = "成交量" if "成交量" in df.columns else None
-    amt_col = "成交额" if "成交额" in df.columns else None
-
-    if not all([name_col, price_col, pct_col]):
-        raise RuntimeError(f"行情表缺少必要字段，当前字段: {list(df.columns)}")
-
-    work = df.copy()
-    work[price_col] = pd.to_numeric(work[price_col], errors="coerce")
-    work[pct_col] = pd.to_numeric(work[pct_col], errors="coerce")
-    if vol_col:
-        work[vol_col] = pd.to_numeric(work[vol_col], errors="coerce")
-    if amt_col:
-        work[amt_col] = pd.to_numeric(work[amt_col], errors="coerce")
-
-    name_series = work[name_col].fillna("").astype(str)
-    invalid_name = name_series.str.contains(r"^\*?ST|退市", case=False, regex=True)
-
+    # 仅保留有效名称、有效价格、有效涨跌幅，并剔除零成交停牌股
     mask = (
-        name_series.str.strip().ne("")
-        & (~invalid_name)
-        & work[price_col].notna()
-        & (work[price_col] > 0)
-        & work[pct_col].notna()
+        merged["name"].ne("")
+        & merged["price"].notna()
+        & (merged["price"] > 0)
+        & merged["pct"].notna()
+        & (merged["vol"].isna() | (merged["vol"] > 0))
     )
-    if vol_col:
-        mask = mask & work[vol_col].notna() & (work[vol_col] > 0)
+    valid = merged[mask].copy()
 
-    valid = work[mask].copy()
-    up_count = int((valid[pct_col] > 0).sum())
-    down_count = int((valid[pct_col] < 0).sum())
-    flat_count = int((valid[pct_col] == 0).sum())
+    up_count = int((valid["pct"] > 0).sum())
+    down_count = int((valid["pct"] < 0).sum())
+    flat_count = int((valid["pct"] == 0).sum())
     sample_count = int(up_count + down_count + flat_count)
 
     if sample_count < 1000:
         raise RuntimeError(f"有效样本数异常偏少 ({sample_count})，已中止写入")
 
+    bjs_valid_count = int(valid["symbol"].astype(str).str.startswith("920").sum())
+
     up_ratio_num = (up_count / sample_count) * 100.0
     up_ratio_str = f"{up_ratio_num:.1f}%"
 
-    turnover_yi = "—"
-    if amt_col:
-        amt_sum = float(valid[amt_col].fillna(0).sum())
-        if amt_sum > 0:
-            turnover_yi = f"{amt_sum / 1e8:.1f}亿"
+    amt_sum = float(pd.to_numeric(valid["amt"], errors="coerce").fillna(0).sum())
+    turnover_yi = f"{amt_sum / 1e8:.1f}亿" if amt_sum > 0 else "—"
 
     temp_num = round(max(15.0, min(88.0, 50.0 + (up_ratio_num / 100.0 - 0.45) * 75.0)), 1)
     if temp_num >= 68.0:
@@ -111,6 +154,7 @@ def main() -> None:
         "meta": {
             "source": source_name,
             "validSampleCount": sample_count,
+            "bjs920Count": bjs_valid_count,
         },
         "latest": {
             "label": date_str,
@@ -139,7 +183,7 @@ def main() -> None:
     out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(
         f"[{stage_label}] 成功更新快照 -> {out_path}: "
-        f"涨 {up_count} / 平 {flat_count} / 跌 {down_count} (共 {sample_count})"
+        f"涨 {up_count} / 平 {flat_count} / 跌 {down_count} (共 {sample_count}, 920北交所样本 {bjs_valid_count}) | 来源: {source_name}"
     )
 
 
