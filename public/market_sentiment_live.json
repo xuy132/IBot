@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16 08:17:15",
+  "updatedAt": "2026-12-16 12:50:28",
   "mode": "github-action-live",
   "isRealData": true,
   "scheduleConfig": {
@@ -12,26 +12,26 @@
   },
   "meta": {
     "source": "akshare.stock_zh_a_spot_sina",
-    "validSampleCount": 5577,
+    "validSampleCount": 5575,
     "bjs920Count": 359
   },
   "latest": {
     "label": "2026-12-16",
     "badge": "最新",
     "stageLabel": "盘中监测",
-    "sampleCount": 5577,
-    "updatedAt": "2026-12-16 08:17:15",
+    "sampleCount": 5575,
+    "updatedAt": "2026-12-16 12:50:28",
     "currDay": {
       "date": "12-16",
       "regime": "震荡",
-      "temp": "45.1°",
+      "temp": "46.8°",
       "tone": "neutral"
     },
-    "up": 2146,
-    "flat": 171,
-    "down": 3260,
-    "upRatio": "38.5%",
-    "turnover": "13598.8亿",
+    "up": 2273,
+    "flat": 184,
+    "down": 3118,
+    "upRatio": "40.8%",
+    "turnover": "9088.9亿",
     "maxPosition": "25%",
     "advice": "震荡观察 · 建议上限仓位 25%，控制仓位节奏，等待明确方向"
   }
