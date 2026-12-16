@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16 23:17:28",
+  "updatedAt": "2026-12-17 02:24:12",
   "mode": "github-action-live",
   "isRealData": true,
   "scheduleConfig": {
@@ -7,8 +7,8 @@
     "premarketBefore": "08:00",
     "afterHoursClose": "15:30",
     "postmarketReviewAfter": "18:00",
-    "stage": "postmarket_review",
-    "stageLabel": "盘后复盘（18:00后·15:30收定）"
+    "stage": "premarket",
+    "stageLabel": "早盘前（08:00前）"
   },
   "meta": {
     "source": "akshare.stock_zh_a_spot_sina",
@@ -16,13 +16,13 @@
     "bjs920Count": 359
   },
   "latest": {
-    "label": "2026-12-16",
+    "label": "2026-12-17",
     "badge": "最新",
-    "stageLabel": "盘后复盘（18:00后·15:30收定）",
+    "stageLabel": "早盘前（08:00前）",
     "sampleCount": 5575,
-    "updatedAt": "2026-12-16 23:17:28",
+    "updatedAt": "2026-12-17 02:24:12",
     "currDay": {
-      "date": "12-16",
+      "date": "12-17",
       "regime": "震荡",
       "temp": "36.6°",
       "tone": "neutral"
