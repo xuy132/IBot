@@ -5,8 +5,8 @@
     "max_positions": 1,
     "trial_end_date": "2026-12-31",
     "official_start_date": "2027-01-01",
-    "last_settled_trading_day": "2026-12-15",
-    "updated_at": "2026-12-15 16:47:30"
+    "last_settled_trading_day": "2026-12-16",
+    "updated_at": "2026-12-16 08:19:48"
   },
   "cash": 54436.0,
   "market_value": 45572.0,
@@ -117,7 +117,7 @@
     }
   ],
   "today_actions": {
-    "trading_day": "2026-12-15",
+    "trading_day": "2026-12-16",
     "is_trading_day": true,
     "status_label": "今日无成交 · 持仓 T+1 观察",
     "actions": [],
@@ -134,7 +134,7 @@
     ]
   },
   "tomorrow_plan": {
-    "target_trading_day": "2026-12-16",
+    "target_trading_day": "2026-12-17",
     "regime": "冰点",
     "max_position_pct": 25.0,
     "sell_plan": [
@@ -292,6 +292,16 @@
     },
     "2026-12-15": {
       "date": "2026-12-15",
+      "is_trading_day": true,
+      "summary_tag": "持仓 T+1",
+      "pct_display": "+0.01%",
+      "net_asset": 100008.0,
+      "total_fee": 0,
+      "actions": [],
+      "plan_note": "今日无成交 · 持仓 T+1 观察；市场温度 25.4°（冰点，仓位上限 25%）：当前仓位已贴近或处于防守状态，重点盯防持仓低开 ≥ 3% 直接清仓与止损/止盈线，暂不盲目加仓。"
+    },
+    "2026-12-16": {
+      "date": "2026-12-16",
       "is_trading_day": true,
       "summary_tag": "持仓 T+1",
       "pct_display": "+0.01%",
