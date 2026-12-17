@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-17 11:25:56",
+  "updatedAt": "2026-12-17 18:53:54",
   "mode": "github-action-live",
   "isRealData": true,
   "scheduleConfig": {
@@ -7,31 +7,31 @@
     "premarketBefore": "08:00",
     "afterHoursClose": "15:30",
     "postmarketReviewAfter": "18:00",
-    "stage": "intraday",
-    "stageLabel": "盘中监测"
+    "stage": "postmarket_review",
+    "stageLabel": "盘后复盘（18:00后·15:30收定）"
   },
   "meta": {
     "source": "akshare.stock_zh_a_spot_sina",
-    "validSampleCount": 5576,
-    "bjs920Count": 359
+    "validSampleCount": 5574,
+    "bjs920Count": 358
   },
   "latest": {
     "label": "2026-12-17",
     "badge": "最新",
-    "stageLabel": "盘中监测",
-    "sampleCount": 5576,
-    "updatedAt": "2026-12-17 11:25:56",
+    "stageLabel": "盘后复盘（18:00后·15:30收定）",
+    "sampleCount": 5574,
+    "updatedAt": "2026-12-17 18:53:54",
     "currDay": {
       "date": "12-17",
       "regime": "震荡",
-      "temp": "52.0°",
+      "temp": "52.9°",
       "tone": "neutral"
     },
-    "up": 2656,
-    "flat": 270,
-    "down": 2650,
-    "upRatio": "47.6%",
-    "turnover": "8870.5亿",
+    "up": 2725,
+    "flat": 236,
+    "down": 2613,
+    "upRatio": "48.9%",
+    "turnover": "13577.9亿",
     "maxPosition": "25%",
     "advice": "震荡观察 · 建议上限仓位 25%，控制仓位节奏，等待明确方向"
   }
