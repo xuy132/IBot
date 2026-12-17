@@ -4217,14 +4217,14 @@
     },
     "2026-12-17": {
       "date": "2026-12-17",
-      "updated_at": "2026-12-17 04:00:34",
+      "updated_at": "2026-12-17 11:25:56",
       "session": "mid",
       "market": {
-        "temperature": 32.1,
-        "tag": "启动",
-        "advice": "情绪启动 · 建议上限仓位 45%，小仓位多标的分散试错",
+        "temperature": 52.0,
+        "tag": "震荡",
+        "advice": "震荡观察 · 建议上限仓位 25%，控制仓位节奏，等待明确方向",
         "suggested_pos_pct": 45,
-        "valid_sample_count": 5382,
+        "valid_sample_count": 5576,
         "pool_stats": {
           "raw_count": 5581,
           "in_scope_count": 5581,
@@ -4232,11 +4232,11 @@
           "excluded_suspended": 4,
           "valid_sample_count": 5382
         },
-        "up_count": 1452,
-        "flat_count": 109,
-        "down_count": 3821,
-        "up_ratio": 0.27,
-        "total_amount_yi": 14033.9
+        "up_count": 2656,
+        "flat_count": 270,
+        "down_count": 2650,
+        "up_ratio": 0.476,
+        "total_amount_yi": 8870.5
       },
       "micro": {
         "valid_sample_count": 5382,
@@ -5492,7 +5492,7 @@
         "total_fee": 30.0,
         "win_count": 0,
         "loss_count": 0,
-        "updated_at": "2026-12-17 04:02:28",
+        "updated_at": "2026-12-17 11:27:31",
         "positions": [
           {
             "code": "sz002685",
@@ -5683,7 +5683,7 @@
     "total_fee": 30.0,
     "win_count": 0,
     "loss_count": 0,
-    "updated_at": "2026-12-17 04:02:28",
+    "updated_at": "2026-12-17 11:27:31",
     "positions": [
       {
         "code": "sz002685",
