@@ -1,0 +1,74 @@
+.live-ticker-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 10px 0 14px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.72);
+  color: #e2e8f0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.live-ticker-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(51, 65, 85, 0.55);
+  color: #cbd5e1;
+}
+
+.live-ticker-badge[data-state="live"] {
+  border-color: rgba(34, 197, 94, 0.5);
+  background: rgba(20, 83, 45, 0.45);
+  color: #86efac;
+}
+
+.live-ticker-badge[data-state="degraded"] {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(120, 53, 15, 0.45);
+  color: #fcd34d;
+}
+
+.live-ticker-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.live-ticker-chip {
+  font-variant-numeric: tabular-nums;
+  color: #cbd5e1;
+}
+
+.live-ticker-chip[data-pct="up"] {
+  color: #f87171;
+}
+
+.live-ticker-chip[data-pct="down"] {
+  color: #4ade80;
+}
+
+.live-ticker-meta {
+  margin-left: auto;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-ticker-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.9);
+  color: #f1f5f9;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.live-ticker-btn:hover {
+  border-color: rgba(226, 232, 240, 0.6);
+}

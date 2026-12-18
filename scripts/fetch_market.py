@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-盘后真值抓取 + 交易日严格校验。
+盘后真值抓取 + 交易日严格校验 + 非 push2 降级兜底。
 失败 / 空表 / 缺关键字段 → data_verified=false，禁止造假/插值/旧快照冒充。
 时区统一 Asia/Shanghai。
 """
@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 import pytz
+import requests
 
 BJ = pytz.timezone("Asia/Shanghai")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -101,7 +103,6 @@ def record_cooldown(reason: str) -> int:
 
 
 def fail_snapshot(reason: str, trade_date: Optional[str] = None) -> Dict[str, Any]:
-    """统一失败结构：data_verified=false，allow_trade 由上层决定"""
     return {
         "data_verified": False,
         "fail_reason": reason,
@@ -153,7 +154,6 @@ def _normalize_trade_dates(df) -> Tuple[Optional[List[str]], Optional[str]]:
 
 
 def get_latest_trade_date() -> Tuple[Optional[str], Optional[str]]:
-    """优先 ak.calendar_trade_date_hist_sina，回退 tool_trade_date_hist_sina"""
     import akshare as ak
 
     df = None
@@ -187,11 +187,65 @@ def get_latest_trade_date() -> Tuple[Optional[str], Optional[str]]:
     return past[-1], None
 
 
+def fetch_indices_tencent() -> Tuple[Dict[str, Any], Optional[str]]:
+    """非 push2 降级：腾讯 qt.gtimg.cn 拉四大指数"""
+    url = "https://qt.gtimg.cn/q=" + ",".join(REQUIRED_INDEX_CODES)
+    try:
+        resp = requests.get(
+            url,
+            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/"},
+            timeout=15,
+        )
+        resp.encoding = "gbk"
+        text = resp.text or ""
+    except Exception as e:
+        return {}, f"tencent_qt 请求失败: {type(e).__name__}: {e}"
+
+    result: Dict[str, Any] = {}
+    as_of = now_bj().isoformat(timespec="seconds")
+    for line in text.splitlines():
+        m = re.match(r'^v_([a-z0-9]+)="(.*)";?$', line.strip())
+        if not m:
+            continue
+        code, payload = m.group(1), m.group(2)
+        if code not in REQUIRED_INDEX_CODES:
+            continue
+        parts = payload.split("~")
+        if len(parts) < 33:
+            continue
+        try:
+            price = float(parts[3] or 0)
+            prev_close = float(parts[4] or 0)
+            pct = float(parts[32] or 0)
+            if pct == 0.0 and prev_close > 0 and price > 0:
+                pct = (price - prev_close) / prev_close * 100.0
+            amount = float(parts[37] or 0) * 10000.0 if len(parts) > 37 else 0.0
+            result[code] = {
+                "code": code,
+                "name": parts[1],
+                "price": price,
+                "pct": round(pct, 4),
+                "amount": amount,
+                "source": "tencent_qt",
+                "as_of": as_of,
+                "mode": "degraded",
+            }
+        except Exception:
+            continue
+
+    if len(result) < 3:
+        return result, f"tencent_qt 指数条数不足: {len(result)}"
+    return result, None
+
+
 def fetch_indices() -> Tuple[Dict[str, Any], Optional[str]]:
-    """四大指数快照：优先 ak.index_zh_spot_em，兼容回退 stock_zh_index_spot_em"""
+    """四大指数快照：优先 akshare push2，冷却/失败时自动降级到 tencent_qt"""
     blocked, remain = load_cooldown()
     if blocked:
-        return {}, f"东方财富 push2 冷却中（剩余约 {remain}s），跳过同源请求"
+        fallback, fb_err = fetch_indices_tencent()
+        if fallback:
+            return fallback, f"push2 冷却中（剩余约 {remain}s），已降级 tencent_qt"
+        return {}, f"push2 冷却中（剩余约 {remain}s）；{fb_err}"
 
     try:
         import akshare as ak
@@ -218,10 +272,16 @@ def fetch_indices() -> Tuple[Dict[str, Any], Optional[str]]:
                 errors.append(msg)
                 if is_throttle_error(msg):
                     cd = record_cooldown(msg)
-                    return {}, f"push2 限流/断连，已暂停同源重试 {cd}s ({msg})"
+                    fallback, fb_err = fetch_indices_tencent()
+                    if fallback:
+                        return fallback, f"push2 限流暂停 {cd}s，已降级 tencent_qt"
+                    return {}, f"push2 限流暂停 {cd}s；{fb_err}"
 
         if df is None:
-            return {}, "; ".join(errors) or "指数行情空表"
+            fallback, fb_err = fetch_indices_tencent()
+            if fallback:
+                return fallback, f"akshare 指数空表，已降级 tencent_qt"
+            return {}, "; ".join(errors) + (f"; {fb_err}" if fb_err else "")
 
         code_col = next((c for c in ("代码", "symbol", "code") if c in df.columns), None)
         name_col = next((c for c in ("名称", "name") if c in df.columns), None)
@@ -249,7 +309,6 @@ def fetch_indices() -> Tuple[Dict[str, Any], Optional[str]]:
                 "as_of": now_bj().isoformat(timespec="seconds"),
                 "mode": "eod",
             }
-
         if len(result) < 3:
             return result, f"指数有效条数不足: {len(result)}"
         return result, None
@@ -257,18 +316,31 @@ def fetch_indices() -> Tuple[Dict[str, Any], Optional[str]]:
         msg = f"指数抓取失败: {type(e).__name__}: {e}"
         if is_throttle_error(msg):
             record_cooldown(msg)
-        return {}, msg
+        fallback, fb_err = fetch_indices_tencent()
+        if fallback:
+            return fallback, f"{msg}；已降级 tencent_qt"
+        return {}, f"{msg}；{fb_err}"
 
 
 def fetch_breadth_and_limit(trade_date: str) -> Tuple[Dict[str, Any], List[Dict], List[Dict], Optional[str]]:
-    breadth: Dict[str, Any] = {}
+    breadth: Dict[str, Any] = {
+        "limit_up_count": None,
+        "limit_down_count": None,
+        "total_amount": None,
+        "up_count": None,
+        "down_count": None,
+        "flat_count": None,
+        "source": "missing",
+        "mode": "missing",
+        "as_of": now_bj().isoformat(timespec="seconds"),
+    }
     limit_up: List[Dict] = []
     limit_down: List[Dict] = []
     date_compact = trade_date.replace("-", "")
 
     blocked, remain = load_cooldown()
     if blocked:
-        return {}, [], [], f"push2 冷却中（剩余约 {remain}s），跳过同源请求"
+        return breadth, [], [], f"push2 冷却中（剩余约 {remain}s），跳过涨跌停与全市场统计"
 
     try:
         import akshare as ak
@@ -292,8 +364,8 @@ def fetch_breadth_and_limit(trade_date: str) -> Tuple[Dict[str, Any], List[Dict]
             msg = f"涨停池: {e}"
             print(f"[warn] {msg}", file=sys.stderr)
             if is_throttle_error(msg):
-                record_cooldown(msg)
-                return {}, [], [], msg
+                cd = record_cooldown(msg)
+                return breadth, [], [], f"push2 限流暂停 {cd}s"
 
         try:
             df_down = ak.stock_zt_pool_dtgc_em(date=date_compact)
@@ -314,7 +386,6 @@ def fetch_breadth_and_limit(trade_date: str) -> Tuple[Dict[str, Any], List[Dict]
         breadth["limit_down_count"] = len(limit_down)
         breadth["source"] = "akshare.zt_pool"
         breadth["mode"] = "eod"
-        breadth["as_of"] = now_bj().isoformat(timespec="seconds")
 
         try:
             df_a = ak.stock_zh_a_spot_em()
@@ -334,15 +405,11 @@ def fetch_breadth_and_limit(trade_date: str) -> Tuple[Dict[str, Any], List[Dict]
             print(f"[warn] {msg}", file=sys.stderr)
             if is_throttle_error(msg):
                 cd = record_cooldown(msg)
-                return breadth, limit_up, limit_down, f"push2 限流/断连，已暂停同源重试 {cd}s"
-            breadth.setdefault("total_amount", None)
-            breadth.setdefault("up_count", None)
-            breadth.setdefault("down_count", None)
-            breadth.setdefault("flat_count", None)
+                return breadth, limit_up, limit_down, f"push2 限流暂停 {cd}s"
 
         return breadth, limit_up, limit_down, None
     except Exception as e:
-        return {}, [], [], f"涨跌停/广度抓取失败: {type(e).__name__}: {e}"
+        return breadth, [], [], f"涨跌停/广度抓取失败: {type(e).__name__}: {e}"
 
 
 def fetch_board_ladder(limit_up: List[Dict]) -> List[Dict]:
@@ -370,31 +437,31 @@ def build_snapshot(trade_date: str) -> Dict[str, Any]:
     breadth, limit_up, limit_down, err_br = fetch_breadth_and_limit(trade_date)
     board_ladder = fetch_board_ladder(limit_up)
 
-    errors = [e for e in (err_idx, err_br) if e]
-    verified = True
     fail_reasons: List[str] = []
     if not indices or len(indices) < 3:
-        verified = False
         fail_reasons.append("指数数据不足")
-    if breadth.get("total_amount") is None and not limit_up:
-        verified = False
-        fail_reasons.append("盘面广度或涨停池缺失")
-    if errors:
-        fail_reasons.extend(errors)
+    if breadth.get("total_amount") is None:
+        fail_reasons.append("全市场成交额缺失")
+    if breadth.get("up_count") is None or breadth.get("down_count") is None:
+        fail_reasons.append("涨跌家数缺失")
+    if not limit_up and breadth.get("limit_up_count") is None:
+        fail_reasons.append("涨停池缺失")
+    for e in (err_idx, err_br):
+        if e:
+            fail_reasons.append(e)
+
+    modes = {v.get("mode") for v in indices.values() if isinstance(v, dict)}
+    snapshot_mode = "eod" if modes == {"eod"} else ("degraded" if indices else "missing")
 
     return {
-        "data_verified": verified and len(fail_reasons) == 0,
+        "data_verified": len(fail_reasons) == 0,
         "fail_reason": "; ".join(dict.fromkeys(fail_reasons)) if fail_reasons else None,
         "trade_date": trade_date,
         "as_of": now_bj().isoformat(timespec="seconds"),
-        "mode": "eod",
+        "mode": snapshot_mode,
         "source": "fetch_market",
         "indices": indices,
-        "breadth": {
-            **breadth,
-            "limit_up_count": breadth.get("limit_up_count", len(limit_up)),
-            "limit_down_count": breadth.get("limit_down_count", len(limit_down)),
-        },
+        "breadth": breadth,
         "limit_up_pool": limit_up,
         "limit_down_pool": limit_down,
         "board_ladder": board_ladder,
@@ -406,7 +473,7 @@ def build_snapshot(trade_date: str) -> Dict[str, Any]:
             "source": "pending_calc",
             "as_of": now_bj().isoformat(timespec="seconds"),
         },
-        "is_final": True,
+        "is_final": snapshot_mode == "eod" and len(fail_reasons) == 0,
     }
 
 
