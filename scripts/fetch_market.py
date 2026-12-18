@@ -397,93 +397,12 @@ def main() -> int:
     total_amount = 0.0
     up_count = down_count = flat_count = 0
     if not spot.empty:
-        total_amount = float(pd.to_numeric(spot.get("amount", 0.0), errors="coerce").fillna(0.0).sum()) / 1e8  # 亿元
-        pct = pd.to_numeric(spot.get("pct_chg", 0.0), errors="coerce").dropna()
-        up_count = int((pct > 0).sum())
-        down_count = int((pct < 0).sum())
-        flat_count = int((pct == 0).sum())
-
-    # 6. 组装 market_snapshot
-    snapshot: Dict[str, Any] = {
-        "trade_date": trade_date,
-        "as_of": as_of,
-        "mode": mode,
-        "is_final": True,
-        "data_verified": data_verified,
-        "source": " | ".join(source_notes) if source_notes else "unknown",
-        "indices": {
-            "sh000001": {
-                "name": "上证指数",
-                "close": sh_close,
-                "ma20": sh_ma20,
-                "pct_chg": sh_pct,
-                "source": "sina",
-                "as_of": as_of,
-                "mode": "eod",
-            },
-            "sz399001": {
-                "name": "深证成指",
-                "close": None,
-                "ma20": None,
-                "pct_chg": None,
-                "source": "sina",
-                "as_of": as_of,
-                "mode": "eod",
-            },
-            "sz399006": {
-                "name": "创业板指",
-                "close": None,
-                "ma20": None,
-                "pct_chg": None,
-                "source": "sina",
-                "as_of": as_of,
-                "mode": "eod",
-            },
-            "sh000852": {
-                "name": "中证1000",
-                "close": zz_close,
-                "ma20": zz_ma20,
-                "pct_chg": zz_pct,
-                "source": "sina",
-                "as_of": as_of,
-                "mode": "eod",
-            },
-        },
-        "breadth": {
-            "up": up_count,
-            "down": down_count,
-            "flat": flat_count,
-            "limit_up_non_st": limit_up_count,
-            "total_amount_yi": round(total_amount, 2),
-            "source": "sina_spot + zt_pool",
-            "as_of": as_of,
-            "mode": "eod",
-            "is_final": True,
-        },
-        "zt_summary": {
-            "limit_up": limit_up_count,
-            "previous_limit_up": len(zt_prev) if not zt_prev.empty else 0,
-            "zhaban": len(zb) if not zb.empty else 0,
-            "ditin": len(dt) if not dt.empty else 0,
-        },
-        "calendar_last": trade_date,
-        "allow_trade_hint": data_verified,
-    }
-
-    # 写入
-    out_path = DATA_DIR / "market_snapshot.json"
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(snapshot, f, ensure_ascii=False, indent=2)
-    print(f"[OK] wrote {out_path} data_verified={data_verified}")
-
-    # 同时写一份轻量 spot 缓存供 selector 使用（不强制）
-    if not spot.empty:
         light_cols = ["code", "name", "price", "pct_chg", "prev_close", "open", "high", "low", "volume", "amount"]
-for col in light_cols:
-    if col not in spot.columns:
-        spot[col] = 0.0 if col in ("price", "pct_chg", "prev_close", "open", "high", "low", "volume", "amount") else ""
-light = spot[light_cols].head(5000)
-    light.to_json(DATA_DIR / "spot_cache.json", orient="records", force_ascii=False)
+        for col in light_cols:
+            if col not in spot.columns:
+                spot[col] = 0.0 if col in ("price", "pct_chg", "prev_close", "open", "high", "low", "volume", "amount") else ""
+        light = spot[light_cols].head(5000)
+        light.to_json(DATA_DIR / "spot_cache.json", orient="records", force_ascii=False)
         print("[OK] spot_cache.json")
 
     return 0 if data_verified else 1
