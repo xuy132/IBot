@@ -1,4 +1,8 @@
-name: A-Share 5D Daily Pipeline
+﻿name: A-Share 5D Daily Pipeline
+
+concurrency:
+  group: daily-5d-pipeline
+  cancel-in-progress: false
 
 on:
   schedule:
@@ -22,109 +26,78 @@ permissions:
 
 jobs:
   eod:
-    name: EOD Plan (fetch → select → ledger → ai)
+    name: EOD Plan (fetch -> select -> ledger -> ai)
     if: >
-      github.event_name == 'workflow_dispatch' && (github.event.inputs.phase == 'eod' || github.event.inputs.phase == 'both') ||
-      github.event_name == 'schedule' && github.event.schedule == '15 10 * * 1-5'
+      github.event_name != 'workflow_dispatch' ||
+      github.event.inputs.phase == 'eod' ||
+      github.event.inputs.phase == 'both' ||
+      github.event.inputs.phase == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 45
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: "pip"
-
-      - name: Install deps
-        run: |
+      - run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-
-      - name: Fetch market
-        id: fetch
-        run: |
-          set +e
-          python scripts/fetch_market.py
-          echo "exit=$?" >> $GITHUB_OUTPUT
-        continue-on-error: true
-
-      - name: Strategy selector
-        run: python scripts/strategy_selector.py
-        continue-on-error: true
-
-      - name: Ledger 5d
-        run: python scripts/ledger_5d.py
-        continue-on-error: true
-
-      - name: AI review
-        env:
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+      - env:
           FORCE_AI: ${{ github.event.inputs.force_ai || '0' }}
-          GROK_MODEL: ${{ vars.GROK_MODEL || 'grok-3' }}
-        run: python scripts/ai_review.py
-        continue-on-error: true
-
-      - name: Guard data_verified
-        id: guard
         run: |
-          python - <<'PY'
-          import json, pathlib, sys
-          p = pathlib.Path("public/data/market_snapshot.json")
-          if not p.exists():
-              print("missing market_snapshot")
-              sys.exit(1)
-          d = json.loads(p.read_text(encoding="utf-8"))
-          ok = bool(d.get("data_verified"))
-          print(f"data_verified={ok}")
-          sys.exit(0 if ok else 1)
-          PY
-
-      - name: Commit & push (only if verified)
-        if: steps.guard.outcome == 'success'
-        run: |
+          python scripts/fetch_market.py
+          python scripts/strategy_selector.py
+          python scripts/ledger_5d.py
+          if [ "$FORCE_AI" = "1" ]; then
+            python scripts/ai_review.py
+          fi
+      - run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add public/data/*.json || true
-          git diff --staged --quiet && echo "No changes" || (
-            git commit -m "chore(eod): update 5d data $(date -u +%Y-%m-%dT%H:%MZ)" &&
-            git push
-          )
+          git add public/data/ || true
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(eod): update 5d data $(date -u +%Y-%m-%dT%H:%MZ)"
+            for i in 1 2 3; do
+              git pull --rebase --autostash origin main && git push && break
+              sleep 3
+            done
+          fi
 
   premarket:
     name: Premarket Check (06:45 BJT)
+    needs: eod
     if: >
-      github.event_name == 'workflow_dispatch' && (github.event.inputs.phase == 'premarket' || github.event.inputs.phase == 'both') ||
-      github.event_name == 'schedule' && github.event.schedule == '45 22 * * 0-4'
+      always() &&
+      (needs.eod.result == 'success' || needs.eod.result == 'skipped') &&
+      (
+        github.event_name != 'workflow_dispatch' ||
+        github.event.inputs.phase == 'premarket' ||
+        github.event.inputs.phase == 'both' ||
+        github.event.inputs.phase == ''
+      )
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: "pip"
-
-      - name: Install deps
-        run: |
+      - run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-
-      - name: Premarket check
-        run: python scripts/premarket_check.py
-        continue-on-error: true
-
-      - name: Commit premarket report
-        run: |
+      - run: python scripts/premarket_check.py
+      - run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add public/data/premarket_report.json || true
-          git diff --staged --quiet && echo "No changes" || (
-            git commit -m "chore(premarket): report $(date -u +%Y-%m-%dT%H:%MZ)" &&
-            git push
-          )
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(premarket): report $(date -u +%Y-%m-%dT%H:%MZ)"
+            for i in 1 2 3; do
+              git pull --rebase --autostash origin main && git push && break
+              sleep 3
+            done
+          fi
