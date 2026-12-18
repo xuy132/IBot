@@ -198,6 +198,17 @@ def fetch_spot(ak) -> pd.DataFrame:
         else:
             df["amount"] = 0.0
     df["amount"] = pd.to_numeric(df["amount"], errors="coerce").fillna(0.0)
+    if "pct_chg" not in df.columns:
+    prev = pd.to_numeric(df["prev_close"], errors="coerce") if "prev_close" in df.columns else None
+    if "change" in df.columns and prev is not None:
+        chg = pd.to_numeric(df["change"], errors="coerce")
+        df["pct_chg"] = (chg / prev.replace(0, pd.NA)) * 100.0
+    elif "price" in df.columns and prev is not None:
+        px = pd.to_numeric(df["price"], errors="coerce")
+        df["pct_chg"] = ((px - prev) / prev.replace(0, pd.NA)) * 100.0
+    else:
+        df["pct_chg"] = 0.0
+df["pct_chg"] = pd.to_numeric(df["pct_chg"], errors="coerce").fillna(0.0)
     print(f"[INFO] spot source={used_source} rows={len(df)}")
     return df
 
@@ -387,7 +398,7 @@ def main() -> int:
     up_count = down_count = flat_count = 0
     if not spot.empty:
         total_amount = float(pd.to_numeric(spot.get("amount", 0.0), errors="coerce").fillna(0.0).sum()) / 1e8  # 亿元
-        pct = spot["pct_chg"].dropna()
+        pct = pd.to_numeric(spot.get("pct_chg", 0.0), errors="coerce").dropna()
         up_count = int((pct > 0).sum())
         down_count = int((pct < 0).sum())
         flat_count = int((pct == 0).sum())
