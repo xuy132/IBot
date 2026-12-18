@@ -1,0 +1,34 @@
+{
+  "trade_date": "2026-12-17",
+  "as_of": "2026-12-18 14:45:07",
+  "mode": "premarket",
+  "data_verified": true,
+  "candidates_checked": [
+    {
+      "code": "002475",
+      "name": "立讯精密",
+      "status": "CLEARED_FOR_AUCTION",
+      "reasons": [],
+      "manual_check": false,
+      "entry_ref_price": 32.56,
+      "stop_loss_price": 30.87,
+      "take_profit_price": 35.82,
+      "alpha_score": 78.4
+    },
+    {
+      "code": "300750",
+      "name": "宁德时代",
+      "status": "CLEARED_FOR_AUCTION",
+      "reasons": [],
+      "manual_check": false,
+      "entry_ref_price": 198.4,
+      "stop_loss_price": 187.49,
+      "take_profit_price": 218.24,
+      "alpha_score": 72.1
+    }
+  ],
+  "exit_watchlist": [],
+  "allow_trade": true,
+  "source": "tfp + st + notice",
+  "notes": []
+}

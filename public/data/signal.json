@@ -1,0 +1,72 @@
+{
+  "trade_date": "2026-12-17",
+  "strategy": "STRONG_PULLBACK_5D",
+  "data_verified": true,
+  "market_gate_ok": true,
+  "gate_reason": "",
+  "allow_trade": true,
+  "candidates": [
+    {
+      "code": "002475",
+      "name": "立讯精密",
+      "entry_ref_price": 32.56,
+      "stop_loss_price": 30.87,
+      "take_profit_price": 35.82,
+      "breakeven_trigger_price": 34.19,
+      "expire_trade_date": "2026-12-24",
+      "alpha_score": 78.4,
+      "vol_ratio": 0.42,
+      "ma10_dev": 0.35,
+      "limit_up_date": "2026-12-12",
+      "limit_up_low": 31.20,
+      "turnover_fallback": false,
+      "status": "PENDING_PREMARKET",
+      "strategy": "STRONG_PULLBACK_5D",
+      "ai_risk_level": "MEDIUM",
+      "ai_note": "消费电子板块近期同质化偏高，注意量能二次确认"
+    },
+    {
+      "code": "300750",
+      "name": "宁德时代",
+      "entry_ref_price": 198.40,
+      "stop_loss_price": 187.49,
+      "take_profit_price": 218.24,
+      "breakeven_trigger_price": 208.32,
+      "expire_trade_date": "2026-12-24",
+      "alpha_score": 72.1,
+      "vol_ratio": 0.48,
+      "ma10_dev": -0.62,
+      "limit_up_date": "2026-12-11",
+      "limit_up_low": 192.00,
+      "turnover_fallback": false,
+      "status": "PENDING_PREMARKET",
+      "strategy": "STRONG_PULLBACK_5D",
+      "ai_risk_level": "LOW",
+      "ai_note": "龙头缩量回踩结构清晰，板块资金仍有承接"
+    }
+  ],
+  "ai_review": {
+    "sector_concentration_warning": "候选集中在新能源与消费电子，注意板块共振风险",
+    "volume_price_risk_notes": [
+      "立讯精密涨停后缩量至42%，接近策略上限，需竞价确认",
+      "宁德时代MA10略下方，回踩空间有限"
+    ],
+    "per_candidate": [
+      {
+        "code": "002475",
+        "risk_level": "MEDIUM",
+        "note": "消费电子板块近期同质化偏高，注意量能二次确认"
+      },
+      {
+        "code": "300750",
+        "risk_level": "LOW",
+        "note": "龙头缩量回踩结构清晰，板块资金仍有承接"
+      }
+    ],
+    "overall_stance": "NEUTRAL",
+    "summary": "市场涨停家数充足且指数位于MA20上方，策略门控通过；两只候选均为首板后缩量回踩，建议严格按开盘竞价过滤执行。"
+  },
+  "as_of": "2026-12-17 18:35:00",
+  "mode": "eod",
+  "source": "selector_raw + grok"
+}
