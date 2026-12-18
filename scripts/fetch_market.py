@@ -127,34 +127,79 @@ def last_closed_trade_date(calendar: List[str], now: Optional[datetime] = None) 
 
 # -------------------- 全市场快照（新浪） --------------------
 def fetch_spot(ak) -> pd.DataFrame:
-    """ak.stock_zh_a_spot 新浪源"""
-    if not hasattr(ak, "stock_zh_a_spot"):
-        print("[FATAL] stock_zh_a_spot missing")
-        sys.exit(1)
-    df = retry_call(ak.stock_zh_a_spot)
-    # 真实列名集合（新浪）
-    required = ["代码", "名称", "最新价", "涨跌额", "涨跌幅", "买入", "卖出", "昨收", "今开", "最高", "最低", "成交量", "成交额"]
-    schema_guard(df, required, "stock_zh_a_spot")
-    # 标准化
-    df = df.rename(columns={
+    """A股全市场快照多源兜底（兼容 akshare 1.20+ 移除 stock_zh_a_spot 的情况）"""
+    df = None
+    used_source = None
+    for fn_name in ("stock_zh_a_spot_em", "stock_zh_a_spot_tx", "stock_zh_a_spot"):
+        fn = getattr(ak, fn_name, None)
+        if fn is None:
+            continue
+        try:
+            cand = retry_call(fn)
+            if cand is not None and len(cand) > 0:
+                df = cand
+                used_source = fn_name
+                break
+        except Exception as e:
+            print(f"[WARN] {fn_name} failed: {e}")
+
+    if df is None:
+        cache_path = Path("public/data/market_snapshot.json")
+        if cache_path.exists():
+            print("[WARN] spot api unavailable, fallback to cached market_snapshot.json")
+            raw = json.loads(cache_path.read_text(encoding="utf-8", errors="replace"))
+            rows = raw.get("rows") or raw.get("data") or raw.get("stocks") or []
+            df = pd.DataFrame(rows)
+            used_source = "cache:market_snapshot.json"
+        else:
+            print("[FATAL] stock_zh_a_spot missing and no cache available")
+            sys.exit(1)
+
+    col_map = {
         "代码": "code",
+        "symbol": "code",
         "名称": "name",
+        "name": "name",
         "最新价": "price",
-        "涨跌额": "change",
+        "trade": "price",
         "涨跌幅": "pct_chg",
+        "changepercent": "pct_chg",
+        "涨跌额": "change",
+        "pricechange": "change",
         "昨收": "prev_close",
+        "settlement": "prev_close",
         "今开": "open",
         "最高": "high",
         "最低": "low",
         "成交量": "volume",
+        "volume": "volume",
         "成交额": "amount",
-    })
-    df["code"] = df["code"].astype(str).str.zfill(6)
+        "amount": "amount",
+    }
+    rename_dict = {
+        src_col: dst_col
+        for src_col, dst_col in col_map.items()
+        if src_col in df.columns and dst_col not in df.columns
+    }
+    if rename_dict:
+        df = df.rename(columns=rename_dict)
+
+    if "code" not in df.columns:
+        print("[FATAL] spot dataframe missing code column")
+        sys.exit(1)
+
+    df["code"] = df["code"].astype(str).str.replace(r"^(sh|sz|bj)", "", regex=True).str.zfill(6)
     for col in ["price", "change", "pct_chg", "prev_close", "open", "high", "low", "volume", "amount"]:
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors="coerce")
+    if "amount" not in df.columns:
+        if "price" in df.columns and "volume" in df.columns:
+            df["amount"] = pd.to_numeric(df["price"], errors="coerce") * pd.to_numeric(df["volume"], errors="coerce")
+        else:
+            df["amount"] = 0.0
+    df["amount"] = pd.to_numeric(df["amount"], errors="coerce").fillna(0.0)
+    print(f"[INFO] spot source={used_source} rows={len(df)}")
     return df
-
 
 # -------------------- 个股日线（前复权） --------------------
 def fetch_daily(ak, code: str, start: str, end: str) -> Tuple[pd.DataFrame, bool]:
@@ -341,7 +386,7 @@ def main() -> int:
     total_amount = 0.0
     up_count = down_count = flat_count = 0
     if not spot.empty:
-        total_amount = float(spot["amount"].sum()) / 1e8  # 亿元
+        total_amount = float(pd.to_numeric(spot.get("amount", 0.0), errors="coerce").fillna(0.0).sum()) / 1e8  # 亿元
         pct = spot["pct_chg"].dropna()
         up_count = int((pct > 0).sum())
         down_count = int((pct < 0).sum())
