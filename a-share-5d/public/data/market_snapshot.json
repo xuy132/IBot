@@ -1,0 +1,65 @@
+{
+  "trade_date": "2026-12-17",
+  "as_of": "2026-12-17 18:20:00",
+  "mode": "eod",
+  "is_final": true,
+  "data_verified": true,
+  "source": "stock_zh_a_spot:sina | index_zh_daily_sina",
+  "indices": {
+    "sh000001": {
+      "name": "上证指数",
+      "close": 3125.68,
+      "ma20": 3098.42,
+      "pct_chg": 0.42,
+      "source": "sina",
+      "as_of": "2026-12-17 18:20:00",
+      "mode": "eod"
+    },
+    "sz399001": {
+      "name": "深证成指",
+      "close": 10245.33,
+      "ma20": 10180.12,
+      "pct_chg": 0.55,
+      "source": "sina",
+      "as_of": "2026-12-17 18:20:00",
+      "mode": "eod"
+    },
+    "sz399006": {
+      "name": "创业板指",
+      "close": 2018.76,
+      "ma20": 1995.40,
+      "pct_chg": 0.78,
+      "source": "sina",
+      "as_of": "2026-12-17 18:20:00",
+      "mode": "eod"
+    },
+    "sh000852": {
+      "name": "中证1000",
+      "close": 5688.21,
+      "ma20": 5620.15,
+      "pct_chg": 0.91,
+      "source": "sina",
+      "as_of": "2026-12-17 18:20:00",
+      "mode": "eod"
+    }
+  },
+  "breadth": {
+    "up": 2845,
+    "down": 1987,
+    "flat": 312,
+    "limit_up_non_st": 48,
+    "total_amount_yi": 9856.32,
+    "source": "sina_spot + zt_pool",
+    "as_of": "2026-12-17 18:20:00",
+    "mode": "eod",
+    "is_final": true
+  },
+  "zt_summary": {
+    "limit_up": 52,
+    "previous_limit_up": 41,
+    "zhaban": 18,
+    "ditin": 6
+  },
+  "calendar_last": "2026-12-17",
+  "allow_trade_hint": true
+}

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#090B10" />
+  <title>A股 5日短线账簿 · STRONG_PULLBACK_5D</title>
+  <link rel="stylesheet" href="assets/theme.css" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js" defer></script>
+</head>
+<body>
+  <div id="lock-banner" role="alert"></div>
+
+  <header class="app-header">
+    <div class="app-title">
+      5万实盘作战终端
+      <span id="trade-date-label">—</span>
+    </div>
+    <div style="font-size:12px;color:var(--text-muted)">MAX_HOLD_DAYS=5 · T+1 · 纯静态</div>
+  </header>
+
+  <div id="indices-bar" aria-label="四大指数"></div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="leaderboard">策略排行</button>
+    <button class="tab" data-tab="calendar">5日作战日历</button>
+    <button class="tab" data-tab="breadth">微观盘面</button>
+    <button class="tab" data-tab="ledger">交割账本</button>
+  </nav>
+
+  <section id="panel-leaderboard" class="panel active" role="tabpanel">
+    <div id="leaderboard-panel"></div>
+  </section>
+
+  <section id="panel-calendar" class="panel" role="tabpanel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">账户总览</div>
+        <button class="btn" id="btn-copy-report" type="button" title="复制今日战报摘要">
+          <span>📋</span> 复制今日战报摘要
+        </button>
+      </div>
+      <div id="account-stats"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">当前持仓 · 移动保本盾牌</div></div>
+      <div id="positions-table"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">超额收益曲线</div></div>
+      <div id="equity-chart" style="width:100%;height:260px"></div>
+    </div>
+  </section>
+
+  <section id="panel-breadth" class="panel" role="tabpanel">
+    <div id="breadth-panel"></div>
+  </section>
+
+  <section id="panel-ledger" class="panel" role="tabpanel">
+    <div class="card">
+      <div class="card-header"><div class="card-title">已平仓交割流水</div></div>
+      <div id="closed-table"></div>
+    </div>
+  </section>
+
+  <script src="assets/live-script-loader.js"></script>
+  <script src="assets/guard.js"></script>
+  <script src="assets/indices-bar.js"></script>
+  <script src="assets/breadth-live.js"></script>
+  <script src="assets/calendar-ledger.js"></script>
+  <script src="assets/leaderboard.js"></script>
+  <script src="assets/kline-modal.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
