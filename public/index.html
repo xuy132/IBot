@@ -40,6 +40,7 @@
     }
     .pill.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.1); }
     .pill.warn { color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
+    .pill.bad { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.14); }
 
     .brief {
       margin-top: 14px; padding: 16px 18px; border-radius: 14px;
@@ -104,6 +105,7 @@
         <span class="pill" id="pill-date">加载中...</span>
       </div>
       <div class="pills">
+        <span class="pill" id="pill-fresh">新鲜度: 检查中</span>
         <span class="pill" id="pill-source">数据源: 检查中</span>
         <span class="pill" id="pill-gate">门控: --</span>
         <span class="pill">5万模拟 · T+1 · 最长5日</span>
@@ -113,7 +115,7 @@
     <div class="brief">
       <div class="brief-title">今日作战简报（只看能不能做、买哪只、怎么防雷）</div>
       <div class="brief-main" id="brief-headline">正在读取最新盘后快照与账簿...</div>
-      <div class="brief-sub" id="brief-detail">说明：若快照日期滞后于当前交易日，页面会提示“历史/兜底快照”，避免误判实盘。</div>
+      <div class="brief-sub" id="brief-detail">说明：若快照日期滞后或未命中真实 JSON，会明确标红/标黄，避免把旧兜底当实盘。</div>
     </div>
 
     <div class="grid-4" id="index-grid"></div>
@@ -179,8 +181,9 @@
 
   <script>
     const FALLBACK = {
-      as_of: "2026-12-18",
+      as_of: "2026-12-17 18:20:00",
       source: "fallback-demo",
+      is_fallback: true,
       gate_ok: true,
       gate_text: "大盘处于均线观察区，允许轻仓试错",
       indices: [
@@ -190,21 +193,12 @@
         { name: "中证1000", value: 5688.21, pct: 0.91 }
       ],
       picks: [
-        { code: "002475", name: "立讯精密", buy: 32.56, tp: 35.82, sl: 30.87, score: 78.4, risk_ok: true, reason: "回踩均线后企稳；消费电子同质化较高，需看竞价量能。" },
-        { code: "300750", name: "宁德时代", buy: 198.40, tp: 218.24, sl: 187.49, score: 72.1, risk_ok: true, reason: "缩量回踩结构清晰，板块承接尚可，跌破止损线即离场。" }
+        { code: "002475", name: "立讯精密", buy: 32.56, tp: 35.82, sl: 30.87, score: 78.4, risk_ok: true, reason: "示例兜底：回踩均线后企稳，需看竞价量能。" },
+        { code: "300750", name: "宁德时代", buy: 198.40, tp: 218.24, sl: 187.49, score: 72.1, risk_ok: true, reason: "示例兜底：缩量回踩结构清晰，破止损即离场。" }
       ],
       account: { capital: 50000, equity: 51280, cash: 18420, return_pct: 2.56, position_text: "暂无持仓（等待次日开盘竞价确认）" },
-      calendar: {
-        year: 2026, month: 12,
-        days: {
-          15: { label: "建仓", pct: 1.12 },
-          16: { label: "T+1", pct: -0.45 },
-          17: { label: "T+2", pct: 1.89 }
-        }
-      },
-      ledger: [
-        { date: "2026-12-15", side: "买入", stock: "示例标的", price: 10.0, qty: 1000, pnl: "+0.00%" }
-      ]
+      calendar: { year: 2026, month: 12, days: {} },
+      ledger: []
     };
 
     async function loadJson(path) {
@@ -220,11 +214,24 @@
       return (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
     }
 
-    function normalizeData(snap, ledgerJson) {
+    function evalFreshness(asOfStr, isFallback) {
+      if (isFallback) return { text: "兜底示例（非实盘）", cls: "bad" };
+      const m = String(asOfStr || "").match(/(\d{4}-\d{2}-\d{2})/);
+      if (!m) return { text: "日期未知", cls: "warn" };
+      const snapDate = m[1];
+      const todayBjt = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+      if (snapDate === todayBjt) return { text: "新鲜 · 今日盘后", cls: "ok" };
+      if (snapDate < todayBjt) return { text: `滞后 · ${snapDate}`, cls: "warn" };
+      return { text: `快照 ${snapDate}`, cls: "ok" };
+    }
+
+    function normalizeData(snap, ledgerJson, premarketJson) {
+      const hasSnap = Boolean(snap && typeof snap === "object");
       const s = snap || {};
       const l = ledgerJson || {};
-      const asOf = s.as_of || s.signal_as_of || s.trade_date || FALLBACK.as_of;
-      const picksRaw = s.picks || s.candidates || s.signals || FALLBACK.picks;
+      const pm = premarketJson || {};
+      const asOf = s.as_of || s.signal_as_of || s.trade_date || pm.as_of || FALLBACK.as_of;
+      const picksRaw = s.picks || s.candidates || s.signals || [];
       const picks = (Array.isArray(picksRaw) ? picksRaw : []).map(item => ({
         code: item.code || item.symbol || "--",
         name: item.name || item.title || "--",
@@ -233,17 +240,18 @@
         sl: Number(item.sl ?? item.stop_loss ?? 0),
         score: Number(item.score ?? item.alpha ?? 0),
         risk_ok: item.risk_ok !== undefined ? Boolean(item.risk_ok) : (item.clearance !== "BLOCKED"),
-        reason: item.reason || item.ai_note || item.note || "--"
+        reason: item.reason || item.ai_note || item.note || "已通过基础规则筛选"
       }));
-      const acctRaw = s.account || l.summary || l.account || FALLBACK.account;
-      const ledgerRows = Array.isArray(l.rows) ? l.rows : (Array.isArray(l.trades) ? l.trades : (Array.isArray(s.ledger) ? s.ledger : FALLBACK.ledger));
+      const acctRaw = s.account || l.summary || l.account || {};
+      const ledgerRows = Array.isArray(l.rows) ? l.rows : (Array.isArray(l.trades) ? l.trades : (Array.isArray(s.ledger) ? s.ledger : []));
       return {
         ...FALLBACK,
         ...s,
         as_of: asOf,
-        source: s.source || (snap ? "market_snapshot" : "fallback-demo"),
+        source: s.source || (hasSnap ? "market_snapshot.json" : "fallback-demo"),
+        is_fallback: !hasSnap || picks.length === 0,
         gate_ok: s.gate_ok !== undefined ? Boolean(s.gate_ok) : (s.gate !== "BLOCKED"),
-        gate_text: s.gate_text || s.gate_reason || FALLBACK.gate_text,
+        gate_text: s.gate_text || s.gate_reason || pm.summary || FALLBACK.gate_text,
         indices: Array.isArray(s.indices) && s.indices.length ? s.indices : FALLBACK.indices,
         picks: picks.length ? picks : FALLBACK.picks,
         account: { ...FALLBACK.account, ...acctRaw },
@@ -252,12 +260,16 @@
       };
     }
 
-    function render(data) {
-      const d = data;
+    function render(d) {
       document.getElementById("pill-date").textContent = "快照: " + (d.as_of || "--");
+      const fresh = evalFreshness(d.as_of, d.is_fallback);
+      const freshEl = document.getElementById("pill-fresh");
+      freshEl.textContent = "新鲜度: " + fresh.text;
+      freshEl.className = "pill " + fresh.cls;
+
       const srcEl = document.getElementById("pill-source");
       srcEl.textContent = "来源: " + (d.source || "snapshot");
-      srcEl.className = "pill " + (d.source === "fallback-demo" ? "warn" : "ok");
+      srcEl.className = "pill " + (d.is_fallback ? "warn" : "ok");
 
       const gateEl = document.getElementById("pill-gate");
       gateEl.textContent = d.gate_ok ? "允许开仓" : "观望暂停";
@@ -267,7 +279,7 @@
       document.getElementById("brief-headline").textContent =
         `${d.gate_text || "按纪律执行"} · 首选观察：${topPick}`;
       document.getElementById("brief-detail").textContent =
-        `当前模拟净值 ¥${Number(d.account?.equity || 50000).toLocaleString()}（累计 ${fmtPct(d.account?.return_pct)}）· 公告排雷通过的候选默认排前，破止损严格执行。`;
+        `当前模拟净值 ¥${Number(d.account?.equity || 50000).toLocaleString()}（累计 ${fmtPct(d.account?.return_pct)}）· ${d.is_fallback ? "当前为兜底展示，请等待盘后快照更新" : "已读取真实快照与排雷结果"}。`;
 
       document.getElementById("index-grid").innerHTML = (d.indices || []).map(ix => {
         const cls = Number(ix.pct) >= 0 ? "up" : "down";
@@ -315,7 +327,7 @@
       }
       document.getElementById("cal-grid").innerHTML = cells;
 
-      document.getElementById("ledger-body").innerHTML = (d.ledger || []).map(row => `
+      document.getElementById("ledger-body").innerHTML = (d.ledger && d.ledger.length ? d.ledger : [{ date: "--", side: "暂无记录", stock: "--", price: 0, qty: 0, pnl: "--" }]).map(row => `
         <tr>
           <td class="num">${row.date || "--"}</td>
           <td>${row.side || row.action || "--"}</td>
@@ -341,7 +353,8 @@
     (async () => {
       const snap = await loadJson("./data/market_snapshot.json");
       const ledger = await loadJson("./data/ledger_5d.json");
-      render(normalizeData(snap, ledger));
+      const premarket = await loadJson("./data/premarket_report.json");
+      render(normalizeData(snap, ledger, premarket));
     })();
   </script>
 </body>

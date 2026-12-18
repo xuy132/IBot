@@ -1,3 +1,12 @@
+
+# SAFE_ST_EM_GUARD: ???? push2 ????????????
+def _safe_fetch_st_em(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except Exception as exc:
+        print(f"[WARN] skip st_em due to rate limit/error: {exc}")
+        return None
+
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
