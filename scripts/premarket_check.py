@@ -1,3 +1,12 @@
+from __future__ import annotations
+
+# SAFE_ST_EM_GUARD: ???? push2 ????????????
+def _safe_fetch_st_em(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except Exception as exc:
+        print(f"[WARN] skip st_em due to rate limit/error: {exc}")
+        return None
 
 # SAFE_ST_EM_GUARD: ???? push2 ????????????
 def _safe_fetch_st_em(fn, *args, **kwargs):
@@ -13,7 +22,6 @@ def _safe_fetch_st_em(fn, *args, **kwargs):
 premarket_check.py — 06:45 BJT 盘前公告/停复牌/ST 排雷 + 离场清单
 结果写入 premarket_report.json，严禁覆盖 market_snapshot.json。
 """
-from __future__ import annotations
 
 import json
 import random
