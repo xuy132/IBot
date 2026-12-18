@@ -6,24 +6,15 @@
   <title>IBot · A股作战终端</title>
   <style>
     :root {
-      --bg: #0b0e14;
-      --panel: #121722;
-      --panel-2: #171e2d;
-      --border: rgba(148, 163, 184, 0.16);
-      --text: #e6edf7;
-      --muted: #8b9bb4;
-      --up: #ef4444;
-      --down: #22c55e;
-      --warn: #f59e0b;
-      --accent: #38bdf8;
+      --bg: #0b0e14; --panel: #121722; --panel-2: #171e2d;
+      --border: rgba(148, 163, 184, 0.16); --text: #e6edf7; --muted: #8b9bb4;
+      --up: #ef4444; --down: #22c55e; --warn: #f59e0b; --accent: #38bdf8;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       background: radial-gradient(circle at top, #131c30 0%, var(--bg) 55%);
-      color: var(--text);
-      line-height: 1.5;
+      color: var(--text); line-height: 1.5;
     }
     .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
     .num { font-variant-numeric: tabular-nums; }
@@ -41,36 +32,28 @@
     .pill.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.1); }
     .pill.warn { color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
     .pill.bad { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.14); }
-
     .brief {
       margin-top: 14px; padding: 16px 18px; border-radius: 14px;
       border: 1px solid var(--border); background: linear-gradient(180deg, var(--panel-2), var(--panel));
     }
     .brief-title { font-size: 13px; color: var(--accent); font-weight: 600; margin-bottom: 6px; }
-    .brief-main { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+    .brief-main { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
     .brief-sub { font-size: 13px; color: var(--muted); }
-
     .grid-4 {
       margin-top: 14px; display: grid; gap: 10px;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     }
-    .card {
-      padding: 14px 16px; border-radius: 12px;
-      border: 1px solid var(--border); background: var(--panel);
-    }
+    .card { padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); }
     .card-label { font-size: 12px; color: var(--muted); }
     .card-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
     .card-chg { font-size: 12px; margin-top: 2px; }
-    .up { color: var(--up); }
-    .down { color: var(--down); }
-
+    .up { color: var(--up); } .down { color: var(--down); }
     .tabs { margin-top: 18px; display: flex; gap: 8px; flex-wrap: wrap; }
     .tab {
       border: 1px solid var(--border); background: var(--panel); color: var(--muted);
       padding: 8px 14px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600;
     }
     .tab.active { color: var(--text); border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
-
     .section { margin-top: 14px; }
     .hidden { display: none; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
@@ -80,20 +63,7 @@
     .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
     .badge.ok { background: rgba(34, 197, 94, 0.15); color: #86efac; }
     .badge.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
-
-    .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
-    .cal-dow { text-align: center; font-size: 12px; color: var(--muted); padding: 4px 0; }
-    .cal-cell {
-      min-height: 76px; padding: 8px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--panel); font-size: 12px;
-    }
-    .cal-cell.muted { opacity: 0.35; }
-    .cal-cell.pos { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.1); }
-    .cal-cell.neg { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.1); }
-    .cal-day { font-weight: 700; }
-    .cal-tag { color: var(--muted); font-size: 11px; margin-top: 2px; }
-
+    .empty { padding: 22px; text-align: center; color: var(--muted); font-size: 13px; }
     .footer { margin-top: 28px; font-size: 12px; color: var(--muted); text-align: center; }
   </style>
 </head>
@@ -113,17 +83,17 @@
     </div>
 
     <div class="brief">
-      <div class="brief-title">今日作战简报（只看能不能做、买哪只、怎么防雷）</div>
-      <div class="brief-main" id="brief-headline">正在读取最新盘后快照与账簿...</div>
-      <div class="brief-sub" id="brief-detail">说明：若快照日期滞后或未命中真实 JSON，会明确标红/标黄，避免把旧兜底当实盘。</div>
+      <div class="brief-title">今日作战简报</div>
+      <div class="brief-main" id="brief-headline">正在读取最新快照...</div>
+      <div class="brief-sub" id="brief-detail">仅展示仓库真实产物；若无候选则明确提示空仓，不伪造股票。</div>
     </div>
 
     <div class="grid-4" id="index-grid"></div>
 
     <div class="tabs">
-      <button class="tab active" data-tab="picks">候选与共振</button>
-      <button class="tab" data-tab="calendar">作战日历</button>
-      <button class="tab" data-tab="ledger">交割账本</button>
+      <button class="tab active" data-tab="picks">候选清单</button>
+      <button class="tab" data-tab="account">账本与持仓</button>
+      <button class="tab" data-tab="ledger">交割明细</button>
     </div>
 
     <div class="section" id="tab-picks">
@@ -135,8 +105,8 @@
               <th>参考买点</th>
               <th>止盈 / 止损</th>
               <th>综合分</th>
-              <th>公告排雷</th>
-              <th>入选与风险白话</th>
+              <th>排雷</th>
+              <th>说明</th>
             </tr>
           </thead>
           <tbody id="picks-body"></tbody>
@@ -144,16 +114,9 @@
       </div>
     </div>
 
-    <div class="section hidden" id="tab-calendar">
+    <div class="section hidden" id="tab-account">
       <div class="grid-4" id="acct-cards" style="margin-top:0;margin-bottom:12px;"></div>
-      <div class="card" style="margin-bottom:12px;" id="position-box">当前持仓：加载中...</div>
-      <div class="card">
-        <div class="cal-head">
-          <strong id="cal-title">2026年 12月 作战日历</strong>
-          <span class="pill">红涨绿跌 · 标注建仓/持仓天数</span>
-        </div>
-        <div class="cal-grid" id="cal-grid"></div>
-      </div>
+      <div class="card" id="position-box">当前持仓：加载中...</div>
     </div>
 
     <div class="section hidden" id="tab-ledger">
@@ -161,12 +124,7 @@
         <table>
           <thead>
             <tr>
-              <th>日期</th>
-              <th>动作</th>
-              <th>标的</th>
-              <th>价格</th>
-              <th>数量</th>
-              <th>盈亏</th>
+              <th>日期</th><th>动作</th><th>标的</th><th>价格</th><th>数量</th><th>盈亏</th>
             </tr>
           </thead>
           <tbody id="ledger-body"></tbody>
@@ -174,33 +132,10 @@
       </div>
     </div>
 
-    <div class="footer">
-      仅用于 A 股量化研究与模拟记账，不构成投资建议 · 仓库：xuy132/IBot
-    </div>
+    <div class="footer">仅用于 A 股量化研究与模拟记账，不构成投资建议 · 仓库：xuy132/IBot</div>
   </div>
 
   <script>
-    const FALLBACK = {
-      as_of: "2026-12-17 18:20:00",
-      source: "fallback-demo",
-      is_fallback: true,
-      gate_ok: true,
-      gate_text: "大盘处于均线观察区，允许轻仓试错",
-      indices: [
-        { name: "上证指数", value: 3125.68, pct: 0.42 },
-        { name: "深证成指", value: 10245.33, pct: 0.55 },
-        { name: "创业板指", value: 2018.76, pct: 0.78 },
-        { name: "中证1000", value: 5688.21, pct: 0.91 }
-      ],
-      picks: [
-        { code: "002475", name: "立讯精密", buy: 32.56, tp: 35.82, sl: 30.87, score: 78.4, risk_ok: true, reason: "示例兜底：回踩均线后企稳，需看竞价量能。" },
-        { code: "300750", name: "宁德时代", buy: 198.40, tp: 218.24, sl: 187.49, score: 72.1, risk_ok: true, reason: "示例兜底：缩量回踩结构清晰，破止损即离场。" }
-      ],
-      account: { capital: 50000, equity: 51280, cash: 18420, return_pct: 2.56, position_text: "暂无持仓（等待次日开盘竞价确认）" },
-      calendar: { year: 2026, month: 12, days: {} },
-      ledger: []
-    };
-
     async function loadJson(path) {
       try {
         const r = await fetch(path + "?t=" + Date.now(), { cache: "no-store" });
@@ -208,154 +143,133 @@
         return await r.json();
       } catch { return null; }
     }
-
     function fmtPct(v) {
       const n = Number(v || 0);
       return (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
     }
-
-    function evalFreshness(asOfStr, isFallback) {
-      if (isFallback) return { text: "兜底示例（非实盘）", cls: "bad" };
-      const m = String(asOfStr || "").match(/(\d{4}-\d{2}-\d{2})/);
-      if (!m) return { text: "日期未知", cls: "warn" };
-      const snapDate = m[1];
-      const todayBjt = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
-      if (snapDate === todayBjt) return { text: "新鲜 · 今日盘后", cls: "ok" };
-      if (snapDate < todayBjt) return { text: `滞后 · ${snapDate}`, cls: "warn" };
-      return { text: `快照 ${snapDate}`, cls: "ok" };
+    function extractPicks(snap, sig, sel) {
+      const pools = [
+        snap?.picks, snap?.candidates, snap?.signals,
+        sig?.picks, sig?.candidates, sig?.signals, sig?.items,
+        sel?.picks, sel?.candidates, sel?.items, Array.isArray(sel) ? sel : null
+      ];
+      for (const arr of pools) {
+        if (Array.isArray(arr) && arr.length) {
+          return arr.map(item => ({
+            code: item.code || item.symbol || "--",
+            name: item.name || item.title || "",
+            buy: Number(item.buy ?? item.entry ?? item.price ?? 0),
+            tp: Number(item.tp ?? item.take_profit ?? 0),
+            sl: Number(item.sl ?? item.stop_loss ?? 0),
+            score: Number(item.score ?? item.alpha ?? 0),
+            risk_ok: item.risk_ok !== undefined ? Boolean(item.risk_ok) : item.clearance !== "BLOCKED",
+            reason: item.reason || item.ai_note || item.note || "--"
+          }));
+        }
+      }
+      return [];
     }
 
-    function normalizeData(snap, ledgerJson, premarketJson) {
-      const hasSnap = Boolean(snap && typeof snap === "object");
-      const s = snap || {};
-      const l = ledgerJson || {};
-      const pm = premarketJson || {};
-      const asOf = s.as_of || s.signal_as_of || s.trade_date || pm.as_of || FALLBACK.as_of;
-      const picksRaw = s.picks || s.candidates || s.signals || [];
-      const picks = (Array.isArray(picksRaw) ? picksRaw : []).map(item => ({
-        code: item.code || item.symbol || "--",
-        name: item.name || item.title || "--",
-        buy: Number(item.buy ?? item.entry ?? item.price ?? 0),
-        tp: Number(item.tp ?? item.take_profit ?? 0),
-        sl: Number(item.sl ?? item.stop_loss ?? 0),
-        score: Number(item.score ?? item.alpha ?? 0),
-        risk_ok: item.risk_ok !== undefined ? Boolean(item.risk_ok) : (item.clearance !== "BLOCKED"),
-        reason: item.reason || item.ai_note || item.note || "已通过基础规则筛选"
-      }));
-      const acctRaw = s.account || l.summary || l.account || {};
-      const ledgerRows = Array.isArray(l.rows) ? l.rows : (Array.isArray(l.trades) ? l.trades : (Array.isArray(s.ledger) ? s.ledger : []));
-      return {
-        ...FALLBACK,
-        ...s,
-        as_of: asOf,
-        source: s.source || (hasSnap ? "market_snapshot.json" : "fallback-demo"),
-        is_fallback: !hasSnap || picks.length === 0,
-        gate_ok: s.gate_ok !== undefined ? Boolean(s.gate_ok) : (s.gate !== "BLOCKED"),
-        gate_text: s.gate_text || s.gate_reason || pm.summary || FALLBACK.gate_text,
-        indices: Array.isArray(s.indices) && s.indices.length ? s.indices : FALLBACK.indices,
-        picks: picks.length ? picks : FALLBACK.picks,
-        account: { ...FALLBACK.account, ...acctRaw },
-        calendar: s.calendar || FALLBACK.calendar,
-        ledger: ledgerRows
-      };
-    }
+    (async () => {
+      const [snap, sig, sel, ledgerState, premarket] = await Promise.all([
+        loadJson("./data/market_snapshot.json"),
+        loadJson("./data/signal.json"),
+        loadJson("./data/selector_raw.json"),
+        loadJson("./data/ledger_state.json"),
+        loadJson("./data/premarket_report.json")
+      ]);
 
-    function render(d) {
-      document.getElementById("pill-date").textContent = "快照: " + (d.as_of || "--");
-      const fresh = evalFreshness(d.as_of, d.is_fallback);
+      const asOf = snap?.as_of || sig?.as_of || premarket?.as_of || ledgerState?.as_of || "--";
+      const source = snap?.source || sig?.source || "未命中快照";
+      const picks = extractPicks(snap, sig, sel);
+      const hasReal = Boolean(snap || sig || ledgerState);
+
+      document.getElementById("pill-date").textContent = "快照: " + asOf;
       const freshEl = document.getElementById("pill-fresh");
-      freshEl.textContent = "新鲜度: " + fresh.text;
-      freshEl.className = "pill " + fresh.cls;
+      const todayBjt = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+      const snapDay = String(asOf).slice(0, 10);
+      if (!hasReal) {
+        freshEl.textContent = "新鲜度: 缺真实数据";
+        freshEl.className = "pill bad";
+      } else if (snapDay === todayBjt) {
+        freshEl.textContent = "新鲜度: 今日快照";
+        freshEl.className = "pill ok";
+      } else {
+        freshEl.textContent = `新鲜度: ${snapDay}`;
+        freshEl.className = "pill warn";
+      }
 
       const srcEl = document.getElementById("pill-source");
-      srcEl.textContent = "来源: " + (d.source || "snapshot");
-      srcEl.className = "pill " + (d.is_fallback ? "warn" : "ok");
+      srcEl.textContent = "来源: " + source;
+      srcEl.className = "pill " + (hasReal ? "ok" : "warn");
 
+      const gateOk = snap?.gate_ok ?? sig?.gate_ok ?? true;
       const gateEl = document.getElementById("pill-gate");
-      gateEl.textContent = d.gate_ok ? "允许开仓" : "观望暂停";
-      gateEl.className = "pill " + (d.gate_ok ? "ok" : "warn");
+      gateEl.textContent = gateOk ? "允许观察" : "观望暂停";
+      gateEl.className = "pill " + (gateOk ? "ok" : "warn");
 
-      const topPick = (d.picks && d.picks[0]) ? `${d.picks[0].name}(${d.picks[0].code})` : "无";
       document.getElementById("brief-headline").textContent =
-        `${d.gate_text || "按纪律执行"} · 首选观察：${topPick}`;
+        picks.length
+          ? `${premarket?.summary || snap?.gate_text || "已读取真实候选"} · 首选：${picks[0].name || picks[0].code}`
+          : "当前无真实候选股票（空仓观望，不要盲目下单）";
       document.getElementById("brief-detail").textContent =
-        `当前模拟净值 ¥${Number(d.account?.equity || 50000).toLocaleString()}（累计 ${fmtPct(d.account?.return_pct)}）· ${d.is_fallback ? "当前为兜底展示，请等待盘后快照更新" : "已读取真实快照与排雷结果"}。`;
+        `已接入 ledger_state.json / signal.json / market_snapshot.json；候选数：${picks.length} 只。`;
 
-      document.getElementById("index-grid").innerHTML = (d.indices || []).map(ix => {
-        const cls = Number(ix.pct) >= 0 ? "up" : "down";
-        return `<div class="card">
-          <div class="card-label">${ix.name}</div>
-          <div class="card-val num">${Number(ix.value).toFixed(2)}</div>
-          <div class="card-chg num ${cls}">${fmtPct(ix.pct)}</div>
-        </div>`;
-      }).join("");
+      const indices = Array.isArray(snap?.indices) ? snap.indices : [];
+      document.getElementById("index-grid").innerHTML = indices.length
+        ? indices.map(ix => `<div class="card">
+            <div class="card-label">${ix.name || ix.code || "指数"}</div>
+            <div class="card-val num">${Number(ix.value ?? ix.close ?? 0).toFixed(2)}</div>
+            <div class="card-chg num ${Number(ix.pct ?? 0) >= 0 ? "up" : "down"}">${fmtPct(ix.pct)}</div>
+          </div>`).join("")
+        : `<div class="card"><div class="card-label">指数快照</div><div class="card-val">暂无</div></div>`;
 
-      document.getElementById("picks-body").innerHTML = (d.picks || []).map(p => `
-        <tr>
-          <td><strong>${p.name}</strong> <span style="color:var(--muted)">${p.code}</span></td>
-          <td class="num">${Number(p.buy).toFixed(2)}</td>
-          <td class="num">${Number(p.tp).toFixed(2)} / ${Number(p.sl).toFixed(2)}</td>
-          <td class="num">${Number(p.score).toFixed(1)}</td>
-          <td><span class="badge ${p.risk_ok ? "ok" : "warn"}">${p.risk_ok ? "已通过" : "有风险"}</span></td>
-          <td>${p.reason || "--"}</td>
-        </tr>
-      `).join("");
+      document.getElementById("picks-body").innerHTML = picks.length
+        ? picks.map(p => `<tr>
+            <td><strong>${p.name || p.code}</strong> <span style="color:var(--muted)">${p.code}</span></td>
+            <td class="num">${p.buy ? p.buy.toFixed(2) : "--"}</td>
+            <td class="num">${p.tp ? p.tp.toFixed(2) : "--"} / ${p.sl ? p.sl.toFixed(2) : "--"}</td>
+            <td class="num">${p.score ? p.score.toFixed(1) : "--"}</td>
+            <td><span class="badge ${p.risk_ok ? "ok" : "warn"}">${p.risk_ok ? "已通过" : "待核"}</span></td>
+            <td>${p.reason}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="6" class="empty">暂无真实候选股票（已移除立讯精密/宁德时代假兜底）。请等盘后流水线生成有效候选后再看。</td></tr>`;
 
-      const acc = d.account || FALLBACK.account;
+      const acc = ledgerState?.summary || ledgerState?.account || ledgerState || {};
+      const capital = Number(acc.capital ?? 50000);
+      const equity = Number(acc.equity ?? acc.total_equity ?? capital);
+      const cash = Number(acc.cash ?? capital);
+      const ret = Number(acc.return_pct ?? ((equity - capital) / Math.max(capital, 1) * 100));
       document.getElementById("acct-cards").innerHTML = [
-        ["初始本金", "¥" + Number(acc.capital).toLocaleString()],
-        ["当前净值", "¥" + Number(acc.equity).toLocaleString()],
-        ["可用现金", "¥" + Number(acc.cash).toLocaleString()],
-        ["累计收益", fmtPct(acc.return_pct)]
+        ["初始本金", "¥" + capital.toLocaleString()],
+        ["当前净值", "¥" + equity.toLocaleString()],
+        ["可用现金", "¥" + cash.toLocaleString()],
+        ["累计收益", fmtPct(ret)]
       ].map(([k, v]) => `<div class="card"><div class="card-label">${k}</div><div class="card-val num">${v}</div></div>`).join("");
-      document.getElementById("position-box").textContent = "当前持仓：" + (acc.position_text || "空仓");
 
-      const cal = d.calendar || FALLBACK.calendar;
-      document.getElementById("cal-title").textContent = `${cal.year}年 ${cal.month}月 作战日历`;
-      const firstDow = new Date(cal.year, cal.month - 1, 1).getDay();
-      const daysInMonth = new Date(cal.year, cal.month, 0).getDate();
-      const dows = ["日", "一", "二", "三", "四", "五", "六"];
-      let cells = dows.map(x => `<div class="cal-dow">${x}</div>`).join("");
-      for (let i = 0; i < firstDow; i++) cells += `<div class="cal-cell muted"></div>`;
-      for (let day = 1; day <= daysInMonth; day++) {
-        const info = (cal.days || {})[day];
-        const cls = info ? (Number(info.pct) >= 0 ? "pos" : "neg") : "";
-        cells += `<div class="cal-cell ${cls}">
-          <div class="cal-day num">${day}</div>
-          ${info ? `<div class="cal-tag">${info.label} · ${fmtPct(info.pct)}</div>` : ""}
-        </div>`;
-      }
-      document.getElementById("cal-grid").innerHTML = cells;
+      const pos = ledgerState?.positions || ledgerState?.position;
+      document.getElementById("position-box").textContent =
+        "当前持仓：" + (Array.isArray(pos) && pos.length ? JSON.stringify(pos) : (pos || "空仓"));
 
-      document.getElementById("ledger-body").innerHTML = (d.ledger && d.ledger.length ? d.ledger : [{ date: "--", side: "暂无记录", stock: "--", price: 0, qty: 0, pnl: "--" }]).map(row => `
-        <tr>
-          <td class="num">${row.date || "--"}</td>
-          <td>${row.side || row.action || "--"}</td>
-          <td>${row.stock || row.code || "--"}</td>
-          <td class="num">${Number(row.price ?? 0).toFixed(2)}</td>
-          <td class="num">${row.qty ?? 0}</td>
-          <td class="num">${row.pnl ?? "--"}</td>
-        </tr>
-      `).join("");
-    }
+      const rows = ledgerState?.rows || ledgerState?.trades || ledgerState?.ledger || [];
+      document.getElementById("ledger-body").innerHTML = Array.isArray(rows) && rows.length
+        ? rows.map(r => `<tr>
+            <td class="num">${r.date || "--"}</td><td>${r.side || r.action || "--"}</td><td>${r.stock || r.code || "--"}</td>
+            <td class="num">${Number(r.price ?? 0).toFixed(2)}</td><td class="num">${r.qty ?? 0}</td><td class="num">${r.pnl ?? "--"}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="6" class="empty">暂无交割明细</td></tr>`;
+    })();
 
     document.querySelectorAll(".tab").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        const target = btn.dataset.tab;
-        ["picks", "calendar", "ledger"].forEach(t => {
-          document.getElementById("tab-" + t).classList.toggle("hidden", t !== target);
+        const t = btn.dataset.tab;
+        ["picks", "account", "ledger"].forEach(id => {
+          document.getElementById("tab-" + id).classList.toggle("hidden", id !== t);
         });
       });
     });
-
-    (async () => {
-      const snap = await loadJson("./data/market_snapshot.json");
-      const ledger = await loadJson("./data/ledger_5d.json");
-      const premarket = await loadJson("./data/premarket_report.json");
-      render(normalizeData(snap, ledger, premarket));
-    })();
   </script>
 </body>
 </html>
