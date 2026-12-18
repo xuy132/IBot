@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.Python
+.env
+.venv/
+venv/
+public/data/.ai_cache/
+.DS_Store
+*.log
+.idea/
+.vscode/

@@ -1,0 +1,841 @@
+{
+  "data_verified": false,
+  "fail_reason": "push2 限流/断连，已暂停同源重试 300s",
+  "trade_date": "2026-12-18",
+  "as_of": "2026-12-18T12:18:04+08:00",
+  "mode": "eod",
+  "source": "fetch_market",
+  "indices": {
+    "sh000001": {
+      "code": "sh000001",
+      "name": "上证指数",
+      "price": 3626.22,
+      "pct": 0.28,
+      "amount": 373710757609.3,
+      "source": "akshare.index_zh_spot_em",
+      "as_of": "2026-12-18T12:18:03+08:00",
+      "mode": "eod"
+    },
+    "sz399001": {
+      "code": "sz399001",
+      "name": "深证成指",
+      "price": 10801.29,
+      "pct": -0.11,
+      "amount": 460085776327.4639,
+      "source": "akshare.index_zh_spot_em",
+      "as_of": "2026-12-18T12:18:03+08:00",
+      "mode": "eod"
+    },
+    "sz399006": {
+      "code": "sz399006",
+      "name": "创业板指",
+      "price": 2364.06,
+      "pct": -0.1,
+      "amount": 212582246217.66,
+      "source": "akshare.index_zh_spot_em",
+      "as_of": "2026-12-18T12:18:03+08:00",
+      "mode": "eod"
+    },
+    "sh000688": {
+      "code": "sh000688",
+      "name": "科创50",
+      "price": 1350.16,
+      "pct": 0.75,
+      "amount": 50695355182.5,
+      "source": "akshare.index_zh_spot_em",
+      "as_of": "2026-12-18T12:18:03+08:00",
+      "mode": "eod"
+    }
+  },
+  "breadth": {
+    "limit_up_count": 43,
+    "limit_down_count": 7,
+    "source": "akshare.zt_pool",
+    "mode": "eod",
+    "as_of": "2026-12-18T12:18:03+08:00"
+  },
+  "limit_up_pool": [
+    {
+      "code": "002045",
+      "name": "国光电器",
+      "pct": 9.967320442199707,
+      "amount": 475441472.0,
+      "first_limit_time": "092500",
+      "last_limit_time": "092500",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002583",
+      "name": "海能达",
+      "pct": 9.978541374206543,
+      "amount": 192130408.0,
+      "first_limit_time": "092500",
+      "last_limit_time": "092500",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002660",
+      "name": "茂硕电源",
+      "pct": 10.013717651367188,
+      "amount": 137855440.0,
+      "first_limit_time": "093000",
+      "last_limit_time": "093000",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000573",
+      "name": "粤宏远Ａ",
+      "pct": 9.978307723999023,
+      "amount": 395109504.0,
+      "first_limit_time": "093003",
+      "last_limit_time": "093533",
+      "open_times": 4,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000586",
+      "name": "汇源通信",
+      "pct": 10.035523414611816,
+      "amount": 455871952.0,
+      "first_limit_time": "093003",
+      "last_limit_time": "094957",
+      "open_times": 2,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000881",
+      "name": "中广核技",
+      "pct": 10.079999923706055,
+      "amount": 266318768.0,
+      "first_limit_time": "093009",
+      "last_limit_time": "093009",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603069",
+      "name": "海汽集团",
+      "pct": 9.990663528442383,
+      "amount": 43020267.0,
+      "first_limit_time": "093032",
+      "last_limit_time": "093032",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000796",
+      "name": "凯撒旅业",
+      "pct": 10.0977201461792,
+      "amount": 151650665.0,
+      "first_limit_time": "093051",
+      "last_limit_time": "093215",
+      "open_times": 2,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002617",
+      "name": "露笑科技",
+      "pct": 10.038609504699707,
+      "amount": 545461920.0,
+      "first_limit_time": "093142",
+      "last_limit_time": "103539",
+      "open_times": 1,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002163",
+      "name": "海南发展",
+      "pct": 9.934853553771973,
+      "amount": 211193128.0,
+      "first_limit_time": "093212",
+      "last_limit_time": "093212",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "300078",
+      "name": "思创智联",
+      "pct": 20.175439834594727,
+      "amount": 321516560.0,
+      "first_limit_time": "093227",
+      "last_limit_time": "110936",
+      "open_times": 4,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000888",
+      "name": "峨眉山Ａ",
+      "pct": 10.0,
+      "amount": 765823536.0,
+      "first_limit_time": "093239",
+      "last_limit_time": "093239",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "600785",
+      "name": "新华百货",
+      "pct": 10.03649616241455,
+      "amount": 314235264.0,
+      "first_limit_time": "093432",
+      "last_limit_time": "093432",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "605188",
+      "name": "国光连锁",
+      "pct": 10.039761543273926,
+      "amount": 106972830.0,
+      "first_limit_time": "093433",
+      "last_limit_time": "093433",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002255",
+      "name": "海陆重工",
+      "pct": 9.937888145446777,
+      "amount": 255880214.0,
+      "first_limit_time": "093621",
+      "last_limit_time": "105003",
+      "open_times": 3,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000721",
+      "name": "西安饮食",
+      "pct": 10.021097183227539,
+      "amount": 1491616896.0,
+      "first_limit_time": "093645",
+      "last_limit_time": "102933",
+      "open_times": 2,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002724",
+      "name": "海洋王",
+      "pct": 9.96204948425293,
+      "amount": 657096256.0,
+      "first_limit_time": "093733",
+      "last_limit_time": "093733",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603668",
+      "name": "天马科技",
+      "pct": 9.935205459594727,
+      "amount": 62566385.0,
+      "first_limit_time": "093833",
+      "last_limit_time": "093833",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603163",
+      "name": "圣晖集成",
+      "pct": 10.0,
+      "amount": 160832853.0,
+      "first_limit_time": "094057",
+      "last_limit_time": "094057",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603080",
+      "name": "新疆火炬",
+      "pct": 10.01017951965332,
+      "amount": 604991920.0,
+      "first_limit_time": "094511",
+      "last_limit_time": "103223",
+      "open_times": 7,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002031",
+      "name": "巨轮智能",
+      "pct": 10.079051971435547,
+      "amount": 1164374896.0,
+      "first_limit_time": "094606",
+      "last_limit_time": "094606",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603109",
+      "name": "神驰机电",
+      "pct": 10.006138801574707,
+      "amount": 204394928.0,
+      "first_limit_time": "094712",
+      "last_limit_time": "102003",
+      "open_times": 4,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603578",
+      "name": "三星新材",
+      "pct": 9.950860023498535,
+      "amount": 124566692.0,
+      "first_limit_time": "094807",
+      "last_limit_time": "094819",
+      "open_times": 1,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002248",
+      "name": "华东数控",
+      "pct": 9.96818733215332,
+      "amount": 439315856.0,
+      "first_limit_time": "095021",
+      "last_limit_time": "095021",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002696",
+      "name": "百洋股份",
+      "pct": 9.984871864318848,
+      "amount": 335293776.0,
+      "first_limit_time": "095106",
+      "last_limit_time": "095106",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002320",
+      "name": "海峡股份",
+      "pct": 10.058026313781738,
+      "amount": 262756988.0,
+      "first_limit_time": "095139",
+      "last_limit_time": "095139",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "300086",
+      "name": "康芝药业",
+      "pct": 20.08733558654785,
+      "amount": 452032640.0,
+      "first_limit_time": "095236",
+      "last_limit_time": "102306",
+      "open_times": 1,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603360",
+      "name": "百傲化学",
+      "pct": 10.046082496643066,
+      "amount": 271161104.0,
+      "first_limit_time": "095326",
+      "last_limit_time": "095326",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000566",
+      "name": "海南海药",
+      "pct": 9.883721351623535,
+      "amount": 445451952.0,
+      "first_limit_time": "095336",
+      "last_limit_time": "105609",
+      "open_times": 1,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000572",
+      "name": "海马汽车",
+      "pct": 10.06289291381836,
+      "amount": 578883360.0,
+      "first_limit_time": "095521",
+      "last_limit_time": "095521",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002682",
+      "name": "龙洲股份",
+      "pct": 10.079575538635254,
+      "amount": 121504654.0,
+      "first_limit_time": "095554",
+      "last_limit_time": "095712",
+      "open_times": 1,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603307",
+      "name": "扬州金泉",
+      "pct": 9.996184349060059,
+      "amount": 85484344.0,
+      "first_limit_time": "095919",
+      "last_limit_time": "095919",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000955",
+      "name": "欣龙控股",
+      "pct": 10.032362937927246,
+      "amount": 135548782.0,
+      "first_limit_time": "100824",
+      "last_limit_time": "112657",
+      "open_times": 3,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002693",
+      "name": "双成药业",
+      "pct": 10.068026542663574,
+      "amount": 341488528.0,
+      "first_limit_time": "100830",
+      "last_limit_time": "102618",
+      "open_times": 1,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002119",
+      "name": "康强电子",
+      "pct": 9.984947204589844,
+      "amount": 1601594688.0,
+      "first_limit_time": "101306",
+      "last_limit_time": "104218",
+      "open_times": 2,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "001317",
+      "name": "三羊马",
+      "pct": 10.007340431213379,
+      "amount": 491041952.0,
+      "first_limit_time": "102439",
+      "last_limit_time": "102439",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002609",
+      "name": "捷顺科技",
+      "pct": 10.067113876342773,
+      "amount": 228437262.0,
+      "first_limit_time": "102736",
+      "last_limit_time": "103648",
+      "open_times": 2,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002017",
+      "name": "东信和平",
+      "pct": 10.011919021606445,
+      "amount": 1382381312.0,
+      "first_limit_time": "104527",
+      "last_limit_time": "104527",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002368",
+      "name": "太极股份",
+      "pct": 9.984639167785645,
+      "amount": 822405328.0,
+      "first_limit_time": "105018",
+      "last_limit_time": "105312",
+      "open_times": 2,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "600868",
+      "name": "梅雁吉祥",
+      "pct": 10.169490814208984,
+      "amount": 352743536.0,
+      "first_limit_time": "110554",
+      "last_limit_time": "110554",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "600396",
+      "name": "华电辽能",
+      "pct": 9.977578163146973,
+      "amount": 1804842800.0,
+      "first_limit_time": "111423",
+      "last_limit_time": "111423",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "600719",
+      "name": "大连热电",
+      "pct": 10.067113876342773,
+      "amount": 763728192.0,
+      "first_limit_time": "111854",
+      "last_limit_time": "111854",
+      "open_times": 0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002642",
+      "name": "荣联科技",
+      "pct": 10.019841194152832,
+      "amount": 2039983424.0,
+      "first_limit_time": "112418",
+      "last_limit_time": "112709",
+      "open_times": 1,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    }
+  ],
+  "limit_down_pool": [
+    {
+      "code": "600606",
+      "name": "绿地控股",
+      "pct": -10.091742515563965,
+      "amount": 285791136.0,
+      "source": "akshare.stock_zt_pool_dtgc_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002269",
+      "name": "美邦服饰",
+      "pct": -9.70873737335205,
+      "amount": 115805425.0,
+      "source": "akshare.stock_zt_pool_dtgc_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002146",
+      "name": "荣盛发展",
+      "pct": -9.333333015441895,
+      "amount": 263018878.0,
+      "source": "akshare.stock_zt_pool_dtgc_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000926",
+      "name": "福星股份",
+      "pct": -10.416666030883789,
+      "amount": 37442181.0,
+      "source": "akshare.stock_zt_pool_dtgc_em",
+      "mode": "eod"
+    },
+    {
+      "code": "300427",
+      "name": "红相股份",
+      "pct": -20.07648277282715,
+      "amount": 180788161.0,
+      "source": "akshare.stock_zt_pool_dtgc_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002506",
+      "name": "协鑫集成",
+      "pct": -9.815950393676758,
+      "amount": 56797419.0,
+      "source": "akshare.stock_zt_pool_dtgc_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000656",
+      "name": "金科股份",
+      "pct": -10.526315689086914,
+      "amount": 3693828.0,
+      "source": "akshare.stock_zt_pool_dtgc_em",
+      "mode": "eod"
+    }
+  ],
+  "board_ladder": [
+    {
+      "code": "002045",
+      "name": "国光电器",
+      "board_count": 1,
+      "pct": 9.967320442199707,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002583",
+      "name": "海能达",
+      "board_count": 1,
+      "pct": 9.978541374206543,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002660",
+      "name": "茂硕电源",
+      "board_count": 1,
+      "pct": 10.013717651367188,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000573",
+      "name": "粤宏远Ａ",
+      "board_count": 1,
+      "pct": 9.978307723999023,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000586",
+      "name": "汇源通信",
+      "board_count": 1,
+      "pct": 10.035523414611816,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000881",
+      "name": "中广核技",
+      "board_count": 1,
+      "pct": 10.079999923706055,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603069",
+      "name": "海汽集团",
+      "board_count": 1,
+      "pct": 9.990663528442383,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000796",
+      "name": "凯撒旅业",
+      "board_count": 1,
+      "pct": 10.0977201461792,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002617",
+      "name": "露笑科技",
+      "board_count": 1,
+      "pct": 10.038609504699707,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002163",
+      "name": "海南发展",
+      "board_count": 1,
+      "pct": 9.934853553771973,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "300078",
+      "name": "思创智联",
+      "board_count": 1,
+      "pct": 20.175439834594727,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000888",
+      "name": "峨眉山Ａ",
+      "board_count": 1,
+      "pct": 10.0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "600785",
+      "name": "新华百货",
+      "board_count": 1,
+      "pct": 10.03649616241455,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "605188",
+      "name": "国光连锁",
+      "board_count": 1,
+      "pct": 10.039761543273926,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002255",
+      "name": "海陆重工",
+      "board_count": 1,
+      "pct": 9.937888145446777,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000721",
+      "name": "西安饮食",
+      "board_count": 1,
+      "pct": 10.021097183227539,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002724",
+      "name": "海洋王",
+      "board_count": 1,
+      "pct": 9.96204948425293,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603668",
+      "name": "天马科技",
+      "board_count": 1,
+      "pct": 9.935205459594727,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603163",
+      "name": "圣晖集成",
+      "board_count": 1,
+      "pct": 10.0,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603080",
+      "name": "新疆火炬",
+      "board_count": 1,
+      "pct": 10.01017951965332,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002031",
+      "name": "巨轮智能",
+      "board_count": 1,
+      "pct": 10.079051971435547,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603109",
+      "name": "神驰机电",
+      "board_count": 1,
+      "pct": 10.006138801574707,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603578",
+      "name": "三星新材",
+      "board_count": 1,
+      "pct": 9.950860023498535,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002248",
+      "name": "华东数控",
+      "board_count": 1,
+      "pct": 9.96818733215332,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002696",
+      "name": "百洋股份",
+      "board_count": 1,
+      "pct": 9.984871864318848,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "002320",
+      "name": "海峡股份",
+      "board_count": 1,
+      "pct": 10.058026313781738,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "300086",
+      "name": "康芝药业",
+      "board_count": 1,
+      "pct": 20.08733558654785,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "603360",
+      "name": "百傲化学",
+      "board_count": 1,
+      "pct": 10.046082496643066,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000566",
+      "name": "海南海药",
+      "board_count": 1,
+      "pct": 9.883721351623535,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    },
+    {
+      "code": "000572",
+      "name": "海马汽车",
+      "board_count": 1,
+      "pct": 10.06289291381836,
+      "source": "akshare.stock_zt_pool_em",
+      "mode": "eod"
+    }
+  ],
+  "prev_limit_up_performance": {
+    "mode": "eod",
+    "sample_size": 0,
+    "items": [],
+    "note": "需昨日涨停池与今日收盘价对齐后计算；当前版本仅占位结构，禁止前端当最终收益展示",
+    "source": "pending_calc",
+    "as_of": "2026-12-18T12:18:04+08:00"
+  },
+  "is_final": true
+}

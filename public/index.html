@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>观澜 · 5万10日风控面板</title>
+  <link rel="stylesheet" href="./assets/theme.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            ink: '#090B10',
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'PingFang SC', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="dark">
+  <div class="app-shell">
+    <header style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div>
+        <div style="font-size:18px;font-weight:650;letter-spacing:0.02em">观澜 · 5万10日</div>
+        <div class="muted" style="font-size:12px;margin-top:2px">强风控契约 · 动静双轨保真 · GitHub Actions</div>
+      </div>
+      <div id="meta-line" class="muted tabular" style="font-size:11px;text-align:right"></div>
+    </header>
+
+    <div id="lock-banner" class="lock-banner" role="alert"></div>
+
+    <div id="indices-bar" class="indices-bar" aria-label="四大指数"></div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-panel="panel-signal">信号</button>
+      <button class="tab" data-panel="panel-breadth">微观盘面</button>
+      <button class="tab" data-panel="panel-ledger">账本日历</button>
+      <button class="tab" data-panel="panel-history">历史账本</button>
+    </nav>
+
+    <section id="panel-signal" class="panel active card"></section>
+    <section id="panel-breadth" class="panel card"></section>
+    <section id="panel-ledger" class="panel card"></section>
+    <section id="panel-history" class="panel card"></section>
+
+    <footer class="muted" style="margin-top:24px;font-size:11px;line-height:1.6">
+      数据未校验或熔断时禁止新开仓。本面板仅纪律辅助，不构成投资建议。税费与成交以券商为准。
+    </footer>
+  </div>
+
+  <!-- K线抽屉 -->
+  <div id="kline-mask" class="modal-mask">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <div id="kline-title" style="font-weight:600;font-size:16px">—</div>
+          <div id="kline-anchors" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"></div>
+        </div>
+        <button id="kline-close" class="modal-close" aria-label="关闭">×</button>
+      </div>
+      <div class="kline-tabs">
+        <button data-period="minute">分时</button>
+        <button data-period="day" class="active">日K</button>
+        <button data-period="week">周K</button>
+        <button data-period="month">月K</button>
+      </div>
+      <div id="kline-chart"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./assets/app.js"></script>
+</body>
+</html>

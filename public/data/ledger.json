@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0",
+  "initial_cash": 50000.0,
+  "cash": 50000.0,
+  "equity": 50000.0,
+  "peak_equity": 50000.0,
+  "drawdown": 0.0,
+  "positions": [],
+  "closed_trades": [],
+  "daily_pnl": [],
+  "state": {
+    "allow_trade": false,
+    "selector_quarantine": false,
+    "quarantine_reason": "data_verified=false，禁止新开仓",
+    "consecutive_loss_trades": 0,
+    "consecutive_loss_days": 0,
+    "month_start_equity": 50000.0,
+    "month_label": "2026-12",
+    "force_exit_codes": [],
+    "last_trade_date": "2026-12-18",
+    "updated_at": "2026-12-18T12:15:12+08:00",
+    "data_verified": false
+  },
+  "config": {
+    "max_positions": 2,
+    "max_hold_days": 10,
+    "hard_stop_pct": -0.05,
+    "max_risk_per_trade": 0.02
+  }
+}

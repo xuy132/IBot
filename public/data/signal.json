@@ -1,0 +1,28 @@
+{
+  "trade_date": "2026-12-17",
+  "as_of": "2026-12-17T18:25:00+08:00",
+  "data_verified": true,
+  "allow_trade": true,
+  "market_regime": "发酵",
+  "position_advice": {
+    "level": "试错",
+    "max_positions": 1,
+    "cash_ratio": 0.7,
+    "note": "情绪中性偏暖，仅允许1成试错，严守10日时间止损"
+  },
+  "candidates": [
+    {
+      "code": "000001",
+      "name": "示例标的",
+      "action": "观察",
+      "reason": "样例数据，实盘由 AI 基于当日特征生成",
+      "stop_loss_pct": -0.05,
+      "time_stop_days": 10
+    }
+  ],
+  "force_exit": [],
+  "risk_flags": [],
+  "ai_summary": "样例信号。部署后由 Grok 根据当日结构化特征覆盖。data_verified=true 时才允许展示买入建议。",
+  "model": "sample",
+  "cached": false
+}
