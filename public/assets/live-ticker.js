@@ -38,24 +38,49 @@
     return (hm >= 925 && hm <= 1135) || (hm >= 1255 && hm <= 1505);
   }
 
-  function removeLegacyBottomBar() {
+  function cleanupArtifacts() {
     document
       .querySelectorAll("#live-ticker-bar, .live-ticker-bar")
       .forEach((el) => el.remove());
+
+    // 清理之前挂错位置、没有 data-live-stamp 的孤立 LIVE 节点
+    document.querySelectorAll("body *").forEach((el) => {
+      if (el.children.length === 0 && !el.hasAttribute("data-live-stamp")) {
+        const t = (el.textContent || "").trim();
+        if (/^LIVE\s+\d{2}:\d{2}:\d{2}$/.test(t)) {
+          el.remove();
+        }
+      }
+    });
   }
 
   function findIndexCards() {
-    const candidates = Array.from(document.querySelectorAll("section, div, article")).filter((el) => {
-      if (el.closest("#live-ticker-bar, .live-ticker-bar")) return false;
-      const text = (el.textContent || "").trim();
-      const matchedNames = INDEX_META.filter((m) => text.startsWith(m.name));
-      return matchedNames.length === 1 && el.children.length >= 2 && el.children.length <= 6;
-    });
-
     const map = new Map();
+    const all = Array.from(document.querySelectorAll("section, div, article, li"));
+
     for (const meta of INDEX_META) {
-      const card = candidates.find((el) => (el.textContent || "").trim().startsWith(meta.name));
-      if (card) map.set(meta.code, card);
+      // 优先找包含该指数名称且面积/文本较紧凑的卡片（排除整页/整行大容器）
+      const candidates = all.filter((el) => {
+        if (el.closest("#live-ticker-bar, .live-ticker-bar")) return false;
+        const text = (el.textContent || "").trim();
+        if (!text.includes(meta.name)) return false;
+        const otherCount = INDEX_META.filter(
+          (m) => m.code !== meta.code && text.includes(m.name)
+        ).length;
+        if (otherCount > 0) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 80 && rect.width < 600 && rect.height > 40 && rect.height < 260;
+      });
+
+      candidates.sort(
+        (a, b) =>
+          a.getBoundingClientRect().width * a.getBoundingClientRect().height -
+          b.getBoundingClientRect().width * b.getBoundingClientRect().height
+      );
+
+      if (candidates[0]) {
+        map.set(meta.code, candidates[0]);
+      }
     }
     return map;
   }
@@ -68,7 +93,7 @@
   }
 
   function applyQuotesToCards(quotes, hms, modeLabel) {
-    removeLegacyBottomBar();
+    cleanupArtifacts();
     const cards = findIndexCards();
 
     for (const meta of INDEX_META) {
@@ -82,34 +107,36 @@
       const pctText = `${sign}${q.pct.toFixed(2)}%`;
       const color = q.pct > 0 ? "#f87171" : q.pct < 0 ? "#4ade80" : "#cbd5e1";
 
-      // 优先更新卡片内已有的主价格/涨跌幅节点（兼容常见结构）
-      const priceEl =
-        card.querySelector("[data-price], .price, .value, h2, h3, strong") ||
-        card.children[1];
-      const pctEl =
-        card.querySelector("[data-pct], .pct, .change, small") ||
-        card.children[2];
+      // 逐个文本节点/叶子节点更新点位与涨跌幅，避免误改 MISSING 标签
+      const leaves = Array.from(card.querySelectorAll("*")).filter(
+        (el) => el.children.length === 0 && !el.hasAttribute("data-live-stamp")
+      );
 
-      if (priceEl && priceEl.children.length === 0) {
-        priceEl.textContent = formatPrice(q.price);
-        priceEl.style.color = color;
+      const priceLeaf = leaves.find((el) =>
+        /^\d{1,3}(,\d{3})*\.\d{2}$/.test((el.textContent || "").trim())
+      );
+      const pctLeaf = leaves.find((el) =>
+        /^[+-]?\d+(\.\d+)?%$/.test((el.textContent || "").trim())
+      );
+
+      if (priceLeaf) {
+        priceLeaf.textContent = formatPrice(q.price);
+        priceLeaf.style.color = color;
       }
-      if (pctEl && pctEl.children.length === 0) {
-        pctEl.textContent = pctText;
-        pctEl.style.color = color;
+      if (pctLeaf) {
+        pctLeaf.textContent = pctText;
+        pctLeaf.style.color = color;
       }
 
-      // 卡片内只保留 1 行轻量实时戳，不改外层风控锁死
-      let tag = card.querySelector(`[data-live-stamp="${meta.code}"]`);
-      if (!tag) {
-        tag = document.createElement("div");
-        tag.dataset.liveStamp = meta.code;
-        tag.style.cssText =
-          "margin-top:4px;font-size:11px;opacity:0.8;font-variant-numeric:tabular-nums;";
-        card.appendChild(tag);
-      }
+      // 每张卡片只保留 1 个专属 stamp，先删同卡旧 stamp 防重复
+      card.querySelectorAll("[data-live-stamp]").forEach((n) => n.remove());
+      const tag = document.createElement("div");
+      tag.dataset.liveStamp = meta.code;
+      tag.style.cssText =
+        "margin-top:4px;font-size:11px;opacity:0.85;font-variant-numeric:tabular-nums;";
       tag.textContent = `${modeLabel} ${hms}`;
       tag.style.color = color;
+      card.appendChild(tag);
     }
   }
 
@@ -134,13 +161,12 @@
   }
 
   function fetchOnce(force = false) {
-    removeLegacyBottomBar();
+    cleanupArtifacts();
     if (inflight) return;
 
     const hms = formatBjHms();
     const trading = isTradingHoursBj();
 
-    // 盘中按 5s 轮询；盘外/后台若 force=true 仍可拉一次最新报价，否则保留末值
     if (!force && (document.hidden || !trading)) {
       if (lastGoodQuotes) {
         applyQuotesToCards(lastGoodQuotes, hms, "末值");
@@ -193,7 +219,7 @@
   }
 
   function boot() {
-    removeLegacyBottomBar();
+    cleanupArtifacts();
     fetchOnce(true);
     if (timer) clearInterval(timer);
     timer = window.setInterval(() => fetchOnce(false), INTERVAL_MS);
