@@ -199,16 +199,16 @@ def fetch_spot(ak) -> pd.DataFrame:
             df["amount"] = 0.0
     df["amount"] = pd.to_numeric(df["amount"], errors="coerce").fillna(0.0)
     if "pct_chg" not in df.columns:
-    prev = pd.to_numeric(df["prev_close"], errors="coerce") if "prev_close" in df.columns else None
-    if "change" in df.columns and prev is not None:
-        chg = pd.to_numeric(df["change"], errors="coerce")
-        df["pct_chg"] = (chg / prev.replace(0, pd.NA)) * 100.0
-    elif "price" in df.columns and prev is not None:
-        px = pd.to_numeric(df["price"], errors="coerce")
-        df["pct_chg"] = ((px - prev) / prev.replace(0, pd.NA)) * 100.0
-    else:
-        df["pct_chg"] = 0.0
-df["pct_chg"] = pd.to_numeric(df["pct_chg"], errors="coerce").fillna(0.0)
+        prev = pd.to_numeric(df["prev_close"], errors="coerce") if "prev_close" in df.columns else None
+        if "change" in df.columns and prev is not None:
+            chg = pd.to_numeric(df["change"], errors="coerce")
+            df["pct_chg"] = (chg / prev.replace(0, pd.NA)) * 100.0
+        elif "price" in df.columns and prev is not None:
+            px = pd.to_numeric(df["price"], errors="coerce")
+            df["pct_chg"] = ((px - prev) / prev.replace(0, pd.NA)) * 100.0
+        else:
+            df["pct_chg"] = 0.0
+    df["pct_chg"] = pd.to_numeric(df["pct_chg"], errors="coerce").fillna(0.0)
     print(f"[INFO] spot source={used_source} rows={len(df)}")
     return df
 
