@@ -5,7 +5,7 @@
   "market_gate_ok": true,
   "gate_reason": "",
   "candidates": [],
-  "as_of": "2026-12-18 15:37:49",
+  "as_of": "2026-12-18 16:05:42",
   "mode": "eod",
   "source": "sina_daily/tx_fallback + spot"
 }
