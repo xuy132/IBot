@@ -130,7 +130,7 @@ def fetch_spot(ak) -> pd.DataFrame:
     """A股全市场快照多源兜底（兼容 akshare 1.20+ 移除 stock_zh_a_spot 的情况）"""
     df = None
     used_source = None
-    for fn_name in ("stock_zh_a_spot_em", "stock_zh_a_spot_tx", "stock_zh_a_spot"):
+    for fn_name in ("stock_zh_a_spot_tx", "stock_zh_a_spot"):
         fn = getattr(ak, fn_name, None)
         if fn is None:
             continue
@@ -478,7 +478,11 @@ def main() -> int:
 
     # 同时写一份轻量 spot 缓存供 selector 使用（不强制）
     if not spot.empty:
-        light = spot[["code", "name", "price", "pct_chg", "prev_close", "open", "high", "low", "volume", "amount"]].head(5000)
+        light_cols = ["code", "name", "price", "pct_chg", "prev_close", "open", "high", "low", "volume", "amount"]
+for col in light_cols:
+    if col not in spot.columns:
+        spot[col] = 0.0 if col in ("price", "pct_chg", "prev_close", "open", "high", "low", "volume", "amount") else ""
+light = spot[light_cols].head(5000)
         light.to_json(DATA_DIR / "spot_cache.json", orient="records", force_ascii=False)
         print("[OK] spot_cache.json")
 
