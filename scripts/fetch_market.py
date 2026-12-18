@@ -483,7 +483,7 @@ for col in light_cols:
     if col not in spot.columns:
         spot[col] = 0.0 if col in ("price", "pct_chg", "prev_close", "open", "high", "low", "volume", "amount") else ""
 light = spot[light_cols].head(5000)
-        light.to_json(DATA_DIR / "spot_cache.json", orient="records", force_ascii=False)
+    light.to_json(DATA_DIR / "spot_cache.json", orient="records", force_ascii=False)
         print("[OK] spot_cache.json")
 
     return 0 if data_verified else 1
